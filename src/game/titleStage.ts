@@ -1,6 +1,6 @@
 import { Application, Assets, Container, Graphics, Sprite, Text, TextStyle, Texture } from 'pixi.js';
 
-export type SceneMode = 'title' | 'select' | 'hub';
+export type SceneMode = 'loading' | 'title' | 'select' | 'prologue' | 'hub';
 
 interface Mote {
   gfx: Graphics;
@@ -44,7 +44,7 @@ export class WorldStage {
   private floats: FloatText[] = [];
 
   private loadedTextures = new Map<string, Texture>();
-  private mode: SceneMode = 'title';
+  private mode: SceneMode = 'loading';
   private elapsed = 0;
   private bounce = 0;
   private onCharacterTap: (x: number, y: number) => void;
@@ -53,7 +53,8 @@ export class WorldStage {
     this.onCharacterTap = onCharacterTap;
   }
 
-  async mount(host: HTMLElement): Promise<void> {
+  async mount(host: HTMLElement, onProgress?: (pct: number) => void): Promise<void> {
+    onProgress?.(12);
     await this.app.init({
       resizeTo: host,
       backgroundColor: 0xefe0be,
@@ -62,12 +63,14 @@ export class WorldStage {
       autoDensity: true,
     });
     host.appendChild(this.app.canvas);
+    onProgress?.(35);
 
-    const [bgTex, vanSinhTex, toMienTex] = await Promise.all([
-      Assets.load<Texture>('./art/hero_bg.jpg'),
-      Assets.load<Texture>('./art/van_sinh_vay_chao.png'),
-      Assets.load<Texture>('./art/to_mien_dung.png'),
-    ]);
+    const bgTex = await Assets.load<Texture>('./art/hero_bg.jpg');
+    onProgress?.(60);
+    const vanSinhTex = await Assets.load<Texture>('./art/van_sinh_vay_chao.png');
+    onProgress?.(80);
+    const toMienTex = await Assets.load<Texture>('./art/to_mien_dung.png');
+    onProgress?.(100);
     this.loadedTextures.set('./art/van_sinh_vay_chao.png', vanSinhTex);
     this.loadedTextures.set('./art/to_mien_dung.png', toMienTex);
 
@@ -143,7 +146,7 @@ export class WorldStage {
 
   setMode(mode: SceneMode): void {
     this.mode = mode;
-    this.charContainer.visible = mode !== 'title';
+    this.charContainer.visible = mode !== 'title' && mode !== 'loading';
     this.layout();
   }
 

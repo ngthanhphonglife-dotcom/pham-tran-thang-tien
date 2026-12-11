@@ -6,6 +6,10 @@ on:
     paths: ["src/**", "public/**", "index.html", "package.json", "capacitor.config.ts", "ios/**"]
   workflow_dispatch:
 
+concurrency:
+  group: ios-testflight
+  cancel-in-progress: false
+
 jobs:
   testflight:
     runs-on: macos-latest
@@ -50,7 +54,7 @@ jobs:
             CODE_SIGN_IDENTITY="" \
             DEVELOPMENT_TEAM="$TEAM_ID" \
             CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
-            MARKETING_VERSION=0.4.0 \
+            MARKETING_VERSION=0.4.1 \
             archive
 
       - name: Export, sign and upload to TestFlight

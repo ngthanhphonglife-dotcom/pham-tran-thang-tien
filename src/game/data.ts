@@ -1,3 +1,8 @@
+export interface PrologueLine {
+  speaker: string;
+  text: string;
+}
+
 export interface CharacterDef {
   id: 'diep_van_sinh' | 'to_mien' | 'lam_thanh_dao' | 'tham_mac';
   name: string;
@@ -6,16 +11,24 @@ export interface CharacterDef {
   quote: string;
   talentName: string;
   talentDesc: string;
-  sprite: string | null; // null while art pending quota
+  sprite: string | null;
   emblem: string;
   accent: string;
   stats: {
-    linhCan: number; // 1..100
+    linhCan: number;
     duocLy: number;
     voDao: number;
     camKy: number;
   };
+  prologue: PrologueLine[];
 }
+
+export const LOADING_TIPS: string[] = [
+  'Mẹo: Tu tiên không cần vội — mỗi hơi thở đều giúp linh khí lắng đọng.',
+  'Mẹo: Tại Thanh Khê Thôn, câu cá, hái thuốc hay đánh cờ đều có thể gặp kỳ ngộ.',
+  'Mẹo: Bốn nhân vật, bốn con đường khác nhau — hãy chọn thiên phú hợp với bạn.',
+  'Mẹo: Khi rời khỏi game, nhân vật vẫn tự tĩnh tọa tích lũy linh khí.',
+];
 
 export const CHARACTERS: CharacterDef[] = [
   {
@@ -30,6 +43,11 @@ export const CHARACTERS: CharacterDef[] = [
     emblem: '🌱',
     accent: '#5a9476',
     stats: { linhCan: 72, duocLy: 78, voDao: 58, camKy: 66 },
+    prologue: [
+      { speaker: 'Diệp Vân Sinh', text: 'Sáng sớm ở Thanh Khê Thôn thật yên tĩnh… Hạt giống lạ nhặt bên bờ suối hôm qua bỗng phát sáng trong chậu đất!' },
+      { speaker: 'Diệp Vân Sinh', text: 'Nghe lão dược sư nói, đây là linh chủng hiếm gặp. Nếu chăm bón bằng linh khí mỗi ngày, biết đâu ta thật sự bước được vào tiên đạo.' },
+      { speaker: 'Diệp Vân Sinh', text: 'Thôi không nghĩ nhiều nữa, bắt đầu từ một hơi thở tĩnh tâm và đi dạo quanh làng xem sao!' },
+    ],
   },
   {
     id: 'to_mien',
@@ -43,6 +61,11 @@ export const CHARACTERS: CharacterDef[] = [
     emblem: '🎵',
     accent: '#4f7d8c',
     stats: { linhCan: 75, duocLy: 62, voDao: 55, camKy: 94 },
+    prologue: [
+      { speaker: 'Tô Miên', text: 'Khói bếp Thanh Khê Thôn bay lên giữa rừng trúc, tiếng suối chảy hòa cùng dây cầm thật dễ chịu.' },
+      { speaker: 'Tô Miên', text: 'Người đời tìm tiên trên đỉnh mây cao, còn ta tin rằng tiên duyên ẩn ngay trong tách trà, ván cờ và khúc nhạc đời thường.' },
+      { speaker: 'Tô Miên', text: 'Đặt cây cổ cầm ngay ngắn rồi, hôm nay hãy bắt đầu hành trình tu tâm của riêng mình thôi.' },
+    ],
   },
   {
     id: 'lam_thanh_dao',
@@ -56,6 +79,11 @@ export const CHARACTERS: CharacterDef[] = [
     emblem: '🌿',
     accent: '#c87266',
     stats: { linhCan: 70, duocLy: 96, voDao: 52, camKy: 74 },
+    prologue: [
+      { speaker: 'Lâm Thanh Dao', text: 'Sương mai vẫn còn đọng trên lá thuốc sau y quán! Hôm nay có mấy vị dân làng hẹn sang bắt mạch.' },
+      { speaker: 'Lâm Thanh Dao', text: 'Sư phụ từng dặn: y đạo và tiên đạo vốn chung một gốc — cứu một người cũng là tích thêm một phần công đức tu hành.' },
+      { speaker: 'Lâm Thanh Dao', text: 'Giỏ thuốc đã sẵn sàng, mình ra sân hít thở linh khí rồi mở cửa y quán nhé!' },
+    ],
   },
   {
     id: 'tham_mac',
@@ -69,6 +97,11 @@ export const CHARACTERS: CharacterDef[] = [
     emblem: '⚔️',
     accent: '#536c91',
     stats: { linhCan: 68, duocLy: 54, voDao: 95, camKy: 60 },
+    prologue: [
+      { speaker: 'Thẩm Thanh Y', text: 'Gió sớm thổi qua rừng trúc Thanh Khê nghe vù vù — thật thích hợp để luyện một bài kiếm pháp!' },
+      { speaker: 'Thẩm Thanh Y', text: 'Muốn đi xa trên giang hồ, kiếm phải nhanh mà lòng phải tĩnh. Luyện vững căn cơ ở đây trước khi lên Vân Mộc Tông thôi.' },
+      { speaker: 'Thẩm Thanh Y', text: 'Thắt chặt đai kiếm rồi, xuất phát nào!' },
+    ],
   },
 ];
 

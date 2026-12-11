@@ -15,14 +15,31 @@
     <!-- Fullscreen PixiJS 8 Canvas Backdrop & Character Stage -->
     <div id="pixi-host" class="pixi-host"></div>
 
+    <!-- SCREEN 0: LOADING SCREEN -->
+    <section id="screen-loading" class="screen screen-loading active">
+      <div class="loading-box">
+        <img class="loading-icon" src="./art/app_icon.png" alt="Phàm Trần Thăng Tiên">
+        <h2 class="loading-title">Phàm Trần Thăng Tiên</h2>
+        <div class="loading-track">
+          <div id="loading-fill" class="loading-fill" style="width:8%;"></div>
+        </div>
+        <div class="loading-meta">
+          <span id="loading-status">Đang tụ linh khí...</span>
+          <span id="loading-pct">8%</span>
+        </div>
+        <p id="loading-tip" class="loading-tip"></p>
+      </div>
+    </section>
+
     <!-- Top Utility Bar -->
-    <div class="top-utility">
-      <span class="phase-badge">Phase 1 · v0.4</span>
+    <div id="top-utility" class="top-utility" style="display:none;">
+      <span class="phase-badge">Phase 1 · v0.4.1</span>
       <button type="button" id="btn-sound" class="icon-btn" aria-label="Âm thanh">🔊</button>
+      <button type="button" id="btn-settings" class="icon-btn" aria-label="Cài đặt">⚙️</button>
     </div>
 
     <!-- SCREEN 1: TITLE SCREEN -->
-    <section id="screen-title" class="screen screen-title active">
+    <section id="screen-title" class="screen screen-title">
       <div class="title-card">
         <img class="title-crest" src="./art/app_icon.png" alt="Biểu tượng Phàm Trần Thăng Tiên">
         <p class="title-eyebrow">Nhập Vai Tu Tiên &amp; Giang Hồ Chibi</p>
@@ -43,16 +60,14 @@
 
     <!-- SCREEN 2: CHARACTER SELECT (LANDSCAPE 16:9) -->
     <section id="screen-select" class="screen screen-select">
-      <!-- Left: Transparent window over PixiJS character + speech bubble -->
       <div class="select-left">
         <div id="select-quote" class="speech-bubble"></div>
         <span class="tap-hint">Chạm nhân vật để tương tác</span>
       </div>
 
-      <!-- Right: Cozy Parchment Character Scroll -->
       <div class="select-panel">
         <div class="select-header">
-          <h2>Chọn Nhân Vật Nhập Đạo</h2>
+          <h2>Chọn Nhân Vật (2 Nam · 2 Nữ)</h2>
           <button type="button" id="btn-back-title" class="mini-btn">← Trang đầu</button>
         </div>
 
@@ -61,7 +76,7 @@
         <div class="char-detail">
           <div class="char-title-row">
             <h3 id="detail-name">Diệp Vân Sinh</h3>
-            <span id="detail-role" class="role-tag">Thiếu Niên Làng Quê</span>
+            <span id="detail-role" class="role-tag">Nam · Thiếu Niên Làng Quê</span>
           </div>
           <p id="detail-bio" class="detail-bio"></p>
 
@@ -87,7 +102,24 @@
       </div>
     </section>
 
-    <!-- SCREEN 3: THANH KHE THON HUB (PHASE 1 COMPLETE BRIDGE TO PHASE 2) -->
+    <!-- SCREEN 2.5: PROLOGUE (3-FRAME INTRO DIALOGUE) -->
+    <section id="screen-prologue" class="screen screen-prologue">
+      <div class="prologue-top">
+        <span id="prologue-step" class="phase-badge">Dẫn nhập 1 / 3</span>
+        <button type="button" id="btn-skip-prologue" class="mini-btn">Bỏ qua ⏭</button>
+      </div>
+
+      <div id="prologue-box" class="prologue-box">
+        <div id="prologue-speaker" class="prologue-speaker">Diệp Vân Sinh</div>
+        <p id="prologue-text" class="prologue-text"></p>
+        <div class="prologue-foot">
+          <span class="prologue-hint">Chạm hộp thoại để tiếp tục</span>
+          <button type="button" id="btn-next-prologue" class="btn btn-gold btn-enter">Tiếp theo →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN 3: THANH KHE THON HUB (BRIDGE TO PHASE 2) -->
     <section id="screen-hub" class="screen screen-hub">
       <div class="hub-hud-left">
         <div class="hub-avatar" id="hub-avatar"></div>
@@ -106,7 +138,7 @@
 
       <div class="hub-bottom">
         <div class="hub-note">
-          <strong>Thanh Khê Thôn</strong> · Chạm nhân vật để dẫn linh khí · <em>Phase 2 sẽ mở Joystick di chuyển &amp; Bản đồ làng</em>
+          <strong>Thanh Khê Thôn</strong> · Chạm nhân vật để dẫn linh khí · <em>Phase 2 sẽ mở Bản đồ Top-down 2.5D &amp; Joystick</em>
         </div>
         <div class="hub-btns">
           <button type="button" id="btn-hub-meditate" class="btn btn-gold">🧘 Thiền Định (+Linh khí)</button>
@@ -115,7 +147,31 @@
       </div>
     </section>
 
-    <!-- Portrait Warning Overlay (Web Mobile) -->
+    <!-- SETTINGS MODAL -->
+    <div id="modal-settings" class="modal" role="dialog" aria-modal="true" aria-label="Cài đặt">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h3>Cài Đặt</h3>
+          <button type="button" id="btn-close-settings" class="mini-btn">✕</button>
+        </div>
+        <div class="settings-list">
+          <label class="setting-row">
+            <span>Âm thanh hiệu ứng</span>
+            <input type="checkbox" id="chk-sound" checked>
+          </label>
+          <label class="setting-row">
+            <span>Rung phản hồi (Haptics)</span>
+            <input type="checkbox" id="chk-haptics" checked>
+          </label>
+        </div>
+        <div class="modal-foot">
+          <span class="ver-note">Phàm Trần Thăng Tiên · v0.4.1</span>
+          <button type="button" id="btn-reset-save" class="mini-btn danger">Xóa dữ liệu</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Portrait Warning Overlay (Web Mobile fallback) -->
     <div id="rotate-overlay" class="rotate-overlay">
       <div class="rotate-card">
         <div class="rotate-icon">📱↻</div>
