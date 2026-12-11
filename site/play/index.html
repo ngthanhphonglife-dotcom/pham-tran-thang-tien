@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="theme-color" content="#fffaf0">
+  <title>Chơi Phàm Trần Thăng Tiên (v0.2)</title>
+  <link rel="icon" type="image/png" href="../img/van_sinh_cuoi_nhe.png">
+  <link rel="stylesheet" href="game.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top HUD -->
+    <header class="hud">
+      <div class="hud-top">
+        <div class="realm-pill">🍃 <span id="hud-realm">Phàm Nhân</span></div>
+        <div class="hud-actions">
+          <button type="button" id="btn-sound" class="icon-btn" aria-label="Âm thanh">🔊</button>
+          <a class="icon-btn" href="../index.html" aria-label="Về trang giới thiệu" title="Trang giới thiệu">🏠</a>
+        </div>
+      </div>
+      <div class="resources-row">
+        <div class="res-box">
+          <span class="res-label">Linh Khí</span>
+          <span class="res-val" id="hud-qi">0</span>
+          <span class="res-sub" id="hud-rate">+1/s</span>
+        </div>
+        <div class="res-box">
+          <span class="res-label">Linh Thạch</span>
+          <span class="res-val" id="hud-stones">0</span>
+        </div>
+        <div class="res-box">
+          <span class="res-label">Linh Thảo</span>
+          <span class="res-val" id="hud-herbs">0</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Visual Cultivation Stage -->
+    <section id="stage" class="stage" aria-label="Chạm để thiền định tích linh khí">
+      <div id="stage-speech" class="stage-speech">Chạm vào sân nhà để dẫn linh khí tụ về!</div>
+      <div class="stage-actors">
+        <div class="char-wrap">
+          <div id="aura-ring" class="aura-ring"></div>
+          <img id="char-sprite" class="char-sprite" src="../img/van_sinh_thien.png" alt="Diệp Vân Sinh">
+        </div>
+        <button type="button" id="pot-btn" class="pot-btn" aria-label="Hạt Giống Kỳ Lạ">
+          <img class="pot-sprite" src="../img/hat_giong_ky_la.png" alt="Hạt Giống Kỳ Lạ">
+          <span id="pot-badge" class="pot-badge">20%</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Realm Progress & Breakthrough -->
+    <section class="progress-strip">
+      <div class="qi-bar-col">
+        <div class="qi-bar-meta">
+          <span id="qi-need-text">0 / 20 Linh khí</span>
+          <span id="break-chance-text">Tỷ lệ: 100%</span>
+        </div>
+        <div class="qi-track">
+          <div id="qi-fill" class="qi-fill"></div>
+        </div>
+      </div>
+      <button type="button" id="btn-break" class="btn-break" disabled>Đột Phá</button>
+    </section>
+
+    <!-- Scrollable Gameplay Panels -->
+    <main class="panel-area">
+      <!-- Tab 1: Công pháp -->
+      <section id="pane-cultivate" class="tab-pane active">
+        <h3 class="pane-title">Công Pháp Tu Luyện</h3>
+        <div id="tech-list" class="item-list"></div>
+      </section>
+
+      <!-- Tab 2: Hạt Giống Kỳ Lạ -->
+      <section id="pane-seed" class="tab-pane">
+        <h3 class="pane-title">Hạt Giống Kỳ Lạ</h3>
+        <div class="item-list">
+          <div class="game-card col">
+            <div class="seed-head">
+              <img src="../img/hat_giong_ky_la.png" alt="Chậu hạt giống">
+              <div class="card-info">
+                <h4 id="seed-stage-name">Hạt mầm nhỏ (20%)</h4>
+                <p id="seed-yield-desc">Linh Thổ Cấp 1 · Thu hoạch nhận +1 Linh Thảo</p>
+              </div>
+            </div>
+            <div class="qi-track" style="margin:6px 0 4px;">
+              <div id="seed-bar-fill" class="qi-fill" style="width:20%;"></div>
+            </div>
+            <div class="btn-row">
+              <button type="button" id="btn-water" class="action-btn jade">Tưới Linh Khí</button>
+              <button type="button" id="btn-harvest" class="action-btn" disabled>Thu Hoạch</button>
+            </div>
+          </div>
+
+          <div class="game-card">
+            <div class="card-info">
+              <h4>Nâng Cấp Linh Thổ</h4>
+              <p>Tăng tốc hạt giống lớn và +1 Linh Thảo mỗi lần thu hoạch.</p>
+            </div>
+            <button type="button" id="btn-soil" class="action-btn jade">35<br>Linh Thạch</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab 3: Luyện Đan & Phường Thị -->
+      <section id="pane-market" class="tab-pane">
+        <h3 class="pane-title">Luyện Đan</h3>
+        <div class="item-list" style="margin-bottom:14px;">
+          <div class="game-card">
+            <div class="card-info">
+              <h4>Ngưng Khí Đan</h4>
+              <p id="qi-pill-desc">Tốn 3 Linh Thảo → nhận ngay linh khí tức thì.</p>
+            </div>
+            <button type="button" id="btn-qi-pill" class="action-btn">Luyện<br>(3 Thảo)</button>
+          </div>
+          <div class="game-card">
+            <div class="card-info">
+              <h4>Hộ Mạch Đan</h4>
+              <p>Tốn 5 Linh Thảo → +25% tỷ lệ đột phá cảnh giới kế tiếp.</p>
+            </div>
+            <button type="button" id="btn-break-pill" class="action-btn">Luyện<br>(5 Thảo)</button>
+          </div>
+        </div>
+
+        <h3 class="pane-title">Sương Lam Phường Thị</h3>
+        <div class="item-list">
+          <div class="game-card col">
+            <div class="card-info">
+              <h4>Bán Thanh Lộ Thảo</h4>
+              <p>Đổi 1 Linh Thảo lấy 15 Linh Thạch để mua công pháp và lò đan.</p>
+            </div>
+            <div class="btn-row">
+              <button type="button" id="btn-sell-1" class="action-btn jade">Bán 1 (+15)</button>
+              <button type="button" id="btn-sell-all" class="action-btn">Bán hết</button>
+            </div>
+          </div>
+          <div class="game-card">
+            <div class="card-info">
+              <h4 id="furnace-title">Lò Đan Đồng Cổ (Cấp 0)</h4>
+              <p>Mỗi cấp tăng +50% hiệu quả hồi linh khí của Ngưng Khí Đan.</p>
+            </div>
+            <button type="button" id="btn-furnace" class="action-btn jade">60<br>Linh Thạch</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab 4: Kỳ Ngộ & Nhật Ký -->
+      <section id="pane-encounter" class="tab-pane">
+        <h3 class="pane-title">Kỳ Ngộ Thanh Khê Thôn</h3>
+        <div id="encounter-active" class="encounter-box" style="display:none;"></div>
+        <button type="button" id="btn-roam" class="action-btn" style="width:100%;padding:10px;margin-bottom:14px;">
+          Dạo quanh Thanh Khê Thôn
+        </button>
+
+        <h3 class="pane-title">
+          <span>Nhật Ký Tu Hành</span>
+          <button type="button" id="btn-reset" style="background:none;border:none;color:var(--ink-soft);font-size:0.76rem;text-decoration:underline;cursor:pointer;">Chơi lại từ đầu</button>
+        </h3>
+        <ul id="log-list" class="log-list"></ul>
+      </section>
+    </main>
+
+    <!-- Bottom Navigation -->
+    <nav class="bottom-nav" aria-label="Game menu">
+      <button type="button" class="nav-tab active" data-target="pane-cultivate">
+        <span>🧘</span><span>Tu Luyện</span>
+      </button>
+      <button type="button" class="nav-tab" data-target="pane-seed">
+        <span id="dot-seed" class="nav-dot"></span>
+        <span>🌱</span><span>Hạt Giống</span>
+      </button>
+      <button type="button" class="nav-tab" data-target="pane-market">
+        <span>⚗️</span><span>Đan &amp; Chợ</span>
+      </button>
+      <button type="button" class="nav-tab" data-target="pane-encounter">
+        <span id="dot-enc" class="nav-dot"></span>
+        <span>📜</span><span>Kỳ Ngộ</span>
+      </button>
+    </nav>
+
+    <!-- Offline Welcome Modal -->
+    <div id="offline-modal" class="modal" role="dialog" aria-modal="true">
+      <div class="modal-card">
+        <h3>Chào mừng đạo hữu trở lại</h3>
+        <p id="offline-text"></p>
+        <button type="button" id="btn-close-offline" class="btn-break" style="width:100%;padding:10px;">Nhận Linh Khí</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
