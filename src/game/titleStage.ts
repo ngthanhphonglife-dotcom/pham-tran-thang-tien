@@ -66,13 +66,19 @@ export class WorldStage {
     onProgress?.(35);
 
     const bgTex = await Assets.load<Texture>('./art/hero_bg.jpg');
-    onProgress?.(60);
-    const vanSinhTex = await Assets.load<Texture>('./art/van_sinh_vay_chao.png');
-    onProgress?.(80);
+    onProgress?.(52);
+    const vanSinhTex = await Assets.load<Texture>('./art/van_sinh_dung.png');
+    onProgress?.(64);
     const toMienTex = await Assets.load<Texture>('./art/to_mien_dung.png');
+    onProgress?.(76);
+    const lamThanhDaoTex = await Assets.load<Texture>('./art/lam_thanh_dao_dung.png');
+    onProgress?.(88);
+    const thamThanhYTex = await Assets.load<Texture>('./art/tham_thanh_y_dung.png');
     onProgress?.(100);
-    this.loadedTextures.set('./art/van_sinh_vay_chao.png', vanSinhTex);
+    this.loadedTextures.set('./art/van_sinh_dung.png', vanSinhTex);
     this.loadedTextures.set('./art/to_mien_dung.png', toMienTex);
+    this.loadedTextures.set('./art/lam_thanh_dao_dung.png', lamThanhDaoTex);
+    this.loadedTextures.set('./art/tham_thanh_y_dung.png', thamThanhYTex);
 
     // Scenic backdrop
     this.bgSprite = new Sprite(bgTex);
