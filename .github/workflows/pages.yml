@@ -1,21 +1,25 @@
-name: Deploy landing page
+name: Sync landing page to public repo
 on:
   push:
     branches: [main]
     paths: ["site/**"]
   workflow_dispatch:
-permissions:
-  contents: read
-  pages: write
-  id-token: write
 jobs:
-  deploy:
+  sync:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
-        with: { path: site }
-      - uses: actions/deploy-pages@v4
+      - name: Day site/ sang repo public
+        env:
+          TOKEN: ${{ secrets.SITE_DEPLOY_TOKEN }}
+        run: |
+          git clone "https://x-access-token:${TOKEN}@github.com/ngthanhphonglife-dotcom/pham-tran-thang-tien-site.git" pub
+          rsync -a --delete --exclude .git --exclude .nojekyll site/ pub/
+          cd pub
+          touch .nojekyll
+          git config user.name "github-actions"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet && exit 0
+          git commit -m "Cap nhat trang gioi thieu tu ${GITHUB_SHA::7}"
+          git push
