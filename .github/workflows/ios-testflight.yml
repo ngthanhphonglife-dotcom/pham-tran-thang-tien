@@ -1,6 +1,9 @@
 name: iOS TestFlight
 
 on:
+  push:
+    branches: [main]
+    paths: ["src/**", "public/**", "index.html", "package.json", "capacitor.config.ts", "ios/**"]
   workflow_dispatch:
 
 jobs:
