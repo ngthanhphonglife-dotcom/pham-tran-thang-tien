@@ -1,16 +1,20 @@
-# Triển khai
+# Triển khai Phàm Trần Thăng Tiên (Vite + PixiJS + Capacitor)
 
-- **Trang giới thiệu**: thư mục `site/`, đồng bộ sang repo public riêng (xem cuối file).
-- **iOS**: workflow `ios-testflight.yml` build Godot -> Xcode -> TestFlight bằng fastlane trên runner macOS.
+## 1. Kiến trúc 1 bộ code duy nhất
+- Mã nguồn game: `src/` + `index.html` + `public/art/` (TypeScript + Vite + PixiJS 8).
+- Đóng gói iOS: Capacitor (`ios/App/App.xcodeproj`, bundle ID `com.phamtran.thangtien`, Team ID `Q3F37WBCVU`).
+- Lệnh build local: `npm run build` (xuất ra `dist/`).
 
-## Việc cần chủ dự án làm một lần
-1. Tài khoản Apple Developer; tạo app với bundle id `com.phamtran.thangtien` trên App Store Connect.
-2. Tạo App Store Connect API key (.p8). Lưu vào GitHub Secrets: `APP_STORE_KEY_ID`, `APP_STORE_ISSUER_ID`, `APP_STORE_KEY_P8`.
-3. Chuẩn bị repo certificates riêng cho fastlane match; lưu `MATCH_GIT_URL`, `MATCH_PASSWORD`, `MATCH_GIT_BASIC_AUTHORIZATION`.
-4. Trong Godot, tạo `game/export_presets.cfg` cho iOS (Team ID, bundle id) rồi commit.
+## 2. Đẩy lên TestFlight (App Store Connect)
+Workflow `.github/workflows/ios-testflight.yml` dùng đúng cơ chế `xcodebuild` + App Store Connect API Key (giống `goc-pho-viet`, không cần Fastlane Match).
 
-Lưu ý: pipeline iOS chưa được chạy thử, cần chỉnh lại khi có tài khoản Apple.
+Cần thêm 3 secret trong **Settings > Secrets and variables > Actions** của repo `pham-tran-thang-tien`:
+- `APPSTORE_KEY_ID`
+- `APPSTORE_ISSUER_ID`
+- `APPSTORE_API_KEY_P8`
 
-## Trang giới thiệu (repo public riêng)
-Trang chạy tại https://ngthanhphonglife-dotcom.github.io/pham-tran-thang-tien-site/ (repo `pham-tran-thang-tien-site`).
-Workflow `pages.yml` đồng bộ `site/` sang repo đó. Cần secret `SITE_DEPLOY_TOKEN` trong repo private: fine-grained PAT, chỉ cấp cho repo `pham-tran-thang-tien-site`, quyền Contents: Read and write.
+Và tạo app trên App Store Connect với Bundle ID `com.phamtran.thangtien`. Sau đó vào tab **Actions → iOS TestFlight → Run workflow**.
+
+## 3. Chơi thử trực tiếp trên điện thoại (Web)
+Bản build `dist/` được đồng bộ sang `site/play/` và đẩy lên repo public `pham-tran-thang-tien-site`:
+- Chơi ngay: https://ngthanhphonglife-dotcom.github.io/pham-tran-thang-tien-site/play/
