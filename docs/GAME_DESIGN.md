@@ -1,39 +1,27 @@
-# Phàm Trần Thăng Tiên (Mortal Ascension) — Tài liệu Thiết kế & Quy chuẩn Nguyên tác
+# Phàm Trần Thăng Tiên (Mortal Ascension) — Tài liệu Thiết kế & Lộ trình
 
-Tài liệu này chốt định hướng thiết kế game và quy tắc **100% nguyên tác gốc** (an toàn bản quyền khi phát hành trên Apple App Store).
+Tài liệu này chốt định hướng thiết kế **Nhập vai Tu Tiên & Đời Sống Giang Hồ 2D Chibi** (Màn hình Ngang 16:9 · Góc nhìn Top-down 2.5D · iOS) và quy tắc **100% nguyên tác gốc** an toàn bản quyền App Store.
 
 ## 1. Quy tắc Bản quyền & Nguyên tác
-Game lấy cảm hứng từ tinh thần dòng tiên hiệp "phàm nhân đi lên bằng kiên nhẫn và cẩn trọng", nhưng **tuyệt đối không sử dụng** tên riêng, tạo hình, vật phẩm đặc trưng, địa danh hay tình tiết sao chép từ bất kỳ tác phẩm có bản quyền nào.
+Game lấy cảm hứng từ tinh thần "phàm nhân đi lên bằng kiên nhẫn, cẩn trọng" và các hoạt động đời sống cổ phong, nhưng **tuyệt đối không dùng** tên riêng, tạo hình, vật phẩm đặc trưng, địa danh hay tình tiết sao chép từ bất kỳ tác phẩm có bản quyền nào.
 
-| Hạng mục | Được áp dụng (Mô-típ tiên hiệp chung) | Tránh tuyệt đối | Nguyên tác của game |
+| Hạng mục | Mô-típ tiên hiệp chung (An toàn) | Tránh tuyệt đối | Nguyên tác của game |
 |---|---|---|---|
-| **Cảnh giới** | Phàm Nhân, Luyện Khí, Trúc Cơ, Kim Đan, Nguyên Anh, Hóa Thần, Đại Thừa, Phi Thăng | Tên công pháp/combo độc quyền của tác phẩm khác | Thanh Phong Dẫn Khí Quyết, Mộc Linh Tâm Kinh, Tụ Linh Trận Bàn |
-| **Nhân vật** | Thiếu niên làng quê, tư chất bình thường, điềm tĩnh, cẩn trọng | Tên riêng, tạo hình 3D, quan hệ sư đồ đoạt xá từ truyện khác | **Diệp Vân Sinh** (16 tuổi, áo trắng ngà nhiều miếng vá, quạt lá cọ, chibi ấm áp) |
-| **Kỳ ngộ / Bảo bối** | Vật phẩm kỳ bí giúp nuôi linh thảo / tăng tốc tu luyện; lò đan, phù lục, quạt | Bình nhỏ xanh hứng ánh trăng tạo dịch xanh, 72 thanh kiếm xanh, trùng ăn kim loại | **Hạt Giống Kỳ Lạ** trồng trong chậu đất nhỏ, tưới linh khí & sương sớm để mọc Linh Thảo / Đan Quả |
-| **Bối cảnh** | Sơn thôn, rừng trúc, suối đá, phường thị, sơn môn, động phủ, bí cảnh | Tên địa danh riêng của truyện khác | **Thanh Khê Thôn**, **Sương Lam Phường Thị**, **Vân Mộc Tông**, **Cổ Mộc Bí Cảnh** |
-| **App Store** | Từ khóa mô tả thể loại: idle cultivation, chibi, tu tiên nhàn rỗi | Nhắc tên tác phẩm/nhân vật có bản quyền trong tên app, mô tả, từ khóa | Toàn bộ text, hình ảnh và cốt truyện tự sáng tác |
+| **Cảnh giới** | Phàm Nhân, Luyện Khí, Trúc Cơ, Kim Đan, Nguyên Anh, Hóa Thần, Đại Thừa, Phi Thăng | Tên công pháp độc quyền của truyện khác | Thanh Phong Dẫn Khí Quyết, Mộc Linh Tâm Kinh, Tụ Linh Trận Bàn |
+| **4 Nhân vật (2 Nam · 2 Nữ)** | Thiếu niên làng quê, thư sinh cầm sư, nữ dược đồng, nữ kiếm hiệp | Tên riêng, tạo hình 3D, quan hệ sư đồ đoạt xá từ truyện khác | **Diệp Vân Sinh** (Nam), **Tô Miên** (Nam), **Lâm Thanh Dao** (Nữ), **Thẩm Thanh Y** (Nữ) |
+| **Kỳ ngộ / Bảo bối** | Vật phẩm nuôi linh thảo, quạt, cổ cầm, lò đan, kiếm gỗ, phù lục | Bình xanh hứng ánh trăng, 72 thanh kiếm xanh, trùng ăn kim loại | **Hạt Giống Kỳ Lạ** trồng trong chậu đất nhỏ bên hiên nhà |
+| **Bối cảnh** | Sơn thôn, bờ suối, rừng trúc, y quán, trà quán, phường thị, lôi đài | Địa danh riêng của tác phẩm khác | **Thanh Khê Thôn**, **Sương Lam Phường Thị**, **Vân Mộc Tông**, **Cổ Mộc Bí Cảnh** |
 
-## 2. Vòng lặp cốt lõi (Core Loop — v0.2)
-1. **Thiền định & Tích linh khí:** Bấm tay để dẫn khí hoặc để game tự tích mỗi giây (hỗ trợ tích offline tối đa 8 giờ).
-2. **Nuôi Hạt Giống Kỳ Lạ:** Tưới linh khí hoặc chờ sương sớm để hạt giống lớn lên thành **Thanh Lộ Thảo** (Linh Thảo) rồi thu hoạch.
-3. **Luyện đan & Phường thị:**
-   - Dùng Linh Thảo luyện **Ngưng Khí Đan** (tăng linh khí tức thì) hoặc **Hộ Mạch Đan** (tăng tỷ lệ đột phá).
-   - Bán Linh Thảo dư tại **Sương Lam Phường Thị** lấy **Linh Thạch** để mua công pháp và nâng cấp chậu đất / lò đan.
-4. **Đột phá cảnh giới:** Khi đủ linh khí, kích hoạt Đột phá để lên cảnh giới mới và tăng mạnh tốc độ thu nạp linh khí. Từ Trúc Cơ trở đi có tỷ lệ thành công (có thể dùng Hộ Mạch Đan để đạt 100%).
-5. **Kỳ ngộ (Chọn hướng cẩn trọng / mạo hiểm):** Sự kiện chữ ngắn xoay quanh Thanh Khê Thôn với 2 lựa chọn mang lại trải nghiệm đúng chất "cẩn trọng mới đi đường dài".
+## 2. Góc nhìn & Điều khiển
+- **Màn hình:** Ngang (Landscape 16:9, khóa xoay ngang trên iOS).
+- **Góc nhìn:** **Top-down 2.5D** (nghiêng 3/4 từ trên xuống, mượt 60fps trên PixiJS 8).
+- **Điều khiển:** Joystick ảo bên trái để chạy 360° quanh bản đồ; cụm nút bên phải (Tương tác, Thiền định, Khinh công / Chiêu thức).
 
-## 3. Lộ trình cảnh giới (v0.2)
-| # | Cảnh giới | Linh khí cần | Tốc độ gốc | Tỷ lệ đột phá mặc định |
-|---|---|---|---|---|
-| 0 | Phàm Nhân | 20 | +1 /s | 100% |
-| 1 | Luyện Khí Tầng 1 | 80 | +2 /s | 100% |
-| 2 | Luyện Khí Tầng 2 | 260 | +4 /s | 100% |
-| 3 | Luyện Khí Tầng 3 | 750 | +8 /s | 95% |
-| 4 | Luyện Khí Viên Mãn | 2.000 | +15 /s | 85% |
-| 5 | Trúc Cơ Sơ Kỳ | 5.500 | +30 /s | 75% |
-| 6 | Trúc Cơ Trung Kỳ | 14.000 | +60 /s | 65% |
-| 7 | Kim Đan Sơ Kỳ | Đỉnh v0.2 | +120 /s | — |
-
-## 4. Kiến trúc phát hành song song
-- **Bản chơi ngay trên điện thoại (Web Mobile):** thư mục `site/play/` — chạy thẳng trên trình duyệt iOS/Android, lưu tiến trình trên máy (`localStorage`), dùng để kiểm thử cảm giác chơi nhanh mỗi ngày.
-- **Bản Godot 4 (iOS App Store / TestFlight):** thư mục `game/` — đồng bộ cùng số liệu cảnh giới, công pháp, hạt giống để build lên TestFlight khi hoàn tất tài khoản Apple Developer.
+## 3. Lộ trình từng Phase
+- **Phase 0 — Nền tảng & App Icon:** App Icon 1024×1024 (Mẫu D), Splash Screen iOS, khung `Vite + TypeScript + PixiJS 8 + Capacitor` (iOS 15+), CI/CD tự đẩy lên TestFlight.
+- **Phase 1 — Mở đầu & Chọn 4 Nhân vật (2 Nam · 2 Nữ):** Title Screen + màn hình chọn nhân vật nằm ngang, chỉ số, thiên phú và nhập Đạo hiệu.
+- **Phase 2 — Bản đồ Thanh Khê Thôn Top-down 2.5D & Joystick:** Di chuyển tự do qua 6 khu vực (*Sân nhà, Bờ suối, Y quán, Trà quán, Phường thị, Rừng trúc*), Minimap, nút Tương tác & Khinh công.
+- **Phase 3 — Tu luyện, Hạt Giống Kỳ Lạ & Luyện Đan:** Thiền định (hỗ trợ offline 8 giờ), trồng & thu hoạch Thanh Lộ Thảo, luyện đan, đột phá cảnh giới.
+- **Phase 4 — Mini-game Đời Sống:** Câu cá ven suối, Chẩn bệnh tại Y quán, Đàn cầm / Đố thơ tại Trà quán.
+- **Phase 5 — Tỷ Thí Luận Võ, Kỳ Ngộ & Khu vực mới:** Đấu chiêu Công–Thủ–Phá, kỳ ngộ Cẩn trọng/Mạo hiểm, mở *Vân Mộc Tông*.
+- **Phase 6 — Hoàn thiện phát hành App Store & Trang giới thiệu.**
