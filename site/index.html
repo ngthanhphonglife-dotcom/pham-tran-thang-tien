@@ -1,36 +1,375 @@
 <!doctype html>
-<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Phàm Trần Thăng Tiên: Mortal Ascension</title>
-<meta name="description" content="Game idle tu tiên chibi. Cùng Diệp Vân Sinh và hạt giống kỳ lạ bước lên con đường thăng tiên.">
-<link rel="stylesheet" href="style.css"></head>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Phàm Trần Thăng Tiên — Game Idle Tu Tiên Chibi</title>
+  <meta name="description" content="Game idle tu tiên phong cách chibi ấm áp. Đồng hành cùng Diệp Vân Sinh và hạt giống kỳ lạ trên con đường thăng tiên.">
+  <meta property="og:title" content="Phàm Trần Thăng Tiên: Mortal Ascension">
+  <meta property="og:description" content="Game idle tu tiên phong cách chibi ấm áp trên iOS.">
+  <meta property="og:image" content="img/hero_bg.jpg">
+  <link rel="icon" type="image/png" href="img/van_sinh_cuoi_nhe.png">
+  <link rel="stylesheet" href="style.css">
+</head>
 <body>
-<header class="top"><b>🍃 Phàm Trần Thăng Tiên</b>
-<nav><a href="#cot-truyen">Cốt truyện</a><a href="#nhan-vat">Nhân vật</a><a href="#tai">Tải game</a></nav></header>
-<section class="hero">
- <div class="scroll">
-  <p class="kicker">Idle tu tiên chibi</p>
-  <h1>Phàm Trần<br>Thăng Tiên</h1>
-  <p class="sub">Một hạt giống kỳ lạ. Một thiếu niên làng quê. Một con đường dài lên tiên giới.</p>
-  <a class="btn" href="#tai">Nhập Đạo Ngay</a>
- </div>
- <img class="hero-char" src="img/van_sinh_vay_chao.png" alt="Diệp Vân Sinh vẫy tay chào">
-</section>
-<section id="cot-truyen" class="paper"><h2>Cốt truyện</h2>
-<p>Diệp Vân Sinh, mười sáu tuổi, hiền lành và hay ngại, sống ở một ngôi làng nhỏ. Một ngày em nhặt được hạt giống kỳ lạ. Từ đó, mỗi hơi thở, mỗi lần tĩnh tâm đều khiến linh khí chảy về phía em.</p>
-<ul class="feats"><li>🌱 <b>Tu luyện nhàn rỗi</b><br>Nhắm mắt thiền định, game vẫn tự tích lũy linh khí khi bạn không mở máy.</li>
-<li>⛰️ <b>Đột phá cảnh giới</b><br>Từ Luyện Khí đến Trúc Cơ, mỗi bước là một lần lột xác.</li>
-<li>🪭 <b>Hạt giống kỳ ngộ</b><br>Chăm sóc hạt giống để mở ra những bí mật của nó.</li></ul></section>
-<section id="nhan-vat" class="paper dark"><h2>Nhân vật</h2>
-<div class="gallery">
-<figure><img src="img/van_sinh_dung.png" alt=""><figcaption>Điềm tĩnh</figcaption></figure>
-<figure><img src="img/van_sinh_cuoi_nhe.png" alt=""><figcaption>Mỉm cười</figcaption></figure>
-<figure><img src="img/van_sinh_thien.png" alt=""><figcaption>Thiền định</figcaption></figure>
-<figure><img src="img/van_sinh_cuoi_to.png" alt=""><figcaption>Cười tươi</figcaption></figure>
-<figure><img src="img/van_sinh_ngac_nhien.png" alt=""><figcaption>Ngạc nhiên</figcaption></figure>
-<figure><img src="img/van_sinh_cui_chao.png" alt=""><figcaption>Cúi chào</figcaption></figure></div>
-<p class="who"><b>Diệp Vân Sinh</b>: áo trắng ngà đầy miếng vá, quạt lá cọ nhỏ, và một trái tim kiên nhẫn.</p></section>
-<section id="tai" class="hero2"><h2>Sắp ra mắt trên iOS</h2>
-<p>Bản thử nghiệm đang được phát triển. Mỗi bản cập nhật đều được đưa lên TestFlight.</p>
-<a class="btn" href="https://github.com/ngthanhphonglife-dotcom/pham-tran-thang-tien">Theo dõi trên GitHub</a></section>
-<footer>© Phàm Trần Thăng Tiên. Nguyên tác gốc.</footer>
-</body></html>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="#top">
+        <img class="brand-avatar" src="img/van_sinh_cuoi_nhe.png" alt="Diệp Vân Sinh">
+        <span data-i18n="brandName">Phàm Trần Thăng Tiên</span>
+      </a>
+
+      <nav id="main-nav" class="main-nav" aria-label="Main navigation">
+        <a href="#tinh-nang" data-i18n="navFeatures">Tính năng</a>
+        <a href="#hinh-anh" data-i18n="navGallery">Hình ảnh</a>
+        <a href="#huong-dan" data-i18n="navGuide">Hướng dẫn chơi</a>
+        <a href="#cap-nhat" data-i18n="navUpdates">Cập nhật</a>
+        <a href="#ho-tro" data-i18n="navSupport">Góp ý &amp; hỗ trợ</a>
+        <a href="#ung-ho" data-i18n="navDonate">Ủng hộ tác giả</a>
+        <a href="#quyen-rieng-tu" data-i18n="navPrivacy">Quyền riêng tư</a>
+      </nav>
+
+      <div class="header-actions">
+        <div class="lang-switch" role="group" aria-label="Language">
+          <button type="button" class="lang-btn active" data-lang="vi" aria-pressed="true">VI</button>
+          <button type="button" class="lang-btn" data-lang="en" aria-pressed="false">EN</button>
+        </div>
+        <button type="button" id="menu-toggle" class="menu-toggle" aria-expanded="false" aria-controls="main-nav" aria-label="Menu">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Hero -->
+    <section class="hero">
+      <div class="container hero-grid">
+        <div class="hero-card">
+          <p class="hero-meta" data-i18n="heroMeta">Game Idle Tu Tiên Chibi · iOS</p>
+          <h1 data-i18n="heroTitle">Phàm Trần Thăng Tiên</h1>
+          <p class="hero-subtitle" data-i18n="heroSub">Một thiếu niên làng quê, một hạt giống kỳ lạ và hành trình tĩnh tâm tích lũy linh khí từ phàm nhân bước lên tiên đạo.</p>
+          <div class="cta-row">
+            <a class="btn btn-primary" href="#cap-nhat" id="cta-testflight" data-i18n="ctaPrimary">Đăng ký TestFlight (Sắp mở)</a>
+            <a class="btn btn-secondary" href="#huong-dan" id="cta-guide" data-i18n="ctaSecondary">Xem hướng dẫn chơi</a>
+          </div>
+          <div class="hero-tags">
+            <span>• <span data-i18n="heroTag1">Chơi offline tự tích linh khí</span></span>
+            <span>• <span data-i18n="heroTag2">Nguyên tác gốc 100%</span></span>
+            <span>• <span data-i18n="heroTag3">Không quảng cáo làm phiền</span></span>
+          </div>
+        </div>
+
+        <div class="hero-stage">
+          <div class="speech-bubble" id="hero-speech">Chào đạo hữu! Cùng ta bước vào tiên đạo nhé?</div>
+          <button type="button" id="hero-char-btn" class="hero-char-btn" aria-label="Change character pose">
+            <img id="hero-char-img" class="hero-char" src="img/van_sinh_vay_chao.png" alt="Diệp Vân Sinh">
+          </button>
+          <span class="hero-char-hint" data-i18n="heroHint">Chạm vào Diệp Vân Sinh để đổi biểu cảm</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 1. Tính năng -->
+    <section id="tinh-nang" class="section">
+      <div class="container">
+        <div class="section-head">
+          <p class="section-eyebrow" data-i18n="featEyebrow">Điểm nổi bật</p>
+          <h2 data-i18n="featTitle">Tính năng cốt lõi</h2>
+          <p data-i18n="featDesc">Nhịp chơi chậm rãi, ấm áp, phù hợp mở vài phút mỗi ngày để chăm chút hành trình tu luyện.</p>
+        </div>
+        <div class="features-grid">
+          <article class="card">
+            <div class="feature-num">01</div>
+            <h3 data-i18n="feat1Title">Tu luyện nhàn rỗi (Offline)</h3>
+            <p data-i18n="feat1Desc">Nhắm mắt thiền định, linh khí vẫn tự động tụ về ngay cả khi bạn thoát game (tối đa 8 giờ tích lũy mỗi phiên).</p>
+          </article>
+          <article class="card">
+            <div class="feature-num">02</div>
+            <h3 data-i18n="feat2Title">Đột phá cảnh giới</h3>
+            <p data-i18n="feat2Desc">Đi từ Phàm Nhân qua các tầng Luyện Khí đến Trúc Cơ và xa hơn. Mỗi lần đột phá nhân đôi tốc độ hấp thu linh khí.</p>
+          </article>
+          <article class="card">
+            <div class="feature-num">03</div>
+            <h3 data-i18n="feat3Title">Hạt giống kỳ ngộ</h3>
+            <p data-i18n="feat3Desc">Câu chuyện nguyên tác xoay quanh hạt giống lạ Diệp Vân Sinh nhặt được, mở khóa dần các bí mật và sự kiện nhỏ.</p>
+          </article>
+          <article class="card">
+            <div class="feature-num">04</div>
+            <h3 data-i18n="feat4Title">Đồ họa chibi ấm áp</h3>
+            <p data-i18n="feat4Desc">Tông giấy cổ và nét vẽ nâu trầm dịu mắt, biểu cảm nhân vật sinh động, không hiệu ứng chói gắt.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Hình ảnh -->
+    <section id="hinh-anh" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <p class="section-eyebrow" data-i18n="galEyebrow">Nghệ thuật &amp; Nhân vật</p>
+          <h2 data-i18n="galTitle">Hình ảnh trong game</h2>
+          <p data-i18n="galDesc">Khám phá tạo hình nhân vật chính Diệp Vân Sinh cùng bối cảnh sơn thôn yên bình.</p>
+        </div>
+
+        <div class="tabs" role="tablist">
+          <button type="button" class="tab-btn active" data-tab="panel-char" role="tab" data-i18n="tabChar">Nhân vật Diệp Vân Sinh</button>
+          <button type="button" class="tab-btn" data-tab="panel-world" role="tab" data-i18n="tabWorld">Bối cảnh &amp; Giao diện</button>
+        </div>
+
+        <div id="panel-char" class="tab-panel active">
+          <div class="character-showcase">
+            <div class="char-bio">
+              <div class="char-preview-wrap">
+                <img id="char-preview-img" src="img/van_sinh_thien.png" alt="Diệp Vân Sinh">
+              </div>
+              <h3 data-i18n="charName">Diệp Vân Sinh</h3>
+              <p data-i18n="charBio">Thiếu niên 16 tuổi sống ở một ngôi làng nhỏ ven núi. Tính tình điềm tĩnh, hơi hay ngại nhưng kiên trì. Một ngày em nhặt được hạt giống kỳ lạ và bắt đầu con đường tu tiên.</p>
+              <ul class="char-traits">
+                <li><strong data-i18n="traitAgeLabel">Tuổi:</strong> <span data-i18n="traitAgeVal">16 tuổi · Thiếu niên làng quê</span></li>
+                <li><strong data-i18n="traitLookLabel">Trang phục:</strong> <span data-i18n="traitLookVal">Áo trắng ngà nhiều miếng vá, dây buộc tóc xanh ngọc</span></li>
+                <li><strong data-i18n="traitItemLabel">Vật bất ly thân:</strong> <span data-i18n="traitItemVal">Cây quạt lá cọ nhỏ và hạt giống kỳ lạ</span></li>
+              </ul>
+            </div>
+
+            <div id="sprite-grid" class="sprite-grid" aria-label="Character expressions"></div>
+          </div>
+        </div>
+
+        <div id="panel-world" class="tab-panel">
+          <div class="world-grid">
+            <figure class="art-frame" style="margin:0;">
+              <img src="img/hero_bg.jpg" alt="Sơn thôn bình minh" data-lightbox>
+              <figcaption data-i18n="worldCap1">Bối cảnh sơn thôn lúc bình minh — nơi hành trình tu luyện của Diệp Vân Sinh bắt đầu (nhấn để phóng to).</figcaption>
+            </figure>
+            <figure class="art-frame" style="margin:0;">
+              <div class="phone-preview">
+                <div class="phone-realm" data-i18n="mockRealm">Luyện Khí Tầng 1</div>
+                <img src="img/van_sinh_thien.png" alt="Diệp Vân Sinh thiền định">
+                <div class="phone-qi" data-i18n="mockQi">Linh khí: 42 (+2/giây)</div>
+                <div class="phone-btns">
+                  <div class="phone-mock-btn" data-i18n="mockBtn1">Thiền định (+1 linh khí)</div>
+                  <div class="phone-mock-btn muted" data-i18n="mockBtn2">Đột phá (cần 50 linh khí)</div>
+                </div>
+              </div>
+              <figcaption data-i18n="worldCap2">Bố cục màn hình dọc trên iOS: tối giản, dễ thao tác bằng một tay.</figcaption>
+            </figure>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Hướng dẫn chơi -->
+    <section id="huong-dan" class="section">
+      <div class="container">
+        <div class="section-head">
+          <p class="section-eyebrow" data-i18n="guideEyebrow">Nhập môn tu đạo</p>
+          <h2 data-i18n="guideTitle">Hướng dẫn chơi</h2>
+          <p data-i18n="guideDesc">Chỉ mất chưa tới một phút để làm quen với vòng lặp tu luyện của Phàm Trần Thăng Tiên.</p>
+        </div>
+
+        <div class="guide-layout">
+          <ol class="steps-list">
+            <li class="step-item">
+              <div class="step-badge">1</div>
+              <div>
+                <h3 data-i18n="step1Title">Tích lũy linh khí</h3>
+                <p data-i18n="step1Desc">Chạm nút Thiền định để chủ động dẫn khí, hoặc để nhân vật tự hấp thu linh khí theo từng giây.</p>
+              </div>
+            </li>
+            <li class="step-item">
+              <div class="step-badge">2</div>
+              <div>
+                <h3 data-i18n="step2Title">Tận dụng thời gian offline</h3>
+                <p data-i18n="step2Desc">Khi bạn bận việc và đóng ứng dụng, Diệp Vân Sinh vẫn tiếp tục thiền định tối đa 8 giờ rồi cộng dồn khi bạn quay lại.</p>
+              </div>
+            </li>
+            <li class="step-item">
+              <div class="step-badge">3</div>
+              <div>
+                <h3 data-i18n="step3Title">Đột phá cảnh giới</h3>
+                <p data-i18n="step3Desc">Khi đủ linh khí yêu cầu, nhấn Đột phá để thăng cấp cảnh giới mới và nhân đôi tốc độ thu nạp linh khí.</p>
+              </div>
+            </li>
+            <li class="step-item">
+              <div class="step-badge">4</div>
+              <div>
+                <h3 data-i18n="step4Title">Chăm sóc hạt giống (Sắp ra mắt)</h3>
+                <p data-i18n="step4Desc">Các bản cập nhật tiếp theo sẽ mở khóa hệ thống tưới linh khí cho hạt giống kỳ lạ và các sự kiện kỳ ngộ.</p>
+              </div>
+            </li>
+          </ol>
+
+          <div class="realm-table-wrap">
+            <h3 data-i18n="tableTitle">Lộ trình cảnh giới (Bản thử nghiệm)</h3>
+            <table class="realm-table">
+              <thead>
+                <tr>
+                  <th data-i18n="thRealm">Cảnh giới</th>
+                  <th data-i18n="thNeed">Linh khí đột phá</th>
+                  <th data-i18n="thRate">Tốc độ</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td data-i18n="r0">Phàm Nhân</td><td>10</td><td>+1 /s</td></tr>
+                <tr><td data-i18n="r1">Luyện Khí Tầng 1</td><td>50</td><td>+2 /s</td></tr>
+                <tr><td data-i18n="r2">Luyện Khí Tầng 2</td><td>200</td><td>+4 /s</td></tr>
+                <tr><td data-i18n="r3">Luyện Khí Tầng 3</td><td>800</td><td>+8 /s</td></tr>
+                <tr><td data-i18n="r4">Trúc Cơ</td><td data-i18n="rMax">Đỉnh bản thử</td><td>+16 /s</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Cập nhật -->
+    <section id="cap-nhat" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <p class="section-eyebrow" data-i18n="updEyebrow">Nhật ký phát triển</p>
+          <h2 data-i18n="updTitle">Cập nhật mới nhất</h2>
+          <p data-i18n="updDesc">Mỗi phiên bản hoàn thiện đều được ghi chép rõ ràng và đẩy lên TestFlight để người chơi trải nghiệm sớm.</p>
+        </div>
+
+        <div class="timeline">
+          <article class="release-card">
+            <div class="release-head">
+              <span class="version-tag" data-i18n="v01Tag">v0.1.0 · Bản thử nghiệm đầu tiên</span>
+              <span class="release-date" data-i18n="v01Date">12/2026</span>
+            </div>
+            <ul>
+              <li data-i18n="v01Li1">Hoàn thiện tạo hình chibi Diệp Vân Sinh với 12 biểu cảm và động tác.</li>
+              <li data-i18n="v01Li2">Xây dựng vòng lặp idle cốt lõi trên Godot 4: thiền định, 5 cảnh giới, lưu tiến trình và tích linh khí offline (tối đa 8 giờ).</li>
+              <li data-i18n="v01Li3">Ra mắt trang giới thiệu chính thức song ngữ Việt / Anh theo phong cách game.</li>
+            </ul>
+          </article>
+
+          <article class="release-card">
+            <div class="release-head">
+              <span class="version-tag upcoming" data-i18n="v02Tag">v0.2.0 · Đang phát triển</span>
+              <span class="release-date" data-i18n="v02Date">Dự kiến sắp tới</span>
+            </div>
+            <ul>
+              <li data-i18n="v02Li1">Mở khóa tính năng Hạt giống kỳ ngộ và hiệu ứng chuyển cảnh đột phá.</li>
+              <li data-i18n="v02Li2">Bổ sung nhạc nền thiền dịu nhẹ và âm thanh tương tác.</li>
+              <li data-i18n="v02Li3">Phát hành bản dựng TestFlight iOS đầu tiên cho người dùng thử nghiệm.</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. Góp ý & Hỗ trợ -->
+    <section id="ho-tro" class="section">
+      <div class="container">
+        <div class="section-head">
+          <p class="section-eyebrow" data-i18n="supEyebrow">Đồng hành cùng người chơi</p>
+          <h2 data-i18n="supTitle">Góp ý &amp; hỗ trợ</h2>
+          <p data-i18n="supDesc">Gặp lỗi khi chơi hoặc có ý tưởng mới cho Diệp Vân Sinh? Mọi góp ý đều giúp trò chơi hoàn thiện hơn.</p>
+        </div>
+
+        <div class="support-grid">
+          <div class="card">
+            <h3 data-i18n="supCardTitle">Kênh liên hệ trực tiếp</h3>
+            <p data-i18n="supCardDesc">Bạn có thể gửi báo lỗi, đề xuất tính năng hoặc yêu cầu hỗ trợ tài khoản qua các kênh dưới đây:</p>
+            <div class="support-ways">
+              <a class="btn btn-primary" href="mailto:ngthanhphong.life@gmail.com?subject=Ph%C3%A0m%20Tr%E1%BA%A7n%20Th%C4%83ng%20Ti%C3%AAn%20-%20G%C3%B3p%20%C3%BD" data-i18n="supBtnMail">Gửi email hỗ trợ</a>
+              <a class="btn btn-secondary" href="https://github.com/ngthanhphonglife-dotcom/pham-tran-thang-tien-site/issues" target="_blank" rel="noopener" data-i18n="supBtnGithub">Trang dự án GitHub</a>
+            </div>
+            <p style="margin-top:16px;font-size:0.88rem;color:var(--ink-muted);" data-i18n="supNote">Thời gian phản hồi dự kiến: trong vòng 24–48 giờ.</p>
+          </div>
+
+          <div class="faq-list">
+            <details class="faq-item" open>
+              <summary data-i18n="faq1Q">Game có cần kết nối mạng khi chơi không?</summary>
+              <div class="faq-body" data-i18n="faq1A">Không. Phàm Trần Thăng Tiên hoạt động hoàn toàn offline và tự tính linh khí dựa trên thời gian thực của thiết bị.</div>
+            </details>
+            <details class="faq-item">
+              <summary data-i18n="faq2Q">Dữ liệu nhân vật của mình được lưu ở đâu?</summary>
+              <div class="faq-body" data-i18n="faq2A">Tiến trình chơi được lưu trực tiếp trên thiết bị của bạn (tệp lưu cục bộ). Chúng mình không thu thập dữ liệu lên máy chủ bên ngoài.</div>
+            </details>
+            <details class="faq-item">
+              <summary data-i18n="faq3Q">Khi nào có thể tải game trên iOS?</summary>
+              <div class="faq-body" data-i18n="faq3A">Game đang ở giai đoạn hoàn thiện bản thử nghiệm đầu tiên trên TestFlight trước khi gửi duyệt chính thức lên App Store.</div>
+            </details>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. Ủng hộ tác giả -->
+    <section id="ung-ho" class="section section-alt">
+      <div class="container">
+        <div class="author-box">
+          <div>
+            <p class="section-eyebrow" data-i18n="donEyebrow">Dự án độc lập</p>
+            <h2 style="font-family:var(--font-display);margin:0 0 12px;font-size:clamp(1.6rem,3vw,2.15rem);" data-i18n="donTitle">Ủng hộ tác giả</h2>
+            <p style="margin:0;color:var(--ink-soft);" data-i18n="donDesc">Phàm Trần Thăng Tiên là dự án game indie phát triển độc lập, không nhồi quảng cáo và tập trung vào trải nghiệm thư giãn. Nếu bạn yêu thích hành trình của Diệp Vân Sinh, bạn có thể tiếp thêm động lực cho tác giả bằng nhiều cách:</p>
+            <div class="support-ways">
+              <button type="button" id="btn-share-site" class="btn btn-primary" data-i18n="donBtn1">Chia sẻ trang web</button>
+              <button type="button" id="btn-buy-tea" class="btn btn-secondary" data-i18n="donBtn2">Mời tác giả ly trà (Sắp mở)</button>
+            </div>
+            <p id="donate-feedback" style="margin:12px 0 0;min-height:1.4em;font-weight:700;color:var(--jade-dark);" aria-live="polite"></p>
+          </div>
+          <img class="author-char" src="img/van_sinh_cui_chao.png" alt="Diệp Vân Sinh cúi chào cảm ơn">
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. Chính sách Quyền riêng tư -->
+    <section id="quyen-rieng-tu" class="section">
+      <div class="container">
+        <div class="privacy-box">
+          <p class="section-eyebrow" data-i18n="privEyebrow">Minh bạch dữ liệu</p>
+          <h2 style="font-family:var(--font-display);margin:0 0 10px;font-size:clamp(1.6rem,3vw,2.15rem);" data-i18n="privTitle">Chính sách Quyền riêng tư</h2>
+          <p style="margin:0;color:var(--ink-soft);" data-i18n="privDesc">Chúng mình tôn trọng quyền riêng tư của người chơi và tuân thủ đầy đủ tiêu chuẩn bảo mật của Apple App Store.</p>
+
+          <div class="privacy-grid">
+            <div class="privacy-point">
+              <h3 data-i18n="priv1Title">Không thu thập dữ liệu cá nhân</h3>
+              <p data-i18n="priv1Desc">Ứng dụng không yêu cầu đăng ký tài khoản, không thu thập tên, email, vị trí hay danh bạ.</p>
+            </div>
+            <div class="privacy-point">
+              <h3 data-i18n="priv2Title">Lưu trữ cục bộ trên thiết bị</h3>
+              <p data-i18n="priv2Desc">Mọi tiến trình tu luyện chỉ lưu trong bộ nhớ máy của bạn và tự động xóa khi gỡ ứng dụng.</p>
+            </div>
+            <div class="privacy-point">
+              <h3 data-i18n="priv3Title">Không theo dõi quảng cáo</h3>
+              <p data-i18n="priv3Desc">Không tích hợp SDK quảng cáo hay công cụ theo dõi hành vi người dùng từ bên thứ ba.</p>
+            </div>
+          </div>
+
+          <a class="btn btn-secondary" href="privacy.html" data-i18n="privFullBtn">Đọc toàn văn Chính sách Quyền riêng tư</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <strong style="font-family:var(--font-display);font-size:1.05rem;" data-i18n="brandName">Phàm Trần Thăng Tiên</strong>
+      <div class="footer-links">
+        <a href="#tinh-nang" data-i18n="navFeatures">Tính năng</a>
+        <a href="#hinh-anh" data-i18n="navGallery">Hình ảnh</a>
+        <a href="#huong-dan" data-i18n="navGuide">Hướng dẫn chơi</a>
+        <a href="#cap-nhat" data-i18n="navUpdates">Cập nhật</a>
+        <a href="#ho-tro" data-i18n="navSupport">Góp ý &amp; hỗ trợ</a>
+        <a href="#ung-ho" data-i18n="navDonate">Ủng hộ tác giả</a>
+        <a href="privacy.html" data-i18n="footerPrivacy">Chính sách Quyền riêng tư</a>
+      </div>
+      <div class="footer-copy">
+        <span data-i18n="footerCopy">© 2026 Phàm Trần Thăng Tiên (Mortal Ascension). Nguyên tác gốc.</span>
+        <span>VI / EN</span>
+      </div>
+    </div>
+  </footer>
+
+  <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-label="Image preview">
+    <div class="lightbox-inner">
+      <button type="button" id="lightbox-close" class="lightbox-close" aria-label="Close">✕</button>
+      <img id="lightbox-img" src="" alt="">
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
