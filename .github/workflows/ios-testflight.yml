@@ -1,0 +1,35 @@
+name: iOS TestFlight
+on:
+  push:
+    branches: [main]
+    paths: ["game/**", "fastlane/**", ".github/workflows/ios-testflight.yml"]
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: macos-14
+    env:
+      GODOT_VERSION: "4.3"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cai Godot + export templates
+        run: |
+          brew install --cask godot
+          mkdir -p ~/Library/Application\ Support/Godot/export_templates
+          curl -L -o t.tpz https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_export_templates.tpz
+          unzip -q t.tpz && mv templates ~/Library/Application\ Support/Godot/export_templates/${GODOT_VERSION}.stable
+      - name: Export Xcode project
+        run: |
+          mkdir -p build/ios
+          godot --headless --path game --import
+          godot --headless --path game --export-release iOS ../build/ios/PhamTran.xcodeproj
+      - name: Build + upload TestFlight
+        env:
+          APP_STORE_KEY_ID: ${{ secrets.APP_STORE_KEY_ID }}
+          APP_STORE_ISSUER_ID: ${{ secrets.APP_STORE_ISSUER_ID }}
+          APP_STORE_KEY_P8: ${{ secrets.APP_STORE_KEY_P8 }}
+          MATCH_PASSWORD: ${{ secrets.MATCH_PASSWORD }}
+          MATCH_GIT_URL: ${{ secrets.MATCH_GIT_URL }}
+          MATCH_GIT_BASIC_AUTHORIZATION: ${{ secrets.MATCH_GIT_BASIC_AUTHORIZATION }}
+        run: |
+          gem install fastlane --no-document
+          fastlane ios beta
