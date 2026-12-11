@@ -33,7 +33,7 @@
 
     <!-- Top Utility Bar -->
     <div id="top-utility" class="top-utility" style="display:none;">
-      <span class="phase-badge">Phase 1 · v0.4.2</span>
+      <span class="phase-badge">Phase 2 · v0.5.0</span>
       <button type="button" id="btn-sound" class="icon-btn" aria-label="Âm thanh">🔊</button>
       <button type="button" id="btn-settings" class="icon-btn" aria-label="Cài đặt">⚙️</button>
     </div>
@@ -119,33 +119,86 @@
       </div>
     </section>
 
-    <!-- SCREEN 3: THANH KHE THON HUB (BRIDGE TO PHASE 2) -->
+    <!-- SCREEN 3: THANH KHE THON 2.5D WORLD HUD (PHASE 2) -->
     <section id="screen-hub" class="screen screen-hub">
-      <div class="hub-hud-left">
-        <div class="hub-avatar" id="hub-avatar"></div>
-        <div class="hub-info">
-          <div class="hub-name-row">
-            <strong id="hub-dao-hieu">Diệp Vân Sinh</strong>
-            <span id="hub-realm" class="role-tag">Phàm Nhân</span>
+      <!-- Top Left: Player Status + Current Zone -->
+      <div class="world-top-left">
+        <div class="hub-hud-left">
+          <div class="hub-avatar" id="hub-avatar"></div>
+          <div class="hub-info">
+            <div class="hub-name-row">
+              <strong id="hub-dao-hieu">Diệp Vân Sinh</strong>
+              <span id="hub-realm" class="role-tag">Phàm Nhân</span>
+            </div>
+            <div class="hub-res-row">
+              <span>✨ <b id="hub-qi">0</b></span>
+              <span>💎 <b id="hub-stones">20</b></span>
+              <span>⚡ <b id="hub-stamina">100</b></span>
+            </div>
+            <div class="qi-progress-track">
+              <div id="hub-qi-fill" class="qi-progress-fill" style="width:0%;"></div>
+            </div>
           </div>
-          <div class="hub-res-row">
-            <span>✨ <b id="hub-qi">0</b> Linh khí</span>
-            <span>💎 <b id="hub-stones">20</b> Linh thạch</span>
-            <span>⚡ <b id="hub-stamina">100</b>/100</span>
-          </div>
+        </div>
+
+        <div id="zone-pill" class="zone-pill">
+          <span id="zone-icon">🏡</span>
+          <span id="zone-name">Sân Nhà &amp; Hạt Giống</span>
         </div>
       </div>
 
-      <div class="hub-bottom">
-        <div class="hub-note">
-          <strong>Thanh Khê Thôn</strong> · Chạm nhân vật để dẫn linh khí · <em>Phase 2 sẽ mở Bản đồ Top-down 2.5D &amp; Joystick</em>
+      <!-- Top Right (below utility bar): Live Minimap -->
+      <div class="minimap-wrap">
+        <canvas id="village-minimap" class="minimap-canvas" width="144" height="96"></canvas>
+        <div class="minimap-foot">
+          <span>Thanh Khê Thôn</span>
+          <button type="button" id="btn-home-tp" class="mini-tp-btn" title="Về Sân Nhà">🏡</button>
         </div>
-        <div class="hub-btns">
-          <button type="button" id="btn-hub-meditate" class="btn btn-gold">🧘 Thiền Định (+Linh khí)</button>
-          <button type="button" id="btn-hub-title" class="btn btn-parchment">Đổi Nhân Vật</button>
+      </div>
+
+      <!-- Bottom Left: Virtual 360° Joystick -->
+      <div class="joystick-zone">
+        <div id="joystick-base" class="joystick-base" aria-label="Điều khiển di chuyển">
+          <div class="joystick-ring"></div>
+          <div id="joystick-knob" class="joystick-knob"></div>
+        </div>
+      </div>
+
+      <!-- Bottom Right: Action Buttons Cluster -->
+      <div class="action-cluster">
+        <button type="button" id="btn-interact" class="act-btn act-interact disabled" aria-label="Tương tác">
+          <span id="interact-icon" class="act-ico">💬</span>
+          <span id="interact-label" class="act-lbl">Tương tác</span>
+        </button>
+        <div class="act-sub-row">
+          <button type="button" id="btn-meditate" class="act-btn act-small" aria-label="Thiền Định">
+            <span class="act-ico">🧘</span>
+            <span id="meditate-label" class="act-lbl">Thiền</span>
+          </button>
+          <button type="button" id="btn-dash" class="act-btn act-small act-dash" aria-label="Khinh Công">
+            <span id="dash-cd-fill" class="dash-cd-fill"></span>
+            <span class="act-ico">💨</span>
+            <span class="act-lbl">Khinh công</span>
+          </button>
         </div>
       </div>
     </section>
+
+    <!-- INTERACTION DIALOG MODAL -->
+    <div id="modal-interact" class="modal" role="dialog" aria-modal="true" aria-label="Tương tác">
+      <div class="modal-card interact-card">
+        <div class="modal-head">
+          <h3 id="interact-modal-title">🌱 Hạt Giống Kỳ Lạ</h3>
+          <button type="button" id="btn-close-interact" class="mini-btn">✕</button>
+        </div>
+        <p id="interact-modal-text" class="interact-text"></p>
+        <p id="interact-modal-hint" class="interact-hint"></p>
+        <div class="interact-actions">
+          <button type="button" id="btn-interact-do" class="btn btn-gold btn-enter">Thực hiện</button>
+          <button type="button" id="btn-interact-cancel" class="mini-btn">Rời đi</button>
+        </div>
+      </div>
+    </div>
 
     <!-- SETTINGS MODAL -->
     <div id="modal-settings" class="modal" role="dialog" aria-modal="true" aria-label="Cài đặt">
@@ -163,9 +216,13 @@
             <span>Rung phản hồi (Haptics)</span>
             <input type="checkbox" id="chk-haptics" checked>
           </label>
+          <div class="setting-row">
+            <span>Đổi nhân vật khác</span>
+            <button type="button" id="btn-hub-title" class="mini-btn">Chọn nhân vật</button>
+          </div>
         </div>
         <div class="modal-foot">
-          <span class="ver-note">Phàm Trần Thăng Tiên · v0.4.2</span>
+          <span class="ver-note">Phàm Trần Thăng Tiên · v0.5.0</span>
           <button type="button" id="btn-reset-save" class="mini-btn danger">Xóa dữ liệu</button>
         </div>
       </div>

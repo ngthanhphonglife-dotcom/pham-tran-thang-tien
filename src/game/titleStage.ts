@@ -1,4 +1,5 @@
 import { Application, Assets, Container, Graphics, Sprite, Text, TextStyle, Texture } from 'pixi.js';
+import { VillageWorld } from './villageWorld';
 
 export type SceneMode = 'loading' | 'title' | 'select' | 'prologue' | 'hub';
 
@@ -32,6 +33,8 @@ interface FloatText {
 
 export class WorldStage {
   private app = new Application();
+  private showcaseRoot = new Container();
+  private village: VillageWorld | null = null;
   private bgSprite: Sprite | null = null;
   private clouds: Cloud[] = [];
   private motes: Mote[] = [];
@@ -57,33 +60,42 @@ export class WorldStage {
     onProgress?.(12);
     await this.app.init({
       resizeTo: host,
-      backgroundColor: 0xefe0be,
+      backgroundColor: 0xb9cf8e,
       antialias: true,
       resolution: Math.min(window.devicePixelRatio || 1, 2),
       autoDensity: true,
     });
     host.appendChild(this.app.canvas);
-    onProgress?.(35);
+    onProgress?.(32);
 
     const bgTex = await Assets.load<Texture>('./art/hero_bg.jpg');
-    onProgress?.(52);
+    onProgress?.(46);
     const vanSinhTex = await Assets.load<Texture>('./art/van_sinh_dung.png');
-    onProgress?.(64);
+    onProgress?.(58);
     const toMienTex = await Assets.load<Texture>('./art/to_mien_dung.png');
-    onProgress?.(76);
+    onProgress?.(70);
     const lamThanhDaoTex = await Assets.load<Texture>('./art/lam_thanh_dao_dung.png');
-    onProgress?.(88);
+    onProgress?.(82);
     const thamThanhYTex = await Assets.load<Texture>('./art/tham_thanh_y_dung.png');
+    onProgress?.(92);
+    let seedPotTex: Texture | null = null;
+    try {
+      seedPotTex = await Assets.load<Texture>('./art/hat_giong_ky_la.png');
+    } catch {
+      seedPotTex = null;
+    }
     onProgress?.(100);
     this.loadedTextures.set('./art/van_sinh_dung.png', vanSinhTex);
     this.loadedTextures.set('./art/to_mien_dung.png', toMienTex);
     this.loadedTextures.set('./art/lam_thanh_dao_dung.png', lamThanhDaoTex);
     this.loadedTextures.set('./art/tham_thanh_y_dung.png', thamThanhYTex);
 
+    this.app.stage.addChild(this.showcaseRoot);
+
     // Scenic backdrop
     this.bgSprite = new Sprite(bgTex);
     this.bgSprite.anchor.set(0.5);
-    this.app.stage.addChild(this.bgSprite);
+    this.showcaseRoot.addChild(this.bgSprite);
 
     // Drifting clouds
     const cloudLayer = new Container();
@@ -98,7 +110,7 @@ export class WorldStage {
       cloudLayer.addChild(g);
       this.clouds.push({ gfx: g, speed: 6 + i * 2.5, width: cw });
     }
-    this.app.stage.addChild(cloudLayer);
+    this.showcaseRoot.addChild(cloudLayer);
 
     // Floating spirit motes & peach petals
     for (let i = 0; i < 24; i++) {
@@ -115,7 +127,7 @@ export class WorldStage {
       const bx = Math.random() * this.app.screen.width;
       g.x = bx;
       g.y = Math.random() * this.app.screen.height;
-      this.app.stage.addChild(g);
+      this.showcaseRoot.addChild(g);
       this.motes.push({
         gfx: g,
         speedY: isPetal ? -12 - Math.random() * 10 : 10 + Math.random() * 14,
@@ -141,18 +153,39 @@ export class WorldStage {
       this.onCharacterTap(e.global.x, e.global.y);
     });
     this.charContainer.addChild(this.charSprite);
-    this.app.stage.addChild(this.charContainer);
+    this.showcaseRoot.addChild(this.charContainer);
+    this.showcaseRoot.addChild(this.fxLayer);
 
-    this.app.stage.addChild(this.fxLayer);
+    // Phase 2: Top-down 2.5D Thanh Khê Thôn World
+    this.village = new VillageWorld(vanSinhTex, seedPotTex);
+    this.app.stage.addChild(this.village.root);
 
     this.layout();
     this.app.renderer.on('resize', () => this.layout());
     this.app.ticker.add((ticker) => this.update(ticker.deltaMS / 1000));
   }
 
+  getVillage(): VillageWorld | null {
+    return this.village;
+  }
+
+  enterVillage(spritePath: string | null, daoHieu: string, startX?: number, startY?: number): void {
+    if (!this.village) return;
+    const tex =
+      (spritePath && this.loadedTextures.get(spritePath)) ||
+      this.loadedTextures.get('./art/van_sinh_dung.png')!;
+    this.village.setPlayer(tex, daoHieu, startX, startY);
+    this.village.snapCamera(this.app.screen.width, this.app.screen.height);
+  }
+
   setMode(mode: SceneMode): void {
     this.mode = mode;
-    this.charContainer.visible = mode !== 'title' && mode !== 'loading';
+    const isVillage = mode === 'hub';
+    this.showcaseRoot.visible = !isVillage;
+    if (this.village) {
+      this.village.root.visible = isVillage;
+    }
+    this.charContainer.visible = mode === 'select' || mode === 'prologue';
     this.layout();
   }
 
@@ -275,6 +308,11 @@ export class WorldStage {
     this.elapsed += dt;
     const w = this.app.screen.width;
     const h = this.app.screen.height;
+
+    if (this.mode === 'hub') {
+      this.village?.update(Math.min(dt, 0.05), w, h);
+      return;
+    }
 
     // Gentle parallax breathing on background
     if (this.bgSprite) {

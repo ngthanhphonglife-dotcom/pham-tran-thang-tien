@@ -2,6 +2,9 @@ import './style.css';
 import { CHARACTERS, CharacterDef, LOADING_TIPS, REALMS, fmt } from './game/data';
 import { hapticLight, hapticSuccess, playTone } from './game/audio';
 import { SceneMode, WorldStage } from './game/titleStage';
+import { VirtualJoystick } from './game/joystick';
+import { INTERACTABLES, InteractableDef, WORLD_H, WORLD_W, ZONES } from './game/villageData';
+import { VillageHudState } from './game/villageWorld';
 
 interface PlayerProfile {
   characterId: CharacterDef['id'];
@@ -12,6 +15,8 @@ interface PlayerProfile {
   stamina: number;
   sound: boolean;
   haptics: boolean;
+  posX?: number;
+  posY?: number;
 }
 
 const PROFILE_KEY = 'pttt_phase1_profile';
@@ -24,6 +29,11 @@ let selectedIdx = 0;
 let prologueStep = 0;
 let activeScreen: SceneMode = 'loading';
 let stage: WorldStage;
+let joystick: VirtualJoystick;
+let activeInteractable: InteractableDef | null = null;
+let lastZoneId = '';
+let lastNearbyId = '';
+let posSaveAccum = 0;
 
 function loadProfile(): PlayerProfile | null {
   try {
@@ -39,6 +49,12 @@ function saveProfile(): void {
   if (!profile) return;
   profile.sound = soundEnabled;
   profile.haptics = hapticsEnabled;
+  const v = stage?.getVillage();
+  if (v && activeScreen === 'hub') {
+    const pos = v.getPosition();
+    profile.posX = pos.x;
+    profile.posY = pos.y;
+  }
   try {
     localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
   } catch {
@@ -61,6 +77,7 @@ function showScreen(screen: SceneMode): void {
   $('screen-prologue').classList.toggle('active', screen === 'prologue');
   $('screen-hub').classList.toggle('active', screen === 'hub');
   stage.setMode(screen);
+  joystick?.reset();
 
   if (screen === 'title') {
     renderTitleScreen();
@@ -72,7 +89,7 @@ function showScreen(screen: SceneMode): void {
     renderPrologue();
   } else if (screen === 'hub' && profile) {
     const char = CHARACTERS.find((c) => c.id === profile!.characterId) || CHARACTERS[0];
-    stage.showCharacter(char.sprite, char.emblem, char.accent);
+    stage.enterVillage(char.sprite, profile.daoHieu, profile.posX, profile.posY);
     renderHub();
   }
 }
@@ -165,21 +182,156 @@ function renderHub(): void {
   const avatar = $('hub-avatar');
   avatar.innerHTML = char.sprite ? `<img src="${char.sprite}" alt="${char.name}">` : `<span>${char.emblem}</span>`;
   $('hub-dao-hieu').textContent = profile.daoHieu;
-  $('hub-realm').textContent = REALMS[profile.realm]?.name || 'Phàm Nhân';
+  const curRealm = REALMS[profile.realm] || REALMS[0];
+  $('hub-realm').textContent = curRealm.name;
   $('hub-qi').textContent = fmt(profile.qi);
   $('hub-stones').textContent = fmt(profile.stones);
-  $('hub-stamina').textContent = String(profile.stamina);
+  $('hub-stamina').textContent = `${profile.stamina}/100`;
+  const pct = Math.min(100, Math.round((profile.qi / curRealm.need) * 100));
+  $('hub-qi-fill').style.width = `${pct}%`;
 }
 
-function gatherQi(x: number, y: number): void {
+function addRewards(qi: number, stones: number, staminaDelta: number, floatMsg?: string): void {
   if (!profile) return;
-  const gain = 1 + profile.realm;
-  profile.qi += gain;
-  playTone(soundEnabled, 523.25 + (Math.random() * 70 - 35), 0.09, 'triangle', 0.05);
-  tapHaptic();
-  stage.spawnFloatingText(x, y, `+${gain} Linh khí`);
+  profile.qi += qi;
+  profile.stones += stones;
+  profile.stamina = Math.max(0, Math.min(100, profile.stamina + staminaDelta));
+
+  const v = stage.getVillage();
+  if (floatMsg && v) {
+    v.spawnWorldFloat(floatMsg, 0xfff3c4);
+  }
+
+  // Realm advancement check
+  const curRealm = REALMS[profile.realm];
+  if (curRealm && profile.qi >= curRealm.need && profile.realm < REALMS.length - 1) {
+    profile.realm += 1;
+    const nextRealm = REALMS[profile.realm];
+    playTone(soundEnabled, 783.99, 0.18, 'triangle', 0.07);
+    window.setTimeout(() => playTone(soundEnabled, 1046.5, 0.28, 'sine', 0.07), 120);
+    okHaptic();
+    v?.spawnWorldFloat(`✨ Đột phá ${nextRealm.name}!`, 0x9ef5c8, -134);
+  }
+
   saveProfile();
   renderHub();
+}
+
+function drawMinimap(px: number, py: number): void {
+  const canvas = $<HTMLCanvasElement>('village-minimap');
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  const w = canvas.width;
+  const h = canvas.height;
+  const sx = w / WORLD_W;
+  const sy = h / WORLD_H;
+
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = '#b9cf8e';
+  ctx.fillRect(0, 0, w, h);
+
+  // Zones
+  for (const z of ZONES) {
+    ctx.fillStyle = z.color;
+    ctx.globalAlpha = 0.48;
+    ctx.fillRect(z.x * sx, z.y * sy, z.w * sx, z.h * sy);
+  }
+  ctx.globalAlpha = 1;
+
+  // Stream
+  ctx.fillStyle = '#5fa8c9';
+  ctx.fillRect(970 * sx, 0, 140 * sx, h);
+
+  // Roads
+  ctx.fillStyle = '#e9dcc0';
+  ctx.fillRect(380 * sx, 495 * sy, 1740 * sx, 58 * sy);
+  ctx.fillRect(380 * sx, 1095 * sy, 1540 * sx, 56 * sy);
+  ctx.fillRect(435 * sx, 515 * sy, 56 * sx, 625 * sy);
+  ctx.fillRect(1475 * sx, 515 * sy, 56 * sx, 625 * sy);
+
+  // Bridges
+  ctx.fillStyle = '#a97244';
+  ctx.fillRect(946 * sx, 472 * sy, 188 * sx, 100 * sy);
+  ctx.fillRect(946 * sx, 1072 * sy, 188 * sx, 100 * sy);
+
+  // Landmarks
+  for (const item of INTERACTABLES) {
+    ctx.fillStyle = '#f7d278';
+    ctx.strokeStyle = '#462d1c';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.arc(item.x * sx, item.y * sy, 3.1, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  // Player dot
+  ctx.fillStyle = '#e04f3d';
+  ctx.strokeStyle = '#fffaf0';
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.arc(px * sx, py * sy, 4.2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+}
+
+function handleVillageHud(state: VillageHudState): void {
+  // Zone pill update
+  if (state.zone.id !== lastZoneId) {
+    lastZoneId = state.zone.id;
+    $('zone-icon').textContent = state.zone.icon;
+    $('zone-name').textContent = state.zone.name;
+  }
+
+  // Contextual Interact button
+  const nearbyId = state.nearby ? state.nearby.id : '';
+  if (nearbyId !== lastNearbyId) {
+    lastNearbyId = nearbyId;
+    const btn = $('btn-interact');
+    if (state.nearby) {
+      btn.classList.remove('disabled');
+      $('interact-icon').textContent = state.nearby.icon;
+      $('interact-label').textContent = state.nearby.actionLabel;
+    } else {
+      btn.classList.add('disabled');
+      $('interact-icon').textContent = '💬';
+      $('interact-label').textContent = 'Tương tác';
+    }
+  }
+
+  // Meditate button state
+  $('btn-meditate').classList.toggle('active', state.meditating);
+  $('meditate-label').textContent = state.meditating ? 'Đang thiền' : 'Thiền';
+
+  // Dash cooldown fill
+  $('dash-cd-fill').style.height = `${Math.round(state.dashCooldownRatio * 100)}%`;
+
+  // Minimap
+  drawMinimap(state.x, state.y);
+
+  // Periodically persist position
+  posSaveAccum += 1;
+  if (posSaveAccum > 180) {
+    posSaveAccum = 0;
+    saveProfile();
+  }
+}
+
+function openInteractModal(item: InteractableDef): void {
+  activeInteractable = item;
+  joystick.reset();
+  $('interact-modal-title').textContent = `${item.icon} ${item.speaker}`;
+  $('interact-modal-text').textContent = item.dialogue;
+  $('interact-modal-hint').textContent = `💡 ${item.hint}`;
+  $('btn-interact-do').textContent = item.actionBtnText;
+  $('modal-interact').classList.add('open');
+  playTone(soundEnabled, 587.33, 0.1, 'triangle', 0.05);
+  tapHaptic();
+}
+
+function closeInteractModal(): void {
+  activeInteractable = null;
+  $('modal-interact').classList.remove('open');
 }
 
 function syncAudioUI(): void {
@@ -189,7 +341,6 @@ function syncAudioUI(): void {
 }
 
 async function boot(): Promise<void> {
-  // Show random tip on loading screen
   $('loading-tip').textContent = LOADING_TIPS[Math.floor(Math.random() * LOADING_TIPS.length)];
 
   const setLoadPct = (pct: number, label?: string) => {
@@ -198,21 +349,39 @@ async function boot(): Promise<void> {
     if (label) $('loading-status').textContent = label;
   };
 
-  stage = new WorldStage((x, y) => {
+  stage = new WorldStage(() => {
     if (activeScreen === 'select') {
       playTone(soundEnabled, 659.25, 0.1, 'sine', 0.05);
       tapHaptic();
-    } else if (activeScreen === 'hub') {
-      gatherQi(x, y);
     }
   });
 
   await stage.mount($('pixi-host'), (pct) => {
-    const label = pct < 50 ? 'Đang mở họa quyển Thanh Khê Thôn...' : pct < 95 ? 'Đang triệu hồi nhân vật...' : 'Hoàn tất tụ linh!';
+    const label =
+      pct < 45
+        ? 'Đang mở họa quyển Thanh Khê Thôn...'
+        : pct < 85
+          ? 'Đang triệu hồi nhân vật...'
+          : 'Đang dựng bản đồ 2.5D...';
     setLoadPct(pct, label);
   });
 
-  // Wire controls
+  // Wire VillageWorld callbacks
+  const village = stage.getVillage();
+  village?.setCallbacks(handleVillageHud, (qiAmt) => {
+    if (!profile) return;
+    const gain = qiAmt + profile.realm;
+    playTone(soundEnabled, 523.25 + (Math.random() * 60 - 30), 0.08, 'sine', 0.035);
+    addRewards(gain, 0, 1, `+${gain} Linh khí`);
+  });
+
+  // Wire Virtual 360° Joystick
+  joystick = new VirtualJoystick($('joystick-base'), $('joystick-knob'), (vec) => {
+    if (activeScreen !== 'hub') return;
+    stage.getVillage()?.setInput(vec.x, vec.y);
+  });
+
+  // Wire utility controls
   syncAudioUI();
   $('btn-sound').addEventListener('click', () => {
     soundEnabled = !soundEnabled;
@@ -222,6 +391,7 @@ async function boot(): Promise<void> {
 
   $('btn-settings').addEventListener('click', () => {
     tapHaptic();
+    joystick.reset();
     $('modal-settings').classList.add('open');
   });
   $('btn-close-settings').addEventListener('click', () => {
@@ -294,12 +464,63 @@ async function boot(): Promise<void> {
     showScreen('hub');
   });
 
-  $('btn-hub-meditate').addEventListener('click', () => {
-    stage.triggerBounce();
-    gatherQi(window.innerWidth * 0.5, window.innerHeight * 0.48);
+  // Phase 2 Action Buttons
+  $('btn-interact').addEventListener('click', () => {
+    const near = stage.getVillage()?.getNearbyInteractable();
+    if (!near) {
+      playTone(soundEnabled, 320, 0.06, 'sine', 0.03);
+      return;
+    }
+    openInteractModal(near);
+  });
+
+  $('btn-close-interact').addEventListener('click', closeInteractModal);
+  $('btn-interact-cancel').addEventListener('click', closeInteractModal);
+  $('btn-interact-do').addEventListener('click', () => {
+    const item = activeInteractable;
+    if (!item || !profile) return;
+    if (item.staminaCost > 0 && profile.stamina < item.staminaCost) {
+      stage.getVillage()?.spawnWorldFloat('⚡ Thiếu thể lực — hãy ghé Trà Quán nghỉ ngơi!', 0xf5b5a8);
+      playTone(soundEnabled, 260, 0.1, 'sawtooth', 0.04);
+      closeInteractModal();
+      return;
+    }
+    const parts: string[] = [];
+    if (item.qiGain > 0) parts.push(`+${item.qiGain} Linh khí`);
+    if (item.stoneGain > 0) parts.push(`+${item.stoneGain} Linh thạch`);
+    if (item.staminaCost < 0) parts.push(`+${-item.staminaCost} Thể lực`);
+    playTone(soundEnabled, 659.25, 0.12, 'triangle', 0.06);
+    okHaptic();
+    addRewards(item.qiGain, item.stoneGain, -item.staminaCost, parts.join(' · '));
+    closeInteractModal();
+  });
+
+  $('btn-meditate').addEventListener('click', () => {
+    const active = stage.getVillage()?.toggleMeditating() ?? false;
+    playTone(soundEnabled, active ? 523.25 : 392, 0.12, 'sine', 0.05);
+    tapHaptic();
+    if (active) {
+      stage.getVillage()?.spawnWorldFloat('🧘 Đang tĩnh tọa tụ linh...', 0x9ef5c8);
+    }
+  });
+
+  $('btn-dash').addEventListener('click', () => {
+    const ok = stage.getVillage()?.triggerDash() ?? false;
+    if (ok) {
+      playTone(soundEnabled, 740, 0.09, 'triangle', 0.05);
+      tapHaptic();
+    }
+  });
+
+  $('btn-home-tp').addEventListener('click', () => {
+    stage.getVillage()?.teleportToHome();
+    playTone(soundEnabled, 659.25, 0.12, 'sine', 0.05);
+    tapHaptic();
+    stage.getVillage()?.spawnWorldFloat('🏡 Về Sân Nhà Thanh Khê', 0xfff3c4);
   });
 
   $('btn-hub-title').addEventListener('click', () => {
+    $('modal-settings').classList.remove('open');
     playTone(soundEnabled, 493.88, 0.09, 'sine', 0.04);
     showScreen('select');
   });
