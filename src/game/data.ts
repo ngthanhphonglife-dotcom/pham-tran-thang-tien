@@ -21,7 +21,7 @@ export const CHARACTERS: CharacterDef[] = [
   {
     id: 'diep_van_sinh',
     name: 'Diệp Vân Sinh',
-    role: 'Thiếu Niên Làng Quê',
+    role: 'Nam · Thiếu Niên Làng Quê',
     bio: 'Lớn lên ở Thanh Khê Thôn với chiếc áo vá và quạt lá cọ. Nhặt được Hạt Giống Kỳ Lạ, kiên trì từng bước tiến vào tiên đạo.',
     quote: '“Chậm một chút cũng không sao, miễn mỗi ngày đều tiến về phía trước.”',
     talentName: 'Hạt Giống Kỳ Lạ',
@@ -34,7 +34,7 @@ export const CHARACTERS: CharacterDef[] = [
   {
     id: 'to_mien',
     name: 'Tô Miên',
-    role: 'Thư Sinh Cầm Sư',
+    role: 'Nam · Thư Sinh Cầm Sư',
     bio: 'Thư sinh nhã nhặn ôm cây cổ cầm gỗ đi khắp sơn thôn. Am hiểu cầm kỳ thi họa, câu cá tĩnh tâm và hay gặp kỳ ngộ ẩn.',
     quote: '“Một khúc cổ cầm giữa sương sớm, lòng tĩnh tự khắc linh khí quy tụ.”',
     talentName: 'Cầm Âm Dẫn Duyên',
@@ -47,7 +47,7 @@ export const CHARACTERS: CharacterDef[] = [
   {
     id: 'lam_thanh_dao',
     name: 'Lâm Thanh Dao',
-    role: 'Nữ Dược Đồng',
+    role: 'Nữ · Dược Đồng Y Quán',
     bio: 'Đệ tử nhỏ của y quán đầu làng, thông thạo trăm loại thảo mộc. Giỏi chẩn bệnh cứu người và luyện đan dược thượng phẩm.',
     quote: '“Thảo mộc hữu linh, biết lắng nghe đất trời sẽ chế được tiên đan.”',
     talentName: 'Diệu Thủ Hồi Xuân',
@@ -59,9 +59,9 @@ export const CHARACTERS: CharacterDef[] = [
   },
   {
     id: 'tham_mac',
-    name: 'Thẩm Mạc',
-    role: 'Tiểu Du Hiệp',
-    bio: 'Thiếu niên mang thanh kiếm gỗ khắc phù, thích phiêu bạt rừng trúc và luận võ trên lôi đài. Gan dạ nhưng biết tiến thoái.',
+    name: 'Thẩm Thanh Y',
+    role: 'Nữ · Tiểu Kiếm Hiệp',
+    bio: 'Nữ hiệp trẻ mang thanh kiếm gỗ khắc phù, thích phiêu bạt rừng trúc và luận võ trên lôi đài. Gan dạ nhưng biết tiến thoái.',
     quote: '“Kiếm trong tay không để tranh thắng, mà để bảo vệ người bên cạnh.”',
     talentName: 'Kiếm Tâm Thông Minh',
     talentDesc: 'Tăng sát thương & phá chiêu khi Tỷ Thí, mở khóa Khinh công sớm.',
