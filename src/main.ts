@@ -144,8 +144,9 @@ function renderPrologue(): void {
 }
 
 function advancePrologue(): void {
-  if (!profile) return;
-  const char = CHARACTERS.find((c) => c.id === profile.characterId) || CHARACTERS[0];
+  const cur = profile;
+  if (!cur) return;
+  const char = CHARACTERS.find((c) => c.id === cur.characterId) || CHARACTERS[0];
   playTone(soundEnabled, 620 + prologueStep * 50, 0.1, 'sine', 0.05);
   tapHaptic();
   if (prologueStep < char.prologue.length - 1) {
