@@ -1262,3 +1262,41 @@ html, body {
   pointer-events: none;
   filter: drop-shadow(0 3px 4px rgba(28, 16, 8, 0.55));
 }
+
+/* v0.8.0 Bilingual VI / EN Switcher Pill */
+.lang-switch {
+  display: inline-flex;
+  align-items: center;
+  background: rgba(255, 250, 240, 0.92);
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  padding: 2px;
+  gap: 2px;
+  box-shadow: 0 2px 0 var(--ink);
+  pointer-events: auto;
+}
+
+.loading-lang {
+  position: absolute;
+  top: max(14px, env(safe-area-inset-top));
+  right: max(16px, env(safe-area-inset-right));
+  z-index: 5;
+}
+
+.lang-btn {
+  border: none;
+  background: transparent;
+  color: var(--ink-soft);
+  font-family: var(--font-body);
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 4px 9px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.lang-btn.active {
+  background: var(--jade);
+  color: #fffaf0;
+}

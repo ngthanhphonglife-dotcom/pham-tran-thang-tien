@@ -15,11 +15,17 @@
     <!-- Fullscreen PixiJS 8 Canvas Backdrop & Character Stage -->
     <div id="pixi-host" class="pixi-host"></div>
 
-    <!-- SCREEN 0: LOADING SCREEN (6-LAYER LIVING ART + 6-FRAME CHIBI WALKER) -->
+    <!-- SCREEN 0: LOADING SCREEN (6-LAYER LIVING ART + 6-FRAME CHIBI WALKER + VI/EN) -->
     <section id="screen-loading" class="screen screen-loading active">
       <div class="loading-backdrop" style="background-image:url('./art/loading_bg.jpg');"></div>
       <canvas id="loading-fx-canvas" class="loading-fx-canvas"></canvas>
       <div class="loading-vignette"></div>
+
+      <!-- Language Selector right on Loading Screen (VI / EN) -->
+      <div class="lang-switch loading-lang" role="group" aria-label="Language">
+        <button type="button" class="lang-btn" data-lang="vi">🇻🇳 VI</button>
+        <button type="button" class="lang-btn" data-lang="en">🇬🇧 EN</button>
+      </div>
 
       <div class="loading-plaque">
         <span class="plaque-gem">◆</span>
@@ -27,8 +33,8 @@
         <span class="plaque-corner tr"></span>
         <span class="plaque-corner bl"></span>
         <span class="plaque-corner br"></span>
-        <h2 class="loading-title">PHÀM TRẦN THĂNG TIÊN</h2>
-        <p class="loading-sub">Một Bước Phàm Trần · Bốn Lối Tiên Duyên</p>
+        <h2 id="loading-title" class="loading-title">PHÀM TRẦN THĂNG TIÊN</h2>
+        <p id="loading-sub" class="loading-sub">Một Bước Phàm Trần · Bốn Lối Tiên Duyên</p>
       </div>
 
       <div class="loading-bottom">
@@ -50,7 +56,11 @@
 
     <!-- Top Utility Bar -->
     <div id="top-utility" class="top-utility" style="display:none;">
-      <span class="phase-badge">Phase 2 · v0.7.1</span>
+      <div class="lang-switch" role="group" aria-label="Language">
+        <button type="button" class="lang-btn" data-lang="vi">VI</button>
+        <button type="button" class="lang-btn" data-lang="en">EN</button>
+      </div>
+      <span class="phase-badge">Phase 2 · v0.8.0</span>
       <button type="button" id="btn-sound" class="icon-btn" aria-label="Âm thanh">🔊</button>
       <button type="button" id="btn-settings" class="icon-btn" aria-label="Cài đặt">⚙️</button>
     </div>
@@ -59,18 +69,18 @@
     <section id="screen-title" class="screen screen-title">
       <div class="title-right-stack">
         <div class="title-crest-plaque">
-          <p class="title-eyebrow">Nhập Vai Tu Tiên &amp; Giang Hồ Chibi</p>
-          <h1 class="title-heading">Phàm Trần<br>Thăng Tiên</h1>
-          <p class="title-sub">Thanh Khê Thôn · Khởi Hành Tiên Đạo</p>
+          <p id="title-eyebrow" class="title-eyebrow">Nhập Vai Tu Tiên &amp; Giang Hồ Chibi</p>
+          <h1 id="title-heading" class="title-heading">Phàm Trần<br>Thăng Tiên</h1>
+          <p id="title-sub" class="title-sub">Thanh Khê Thôn · Khởi Hành Tiên Đạo</p>
         </div>
 
         <div class="title-actions">
           <button type="button" id="btn-continue" class="btn btn-jade btn-ornate" style="display:none;">
-            <span>Tiếp Tục Tu Luyện</span>
+            <span id="lbl-continue">Tiếp Tục Tu Luyện</span>
             <span id="continue-meta" class="btn-sub"></span>
           </button>
           <button type="button" id="btn-start-new" class="btn btn-gold btn-ornate">
-            <span>Bắt Đầu Hành Trình</span>
+            <span id="lbl-start-new">Bắt Đầu Hành Trình</span>
           </button>
         </div>
       </div>
@@ -80,12 +90,12 @@
     <section id="screen-select" class="screen screen-select">
       <div class="select-left">
         <div id="select-quote" class="speech-bubble"></div>
-        <span class="tap-hint">Chạm nhân vật để tương tác</span>
+        <span id="lbl-tap-hint" class="tap-hint">Chạm nhân vật để tương tác</span>
       </div>
 
       <div class="select-panel">
         <div class="select-header">
-          <h2>Chọn Nhân Vật (2 Nam · 2 Nữ)</h2>
+          <h2 id="lbl-select-header">Chọn Nhân Vật (2 Nam · 2 Nữ)</h2>
           <button type="button" id="btn-back-title" class="mini-btn">← Trang đầu</button>
         </div>
 
@@ -99,10 +109,10 @@
           <p id="detail-bio" class="detail-bio"></p>
 
           <div class="stats-grid">
-            <div class="stat-row"><span>Linh Căn</span><div class="stat-bar"><div id="bar-linh" class="stat-fill"></div></div></div>
-            <div class="stat-row"><span>Dược Lý</span><div class="stat-bar"><div id="bar-duoc" class="stat-fill"></div></div></div>
-            <div class="stat-row"><span>Võ Đạo</span><div class="stat-bar"><div id="bar-vo" class="stat-fill"></div></div></div>
-            <div class="stat-row"><span>Cầm Kỳ</span><div class="stat-bar"><div id="bar-cam" class="stat-fill"></div></div></div>
+            <div class="stat-row"><span id="lbl-stat-linh">Linh Căn</span><div class="stat-bar"><div id="bar-linh" class="stat-fill"></div></div></div>
+            <div class="stat-row"><span id="lbl-stat-duoc">Dược Lý</span><div class="stat-bar"><div id="bar-duoc" class="stat-fill"></div></div></div>
+            <div class="stat-row"><span id="lbl-stat-vo">Võ Đạo</span><div class="stat-bar"><div id="bar-vo" class="stat-fill"></div></div></div>
+            <div class="stat-row"><span id="lbl-stat-cam">Cầm Kỳ</span><div class="stat-bar"><div id="bar-cam" class="stat-fill"></div></div></div>
           </div>
 
           <div class="talent-box">
@@ -112,7 +122,7 @@
 
         <div class="select-footer">
           <label class="name-field">
-            <span>Đạo hiệu</span>
+            <span id="lbl-dao-hieu">Đạo hiệu</span>
             <input type="text" id="input-dao-hieu" maxlength="18" placeholder="Nhập đạo hiệu...">
           </label>
           <button type="button" id="btn-enter-world" class="btn btn-gold btn-enter">Nhập Đạo →</button>
@@ -169,7 +179,7 @@
       <div class="minimap-wrap">
         <canvas id="village-minimap" class="minimap-canvas" width="144" height="96"></canvas>
         <div class="minimap-foot">
-          <span>Thanh Khê Thôn</span>
+          <span id="lbl-minimap-title">Thanh Khê Thôn</span>
           <button type="button" id="btn-home-tp" class="mini-tp-btn" title="Về Sân Nhà">🏡</button>
         </div>
       </div>
@@ -196,7 +206,7 @@
           <button type="button" id="btn-dash" class="act-btn act-small act-dash" aria-label="Khinh Công">
             <span id="dash-cd-fill" class="dash-cd-fill"></span>
             <span class="act-ico">💨</span>
-            <span class="act-lbl">Khinh công</span>
+            <span id="dash-label" class="act-lbl">Khinh công</span>
           </button>
         </div>
       </div>
@@ -222,25 +232,32 @@
     <div id="modal-settings" class="modal" role="dialog" aria-modal="true" aria-label="Cài đặt">
       <div class="modal-card">
         <div class="modal-head">
-          <h3>Cài Đặt</h3>
+          <h3 id="lbl-settings-title">Cài Đặt</h3>
           <button type="button" id="btn-close-settings" class="mini-btn">✕</button>
         </div>
         <div class="settings-list">
+          <div class="setting-row">
+            <span id="lbl-setting-lang">Ngôn ngữ (Language)</span>
+            <div class="lang-switch" role="group" aria-label="Language">
+              <button type="button" class="lang-btn" data-lang="vi">🇻🇳 VI</button>
+              <button type="button" class="lang-btn" data-lang="en">🇬🇧 EN</button>
+            </div>
+          </div>
           <label class="setting-row">
-            <span>Âm thanh hiệu ứng</span>
+            <span id="lbl-setting-sound">Âm thanh hiệu ứng</span>
             <input type="checkbox" id="chk-sound" checked>
           </label>
           <label class="setting-row">
-            <span>Rung phản hồi (Haptics)</span>
+            <span id="lbl-setting-haptics">Rung phản hồi (Haptics)</span>
             <input type="checkbox" id="chk-haptics" checked>
           </label>
           <div class="setting-row">
-            <span>Đổi nhân vật khác</span>
+            <span id="lbl-setting-switch">Đổi nhân vật khác</span>
             <button type="button" id="btn-hub-title" class="mini-btn">Chọn nhân vật</button>
           </div>
         </div>
         <div class="modal-foot">
-          <span class="ver-note">Phàm Trần Thăng Tiên · v0.7.1</span>
+          <span class="ver-note">Phàm Trần Thăng Tiên · v0.8.0</span>
           <button type="button" id="btn-reset-save" class="mini-btn danger">Xóa dữ liệu</button>
         </div>
       </div>
@@ -250,8 +267,8 @@
     <div id="rotate-overlay" class="rotate-overlay">
       <div class="rotate-card">
         <div class="rotate-icon">📱↻</div>
-        <h3>Xoay ngang điện thoại</h3>
-        <p><strong>Phàm Trần Thăng Tiên</strong> là game nhập vai màn hình ngang. Hãy xoay ngang máy để trải nghiệm trọn vẹn nhé!</p>
+        <h3 id="lbl-rotate-title">Xoay ngang điện thoại</h3>
+        <p id="lbl-rotate-desc"><strong>Phàm Trần Thăng Tiên</strong> là game nhập vai màn hình ngang. Hãy xoay ngang máy để trải nghiệm trọn vẹn nhé!</p>
         <button type="button" id="btn-dismiss-rotate" class="mini-btn">Xem tạm màn hình dọc</button>
       </div>
     </div>

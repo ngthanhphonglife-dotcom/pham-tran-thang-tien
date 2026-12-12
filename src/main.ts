@@ -1,11 +1,12 @@
 import './style.css';
-import { CHARACTERS, CharacterDef, LOADING_TIPS, REALMS, fmt } from './game/data';
+import { CHARACTERS, CharacterDef, LOADING_TIPS, REALMS, bi, fmt } from './game/data';
 import { hapticLight, hapticSuccess, playTone } from './game/audio';
 import { SceneMode, WorldStage } from './game/titleStage';
 import { VirtualJoystick } from './game/joystick';
 import { INTERACTABLES, InteractableDef, WORLD_H, WORLD_W, ZONES } from './game/villageData';
 import { VillageHudState } from './game/villageWorld';
 import { LoadingScene } from './game/loadingScene';
+import { Lang, UI_TEXT, getLang, setLang, t } from './game/i18n';
 
 interface PlayerProfile {
   characterId: CharacterDef['id'];
@@ -35,6 +36,7 @@ let activeInteractable: InteractableDef | null = null;
 let lastZoneId = '';
 let lastNearbyId = '';
 let posSaveAccum = 0;
+const tipIndex = Math.floor(Math.random() * LOADING_TIPS.length);
 
 function loadProfile(): PlayerProfile | null {
   try {
@@ -71,6 +73,74 @@ function okHaptic(): void {
   if (hapticsEnabled) hapticSuccess();
 }
 
+function applyLanguage(): void {
+  const lang = getLang();
+  document.documentElement.lang = lang;
+
+  // Highlight active lang buttons everywhere
+  document.querySelectorAll<HTMLButtonElement>('.lang-btn').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.lang === lang);
+  });
+
+  // Loading Screen
+  $('loading-title').textContent = t(UI_TEXT.gameTitleUpper);
+  $('loading-sub').textContent = t(UI_TEXT.loadingSub);
+  $('loading-tip').textContent = bi(LOADING_TIPS[tipIndex]);
+
+  // Title Screen
+  $('title-eyebrow').textContent = t(UI_TEXT.titleEyebrow);
+  $('title-heading').innerHTML = t(UI_TEXT.gameTitleLines);
+  $('title-sub').textContent = t(UI_TEXT.titleSub);
+  $('lbl-continue').textContent = t(UI_TEXT.btnContinue);
+  $('lbl-start-new').textContent = t(UI_TEXT.btnStartNew);
+
+  // Character Select
+  $('lbl-tap-hint').textContent = t(UI_TEXT.tapHint);
+  $('lbl-select-header').textContent = t(UI_TEXT.selectHeader);
+  $('btn-back-title').textContent = t(UI_TEXT.btnBackTitle);
+  $('lbl-stat-linh').textContent = t(UI_TEXT.statLinh);
+  $('lbl-stat-duoc').textContent = t(UI_TEXT.statDuoc);
+  $('lbl-stat-vo').textContent = t(UI_TEXT.statVo);
+  $('lbl-stat-cam').textContent = t(UI_TEXT.statCam);
+  $('lbl-dao-hieu').textContent = t(UI_TEXT.daoHieuLabel);
+  $<HTMLInputElement>('input-dao-hieu').placeholder = t(UI_TEXT.daoHieuPlaceholder);
+  $('btn-enter-world').textContent = t(UI_TEXT.btnEnterWorld);
+
+  // Prologue
+  $('btn-skip-prologue').textContent = t(UI_TEXT.btnSkipPrologue);
+  const proHint = document.querySelector<HTMLElement>('.prologue-hint');
+  if (proHint) proHint.textContent = t(UI_TEXT.prologueHint);
+
+  // HUD & Modals
+  $('lbl-minimap-title').textContent = t(UI_TEXT.minimapTitle);
+  $('dash-label').textContent = t(UI_TEXT.dashLabel);
+  $('btn-interact-cancel').textContent = t(UI_TEXT.btnLeave);
+  $('lbl-settings-title').textContent = t(UI_TEXT.settingsTitle);
+  $('lbl-setting-lang').textContent = t(UI_TEXT.settingLang);
+  $('lbl-setting-sound').textContent = t(UI_TEXT.settingSound);
+  $('lbl-setting-haptics').textContent = t(UI_TEXT.settingHaptics);
+  $('lbl-setting-switch').textContent = t(UI_TEXT.settingSwitchChar);
+  $('btn-hub-title').textContent = t(UI_TEXT.btnChooseChar);
+  $('btn-reset-save').textContent = t(UI_TEXT.btnResetSave);
+  $('lbl-rotate-title').textContent = t(UI_TEXT.rotateTitle);
+  $('lbl-rotate-desc').textContent = t(UI_TEXT.rotateDesc);
+  $('btn-dismiss-rotate').textContent = t(UI_TEXT.btnDismissRotate);
+
+  // Refresh dynamic screen contents
+  lastZoneId = '';
+  lastNearbyId = '';
+  renderTitleScreen();
+  if (activeScreen === 'select') selectCharacter(selectedIdx, false);
+  if (activeScreen === 'prologue') renderPrologue();
+  if (activeScreen === 'hub') {
+    renderHub();
+    stage?.getVillage()?.refreshLanguage();
+  }
+  if (activeInteractable) {
+    openInteractModal(activeInteractable, false);
+  }
+}
+
 function showScreen(screen: SceneMode): void {
   activeScreen = screen;
   $('screen-title').classList.toggle('active', screen === 'title');
@@ -91,6 +161,7 @@ function showScreen(screen: SceneMode): void {
   } else if (screen === 'hub' && profile) {
     const char = CHARACTERS.find((c) => c.id === profile!.characterId) || CHARACTERS[0];
     stage.enterVillage(profile.characterId, char.sprite, profile.daoHieu, profile.posX, profile.posY);
+    stage.getVillage()?.refreshLanguage();
     renderHub();
   }
 }
@@ -99,7 +170,7 @@ function renderTitleScreen(): void {
   const contBtn = $('btn-continue');
   if (profile) {
     contBtn.style.display = 'inline-flex';
-    const realmName = REALMS[profile.realm]?.name || 'Phàm Nhân';
+    const realmName = bi(REALMS[profile.realm]?.name || REALMS[0].name);
     $('continue-meta').textContent = `${profile.daoHieu} · ${realmName}`;
   } else {
     contBtn.style.display = 'none';
@@ -129,16 +200,16 @@ function selectCharacter(idx: number, withFeedback: boolean): void {
   const c = CHARACTERS[idx];
   renderRoster();
 
-  $('select-quote').textContent = c.quote;
+  $('select-quote').textContent = bi(c.quote);
   $('detail-name').textContent = c.name;
-  $('detail-role').textContent = c.role;
-  $('detail-bio').textContent = c.bio;
+  $('detail-role').textContent = bi(c.role);
+  $('detail-bio').textContent = bi(c.bio);
   $('bar-linh').style.width = `${c.stats.linhCan}%`;
   $('bar-duoc').style.width = `${c.stats.duocLy}%`;
   $('bar-vo').style.width = `${c.stats.voDao}%`;
   $('bar-cam').style.width = `${c.stats.camKy}%`;
-  $('detail-talent-name').textContent = c.talentName;
-  $('detail-talent-desc').textContent = c.talentDesc;
+  $('detail-talent-name').textContent = bi(c.talentName);
+  $('detail-talent-desc').textContent = bi(c.talentDesc);
 
   $<HTMLInputElement>('input-dao-hieu').value = c.name;
 
@@ -154,11 +225,11 @@ function renderPrologue(): void {
   const char = CHARACTERS.find((c) => c.id === profile!.characterId) || CHARACTERS[0];
   const lines = char.prologue;
   const line = lines[Math.min(prologueStep, lines.length - 1)];
-  $('prologue-step').textContent = `Dẫn nhập ${prologueStep + 1} / ${lines.length}`;
+  $('prologue-step').textContent = UI_TEXT.prologueStep(prologueStep + 1, lines.length);
   $('prologue-speaker').textContent = profile.daoHieu || line.speaker;
-  $('prologue-text').textContent = line.text;
+  $('prologue-text').textContent = bi(line.text);
   $('btn-next-prologue').textContent =
-    prologueStep >= lines.length - 1 ? 'Vào Thanh Khê Thôn →' : 'Tiếp theo →';
+    prologueStep >= lines.length - 1 ? t(UI_TEXT.btnEnterVillage) : t(UI_TEXT.btnNext);
 }
 
 function advancePrologue(): void {
@@ -184,7 +255,7 @@ function renderHub(): void {
   avatar.innerHTML = char.sprite ? `<img src="${char.sprite}" alt="${char.name}">` : `<span>${char.emblem}</span>`;
   $('hub-dao-hieu').textContent = profile.daoHieu;
   const curRealm = REALMS[profile.realm] || REALMS[0];
-  $('hub-realm').textContent = curRealm.name;
+  $('hub-realm').textContent = bi(curRealm.name);
   $('hub-qi').textContent = fmt(profile.qi);
   $('hub-stones').textContent = fmt(profile.stones);
   $('hub-stamina').textContent = `${profile.stamina}/100`;
@@ -203,7 +274,6 @@ function addRewards(qi: number, stones: number, staminaDelta: number, floatMsg?:
     v.spawnWorldFloat(floatMsg, 0xfff3c4);
   }
 
-  // Realm advancement check
   const curRealm = REALMS[profile.realm];
   if (curRealm && profile.qi >= curRealm.need && profile.realm < REALMS.length - 1) {
     profile.realm += 1;
@@ -211,7 +281,7 @@ function addRewards(qi: number, stones: number, staminaDelta: number, floatMsg?:
     playTone(soundEnabled, 783.99, 0.18, 'triangle', 0.07);
     window.setTimeout(() => playTone(soundEnabled, 1046.5, 0.28, 'sine', 0.07), 120);
     okHaptic();
-    v?.spawnWorldFloat(`✨ Đột phá ${nextRealm.name}!`, 0x9ef5c8, -134);
+    v?.spawnWorldFloat(UI_TEXT.breakthroughFloat(bi(nextRealm.name)), 0x9ef5c8, -134);
   }
 
   saveProfile();
@@ -231,7 +301,6 @@ function drawMinimap(px: number, py: number): void {
   ctx.fillStyle = '#b9cf8e';
   ctx.fillRect(0, 0, w, h);
 
-  // Zones
   for (const z of ZONES) {
     ctx.fillStyle = z.color;
     ctx.globalAlpha = 0.48;
@@ -239,23 +308,19 @@ function drawMinimap(px: number, py: number): void {
   }
   ctx.globalAlpha = 1;
 
-  // Stream
   ctx.fillStyle = '#5fa8c9';
   ctx.fillRect(970 * sx, 0, 140 * sx, h);
 
-  // Roads
   ctx.fillStyle = '#e9dcc0';
   ctx.fillRect(380 * sx, 495 * sy, 1740 * sx, 58 * sy);
   ctx.fillRect(380 * sx, 1095 * sy, 1540 * sx, 56 * sy);
   ctx.fillRect(435 * sx, 515 * sy, 56 * sx, 625 * sy);
   ctx.fillRect(1475 * sx, 515 * sy, 56 * sx, 625 * sy);
 
-  // Bridges
   ctx.fillStyle = '#a97244';
   ctx.fillRect(946 * sx, 472 * sy, 188 * sx, 100 * sy);
   ctx.fillRect(946 * sx, 1072 * sy, 188 * sx, 100 * sy);
 
-  // Landmarks
   for (const item of INTERACTABLES) {
     ctx.fillStyle = '#f7d278';
     ctx.strokeStyle = '#462d1c';
@@ -266,7 +331,6 @@ function drawMinimap(px: number, py: number): void {
     ctx.stroke();
   }
 
-  // Player dot
   ctx.fillStyle = '#e04f3d';
   ctx.strokeStyle = '#fffaf0';
   ctx.lineWidth = 1.8;
@@ -277,14 +341,12 @@ function drawMinimap(px: number, py: number): void {
 }
 
 function handleVillageHud(state: VillageHudState): void {
-  // Zone pill update
   if (state.zone.id !== lastZoneId) {
     lastZoneId = state.zone.id;
     $('zone-icon').textContent = state.zone.icon;
-    $('zone-name').textContent = state.zone.name;
+    $('zone-name').textContent = bi(state.zone.name);
   }
 
-  // Contextual Interact button
   const nearbyId = state.nearby ? state.nearby.id : '';
   if (nearbyId !== lastNearbyId) {
     lastNearbyId = nearbyId;
@@ -292,25 +354,20 @@ function handleVillageHud(state: VillageHudState): void {
     if (state.nearby) {
       btn.classList.remove('disabled');
       $('interact-icon').textContent = state.nearby.icon;
-      $('interact-label').textContent = state.nearby.actionLabel;
+      $('interact-label').textContent = bi(state.nearby.actionLabel);
     } else {
       btn.classList.add('disabled');
       $('interact-icon').textContent = '💬';
-      $('interact-label').textContent = 'Tương tác';
+      $('interact-label').textContent = t(UI_TEXT.interactDefault);
     }
   }
 
-  // Meditate button state
   $('btn-meditate').classList.toggle('active', state.meditating);
-  $('meditate-label').textContent = state.meditating ? 'Đang thiền' : 'Thiền';
-
-  // Dash cooldown fill
+  $('meditate-label').textContent = state.meditating ? t(UI_TEXT.meditateActive) : t(UI_TEXT.meditateIdle);
   $('dash-cd-fill').style.height = `${Math.round(state.dashCooldownRatio * 100)}%`;
 
-  // Minimap
   drawMinimap(state.x, state.y);
 
-  // Periodically persist position
   posSaveAccum += 1;
   if (posSaveAccum > 180) {
     posSaveAccum = 0;
@@ -318,16 +375,18 @@ function handleVillageHud(state: VillageHudState): void {
   }
 }
 
-function openInteractModal(item: InteractableDef): void {
+function openInteractModal(item: InteractableDef, withSound = true): void {
   activeInteractable = item;
-  joystick.reset();
-  $('interact-modal-title').textContent = `${item.icon} ${item.speaker}`;
-  $('interact-modal-text').textContent = item.dialogue;
-  $('interact-modal-hint').textContent = `💡 ${item.hint}`;
-  $('btn-interact-do').textContent = item.actionBtnText;
+  joystick?.reset();
+  $('interact-modal-title').textContent = `${item.icon} ${bi(item.speaker)}`;
+  $('interact-modal-text').textContent = bi(item.dialogue);
+  $('interact-modal-hint').textContent = `💡 ${bi(item.hint)}`;
+  $('btn-interact-do').textContent = bi(item.actionBtnText);
   $('modal-interact').classList.add('open');
-  playTone(soundEnabled, 587.33, 0.1, 'triangle', 0.05);
-  tapHaptic();
+  if (withSound) {
+    playTone(soundEnabled, 587.33, 0.1, 'triangle', 0.05);
+    tapHaptic();
+  }
 }
 
 function closeInteractModal(): void {
@@ -342,7 +401,19 @@ function syncAudioUI(): void {
 }
 
 async function boot(): Promise<void> {
-  $('loading-tip').textContent = LOADING_TIPS[Math.floor(Math.random() * LOADING_TIPS.length)];
+  // Wire VI / EN language buttons immediately (even on Loading Screen!)
+  document.querySelectorAll<HTMLButtonElement>('.lang-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const next = (btn.dataset.lang === 'en' ? 'en' : 'vi') as Lang;
+      setLang(next);
+      applyLanguage();
+      playTone(soundEnabled, 660, 0.08, 'sine', 0.04);
+      tapHaptic();
+    });
+  });
+
+  applyLanguage();
+
   const loadingScene = new LoadingScene(
     $<HTMLCanvasElement>('loading-fx-canvas'),
     $<HTMLCanvasElement>('loading-walker')
@@ -361,12 +432,12 @@ async function boot(): Promise<void> {
     $('loading-pct').textContent = `${clamped}%`;
     const status =
       clamped < 30
-        ? 'Đang mở họa quyển Thanh Khê Thôn...'
+        ? t(UI_TEXT.loadStatus1)
         : clamped < 65
-          ? 'Đang triệu hồi tứ đại nhân vật chibi...'
+          ? t(UI_TEXT.loadStatus2)
           : clamped < 96
-            ? 'Đang dựng bản đồ 2.5D & linh khí...'
-            : 'Hoàn tất tụ linh — chuẩn bị nhập đạo!';
+            ? t(UI_TEXT.loadStatus3)
+            : t(UI_TEXT.loadStatus4);
     $('loading-status').textContent = status;
   };
 
@@ -404,22 +475,19 @@ async function boot(): Promise<void> {
   await smoothWait;
   window.setTimeout(() => loadingScene.stop(), 650);
 
-  // Wire VillageWorld callbacks
   const village = stage.getVillage();
   village?.setCallbacks(handleVillageHud, (qiAmt) => {
     if (!profile) return;
     const gain = qiAmt + profile.realm;
     playTone(soundEnabled, 523.25 + (Math.random() * 60 - 30), 0.08, 'sine', 0.035);
-    addRewards(gain, 0, 1, `+${gain} Linh khí`);
+    addRewards(gain, 0, 1, `+${gain} ${t(UI_TEXT.qiLabel)}`);
   });
 
-  // Wire Virtual 360° Joystick
   joystick = new VirtualJoystick($('joystick-base'), $('joystick-knob'), (vec) => {
     if (activeScreen !== 'hub') return;
     stage.getVillage()?.setInput(vec.x, vec.y);
   });
 
-  // Wire utility controls
   syncAudioUI();
   $('btn-sound').addEventListener('click', () => {
     soundEnabled = !soundEnabled;
@@ -445,7 +513,7 @@ async function boot(): Promise<void> {
     saveProfile();
   });
   $('btn-reset-save').addEventListener('click', () => {
-    if (window.confirm('Xóa toàn bộ tiến trình để bắt đầu hành trình mới?')) {
+    if (window.confirm(t(UI_TEXT.confirmReset))) {
       localStorage.removeItem(PROFILE_KEY);
       profile = null;
       $('modal-settings').classList.remove('open');
@@ -502,7 +570,6 @@ async function boot(): Promise<void> {
     showScreen('hub');
   });
 
-  // Phase 2 Action Buttons
   $('btn-interact').addEventListener('click', () => {
     const near = stage.getVillage()?.getNearbyInteractable();
     if (!near) {
@@ -518,17 +585,20 @@ async function boot(): Promise<void> {
     const item = activeInteractable;
     if (!item || !profile) return;
     if (item.staminaCost > 0 && profile.stamina < item.staminaCost) {
-      stage.getVillage()?.spawnWorldFloat('⚡ Thiếu thể lực — hãy ghé Trà Quán nghỉ ngơi!', 0xf5b5a8);
+      stage.getVillage()?.spawnWorldFloat(t(UI_TEXT.lowStamina), 0xf5b5a8);
       playTone(soundEnabled, 260, 0.1, 'sawtooth', 0.04);
       closeInteractModal();
       return;
     }
     const parts: string[] = [];
-    if (item.qiGain > 0) parts.push(`+${item.qiGain} Linh khí`);
-    if (item.stoneGain > 0) parts.push(`+${item.stoneGain} Linh thạch`);
-    if (item.staminaCost < 0) parts.push(`+${-item.staminaCost} Thể lực`);
+    if (item.qiGain > 0) parts.push(`+${item.qiGain} ${t(UI_TEXT.qiLabel)}`);
+    if (item.stoneGain > 0) parts.push(`+${item.stoneGain} ${t(UI_TEXT.stoneLabel)}`);
+    if (item.staminaCost < 0) parts.push(`+${-item.staminaCost} ${t(UI_TEXT.staminaLabel)}`);
     playTone(soundEnabled, 659.25, 0.12, 'triangle', 0.06);
     okHaptic();
+    const char = CHARACTERS.find((c) => c.id === profile!.characterId);
+    const accentNum = char ? parseInt(char.accent.replace('#', ''), 16) : 0xf7d278;
+    stage.getVillage()?.triggerInteractEffect(accentNum);
     addRewards(item.qiGain, item.stoneGain, -item.staminaCost, parts.join(' · '));
     closeInteractModal();
   });
@@ -538,7 +608,7 @@ async function boot(): Promise<void> {
     playTone(soundEnabled, active ? 523.25 : 392, 0.12, 'sine', 0.05);
     tapHaptic();
     if (active) {
-      stage.getVillage()?.spawnWorldFloat('🧘 Đang tĩnh tọa tụ linh...', 0x9ef5c8);
+      stage.getVillage()?.spawnWorldFloat(t(UI_TEXT.meditateStartFloat), 0x9ef5c8);
     }
   });
 
@@ -554,7 +624,7 @@ async function boot(): Promise<void> {
     stage.getVillage()?.teleportToHome();
     playTone(soundEnabled, 659.25, 0.12, 'sine', 0.05);
     tapHaptic();
-    stage.getVillage()?.spawnWorldFloat('🏡 Về Sân Nhà Thanh Khê', 0xfff3c4);
+    stage.getVillage()?.spawnWorldFloat(t(UI_TEXT.homeTeleportFloat), 0xfff3c4);
   });
 
   $('btn-hub-title').addEventListener('click', () => {
@@ -567,7 +637,6 @@ async function boot(): Promise<void> {
     $('rotate-overlay').classList.add('dismissed');
   });
 
-  // Smooth transition from Loading -> Title Screen
   showScreen('title');
   window.setTimeout(() => {
     const loadEl = $('screen-loading');

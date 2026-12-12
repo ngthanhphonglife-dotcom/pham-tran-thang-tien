@@ -1,4 +1,5 @@
 import { Container, Graphics, Rectangle, Sprite, Text, TextStyle, Texture } from 'pixi.js';
+import { BiText, bi } from './data';
 import {
   COLLIDERS,
   INTERACTABLES,
@@ -11,6 +12,8 @@ import {
   getZoneAt,
 } from './villageData';
 import { createPaintedVillageGround } from './terrainPainter';
+
+export const WORLD_ZOOM = 0.75;
 
 export interface VillageHudState {
   x: number;
@@ -42,11 +45,11 @@ export interface CharacterAnimSet {
   side: Texture[];
   up: Texture[];
   meditate: Texture[];
+  dash?: Texture[];
+  interact?: Texture[];
 }
 
-export function slice24FrameAtlas(atlas: Texture): CharacterAnimSet {
-  const cols = 6;
-  const rows = 4;
+export function slice24FrameAtlas(atlas: Texture, cols = 6, rows = 4): CharacterAnimSet {
   const fw = Math.floor(atlas.width / cols);
   const fh = Math.floor(atlas.height / rows);
   const makeRow = (r: number): Texture[] => {
@@ -219,6 +222,7 @@ export class VillageWorld {
   private birds: SoaringBird[] = [];
 
   private beacons = new Map<string, Graphics>();
+  private localizedLabels: Array<{ node: Text; text: BiText; prefix?: string }> = [];
   private swayProps: SwayProp[] = [];
   private breathNpcs: Array<{ sp: Sprite; baseScale: number; phase: number }> = [];
   private dust: DustParticle[] = [];
@@ -258,6 +262,7 @@ export class VillageWorld {
 
   constructor(initialTexture: Texture, assets: VillageAssetPack) {
     this.root.visible = false;
+    this.root.scale.set(WORLD_ZOOM);
     this.fallbackTexture = initialTexture;
     this.entityLayer.sortableChildren = true;
 
@@ -441,11 +446,22 @@ export class VillageWorld {
     this.floats.push({ txt, vy: -38, life: 1.2 });
   }
 
+  refreshLanguage(): void {
+    for (const item of this.localizedLabels) {
+      item.node.text = `${item.prefix ?? ''}${bi(item.text)}`;
+    }
+  }
+
+  triggerInteractEffect(accentColor = 0xf7d278): void {
+    this.spawnBurstDust(this.px, this.py - 32, 12, accentColor);
+    this.spawnWindRibbon(this.px, this.py - 36, -Math.PI * 0.5);
+  }
+
   snapCamera(screenW: number, screenH: number): void {
-    const targetX = this.px - screenW * 0.5;
-    const targetY = this.py - screenH * 0.5;
-    this.camX = this.clampCam(targetX, WORLD_W - screenW);
-    this.camY = this.clampCam(targetY, WORLD_H - screenH);
+    const targetX = this.px * WORLD_ZOOM - screenW * 0.5;
+    const targetY = this.py * WORLD_ZOOM - screenH * 0.5;
+    this.camX = this.clampCam(targetX, WORLD_W * WORLD_ZOOM - screenW);
+    this.camY = this.clampCam(targetY, WORLD_H * WORLD_ZOOM - screenH);
     this.root.position.set(-this.camX, -this.camY);
   }
 
@@ -508,9 +524,9 @@ export class VillageWorld {
     this.playerWrap.position.set(this.px, this.py);
     this.playerWrap.zIndex = this.py;
 
-    // 3. Smooth camera follow + foreground 1.12x parallax depth
-    const targetCamX = this.clampCam(this.px - screenW * 0.5, WORLD_W - screenW);
-    const targetCamY = this.clampCam(this.py - screenH * 0.5, WORLD_H - screenH);
+    // 3. Smooth wide-angle (0.75x) camera follow + foreground parallax depth
+    const targetCamX = this.clampCam(this.px * WORLD_ZOOM - screenW * 0.5, WORLD_W * WORLD_ZOOM - screenW);
+    const targetCamY = this.clampCam(this.py * WORLD_ZOOM - screenH * 0.5, WORLD_H * WORLD_ZOOM - screenH);
     const lerp = Math.min(1, dt * 8.5);
     this.camX += (targetCamX - this.camX) * lerp;
     this.camY += (targetCamY - this.camY) * lerp;
@@ -980,7 +996,7 @@ export class VillageWorld {
     // Zone name plaques
     for (const z of ZONES) {
       const lbl = new Text({
-        text: `${z.icon} ${z.shortName}`,
+        text: `${z.icon} ${bi(z.shortName)}`,
         style: new TextStyle({
           fontFamily: 'Lora, Georgia, serif',
           fontSize: 16,
@@ -994,6 +1010,7 @@ export class VillageWorld {
       lbl.x = z.x + z.w * 0.5;
       lbl.y = z.id === 'bo_suoi' ? 680 : z.y + 44;
       this.groundLayer.addChild(lbl);
+      this.localizedLabels.push({ node: lbl, text: z.shortName, prefix: `${z.icon} ` });
     }
   }
 
