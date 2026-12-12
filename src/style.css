@@ -1762,3 +1762,239 @@ html, body {
   color: #3d1f0d;
   text-shadow: 0 1px 0 rgba(255, 246, 214, 0.72);
 }
+
+/* =========================================================
+   v1.1.0 UNIFIED WOOD & GOLD TOP-RIGHT UTILITY BAR (SYNCED MÀN 1 & MÀN 2)
+   ========================================================= */
+.top-utility {
+  position: absolute;
+  top: max(10px, env(safe-area-inset-top));
+  right: max(12px, env(safe-area-inset-right));
+  z-index: 45;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  pointer-events: auto;
+}
+
+.wood-lang-switch {
+  position: relative;
+  height: clamp(28px, 6.8vh, 36px);
+  aspect-ratio: 288 / 116;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  filter: drop-shadow(0 2px 6px rgba(32, 16, 6, 0.45));
+}
+
+.wood-btn-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.wood-lang-inner {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: 100%;
+  height: 100%;
+  padding: 0 10%;
+}
+
+.wood-lang-inner .lang-btn {
+  border: none;
+  background: transparent;
+  padding: 2px 3px;
+  font-family: var(--font-body);
+  font-size: clamp(0.66rem, 1.35vw, 0.82rem);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: rgba(255, 232, 178, 0.62);
+  cursor: pointer;
+  transition: color 0.15s ease, transform 0.12s ease;
+}
+
+.wood-lang-inner .lang-btn.active {
+  color: #fff6d2;
+  text-shadow: 0 0 8px rgba(255, 224, 130, 0.85), 0 1px 0 #2c1406;
+}
+
+.wood-lang-inner .lang-sep {
+  color: rgba(235, 194, 118, 0.55);
+  font-size: 0.72rem;
+  font-weight: 700;
+  pointer-events: none;
+}
+
+.wood-icon-btn {
+  position: relative;
+  width: clamp(28px, 6.8vh, 36px);
+  height: clamp(28px, 6.8vh, 36px);
+  border: none;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  filter: drop-shadow(0 2px 6px rgba(32, 16, 6, 0.45));
+  transition: transform 0.12s ease, opacity 0.15s ease;
+}
+
+.wood-icon-btn:active {
+  transform: scale(0.93);
+}
+
+.wood-icon-btn .sound-mute-slash {
+  display: none;
+  position: absolute;
+  z-index: 3;
+  width: 64%;
+  height: 2.5px;
+  border-radius: 999px;
+  background: #ffd982;
+  box-shadow: 0 0 4px #2c1406;
+  transform: rotate(-42deg);
+  pointer-events: none;
+}
+
+.wood-icon-btn.muted {
+  opacity: 0.72;
+}
+
+.wood-icon-btn.muted .sound-mute-slash {
+  display: block;
+}
+
+/* =========================================================
+   v1.1.0 MÀN 2 — TITLE SCREEN (1:1 m2_title_master_concept)
+   ========================================================= */
+.screen-title {
+  padding: 0;
+  align-items: center;
+  justify-content: flex-end;
+  background: #efd9a6;
+}
+
+.title-fx-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  pointer-events: auto;
+}
+
+.title-right-stack {
+  position: relative;
+  z-index: 4;
+  width: clamp(265px, min(40vw, 76vh), 440px);
+  margin-right: clamp(24px, 5.2vw, 74px);
+  margin-top: clamp(16px, 4.5vh, 42px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(9px, 2.3vh, 18px);
+  pointer-events: none;
+}
+
+.title-plaque-box {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 420 / 175;
+  pointer-events: none;
+}
+
+.title-actions {
+  width: 71%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(7px, 2vh, 13px);
+  pointer-events: none;
+}
+
+.title-art-btn {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 640 / 122;
+  border: none;
+  background: transparent;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: transform 0.14s ease, filter 0.14s ease;
+  filter: drop-shadow(0 5px 12px rgba(34, 17, 6, 0.45));
+}
+
+.title-art-btn:active {
+  transform: scale(0.965);
+}
+
+.title-art-gold:hover {
+  filter: drop-shadow(0 6px 16px rgba(255, 214, 110, 0.65));
+}
+
+.title-art-jade.no-save {
+  opacity: 0.86;
+}
+
+.title-btn-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.title-btn-text-wrap {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0 12%;
+  line-height: 1.1;
+}
+
+.title-btn-text {
+  position: relative;
+  z-index: 2;
+  padding: 0 10%;
+  white-space: nowrap;
+  font-family: var(--font-body);
+  font-size: clamp(0.76rem, min(1.55vw, 3.2vh), 1.08rem);
+  font-weight: 800;
+  letter-spacing: 0.045em;
+  color: #fff6dc;
+  text-shadow: 0 1.5px 0 #3a1d0b, 0 2px 6px rgba(28, 12, 4, 0.65);
+}
+
+.title-btn-text-wrap .title-btn-text {
+  padding: 0;
+}
+
+.title-btn-sub {
+  font-family: var(--font-body);
+  font-size: clamp(0.56rem, 1.05vw, 0.7rem);
+  font-weight: 700;
+  color: #e6f7ea;
+  text-shadow: 0 1px 3px rgba(15, 42, 28, 0.75);
+  margin-top: 1px;
+}
+
+.title-btn-sub:empty {
+  display: none;
+}

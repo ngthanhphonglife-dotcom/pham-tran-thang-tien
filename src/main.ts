@@ -6,6 +6,7 @@ import { VirtualJoystick } from './game/joystick';
 import { INTERACTABLES, InteractableDef, WORLD_H, WORLD_W, ZONES } from './game/villageData';
 import { VillageHudState } from './game/villageWorld';
 import { LoadingScene } from './game/loadingScene';
+import { TitleScene } from './game/titleScene';
 import { Lang, UI_TEXT, getLang, setLang, t } from './game/i18n';
 
 interface PlayerProfile {
@@ -31,6 +32,7 @@ let selectedIdx = 0;
 let prologueStep = 0;
 let activeScreen: SceneMode = 'loading';
 let stage: WorldStage;
+let titleScene: TitleScene | null = null;
 let joystick: VirtualJoystick;
 let activeInteractable: InteractableDef | null = null;
 let lastZoneId = '';
@@ -87,10 +89,7 @@ function applyLanguage(): void {
     $('loading-btn-label').textContent = t(UI_TEXT.tapToEnter);
   }
 
-  // Title Screen
-  $('title-eyebrow').textContent = t(UI_TEXT.titleEyebrow);
-  $('title-heading').innerHTML = t(UI_TEXT.gameTitleLines);
-  $('title-sub').textContent = t(UI_TEXT.titleSub);
+  // Title Screen (Màn 2) — plaque uses m1_ui_plaque_full.png; buttons are bilingual
   $('lbl-continue').textContent = t(UI_TEXT.btnContinue);
   $('lbl-start-new').textContent = t(UI_TEXT.btnStartNew);
 
@@ -151,8 +150,13 @@ function showScreen(screen: SceneMode): void {
   joystick?.reset();
 
   if (screen === 'title') {
+    titleScene?.start();
     renderTitleScreen();
-  } else if (screen === 'select') {
+  } else {
+    titleScene?.stop();
+  }
+
+  if (screen === 'select') {
     selectCharacter(selectedIdx, false);
   } else if (screen === 'prologue' && profile) {
     const char = CHARACTERS.find((c) => c.id === profile!.characterId) || CHARACTERS[0];
@@ -168,12 +172,14 @@ function showScreen(screen: SceneMode): void {
 
 function renderTitleScreen(): void {
   const contBtn = $('btn-continue');
+  contBtn.style.display = 'inline-flex';
   if (profile) {
-    contBtn.style.display = 'inline-flex';
+    contBtn.classList.remove('no-save');
     const realmName = bi(REALMS[profile.realm]?.name || REALMS[0].name);
     $('continue-meta').textContent = `${profile.daoHieu} · ${realmName}`;
   } else {
-    contBtn.style.display = 'none';
+    contBtn.classList.add('no-save');
+    $('continue-meta').textContent = '';
   }
 }
 
@@ -395,13 +401,13 @@ function closeInteractModal(): void {
 }
 
 function syncAudioUI(): void {
-  $('btn-sound').textContent = soundEnabled ? '🔊' : '🔇';
+  $('btn-sound').classList.toggle('muted', !soundEnabled);
   $<HTMLInputElement>('chk-sound').checked = soundEnabled;
   $<HTMLInputElement>('chk-haptics').checked = hapticsEnabled;
 }
 
 async function boot(): Promise<void> {
-  // Wire VI / EN language buttons immediately (even on Loading Screen!)
+  // Wire VI / EN language buttons immediately (synced across Màn 1, Màn 2 & all screens!)
   document.querySelectorAll<HTMLButtonElement>('.lang-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
       const next = (btn.dataset.lang === 'en' ? 'en' : 'vi') as Lang;
@@ -416,6 +422,11 @@ async function boot(): Promise<void> {
 
   const loadingScene = new LoadingScene($<HTMLCanvasElement>('loading-fx-canvas'));
   loadingScene.start();
+
+  titleScene = new TitleScene($<HTMLCanvasElement>('title-fx-canvas'), () => {
+    playTone(soundEnabled, 660 + Math.random() * 140, 0.1, 'triangle', 0.055);
+    tapHaptic();
+  });
 
   let realPct = 0;
   let shownPct = 0;
@@ -532,10 +543,13 @@ async function boot(): Promise<void> {
   });
 
   $('btn-continue').addEventListener('click', () => {
-    if (!profile) return;
     playTone(soundEnabled, 783.99, 0.14, 'sine', 0.06);
     okHaptic();
-    showScreen('hub');
+    if (profile) {
+      showScreen('hub');
+    } else {
+      showScreen('select');
+    }
   });
 
   $('btn-back-title').addEventListener('click', () => {

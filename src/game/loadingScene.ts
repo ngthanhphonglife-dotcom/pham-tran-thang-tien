@@ -38,19 +38,15 @@ function loadImage(src: string): HTMLImageElement {
   return img;
 }
 
-function ready(img: HTMLImageElement): boolean {
-  return img.complete && img.naturalWidth > 0;
+function ready(img: HTMLImageElement | undefined): img is HTMLImageElement {
+  return Boolean(img && img.complete && img.naturalWidth > 0);
 }
 
 export class LoadingScene {
   private canvas: HTMLCanvasElement;
   private ctx: CanvasRenderingContext2D | null;
 
-  private skyImg = loadImage('./art/m1_sky.jpg');
-  private midImg = loadImage('./art/m1_mid.png');
-  private fgPeach = loadImage('./art/m1_fg_peach.png');
-  private fgSteps = loadImage('./art/m1_fg_steps.png');
-  private fgBamboo = loadImage('./art/m1_fg_bamboo.png');
+  private bgImg = loadImage('./art/m1_scene_bg.jpg');
   private cranesImg = [
     loadImage('./art/m1_crane_1.png'),
     loadImage('./art/m1_crane_2.png'),
@@ -150,15 +146,14 @@ export class LoadingScene {
 
     const tick = (now: number) => {
       if (!this.running || !this.ctx) return;
-      const dt = Math.min(0.05, (now - last) / 1000);
+      const dt = Math.max(0, Math.min(0.05, (now - last) / 1000));
       last = now;
-      const t = (now - startTime) / 1000;
+      const t = Math.max(0, (now - startTime) / 1000);
       const w = window.innerWidth;
       const h = window.innerHeight;
       const ctx = this.ctx;
 
       // Adaptive wide-screen framing: preserves nearly 100% of IMG_8200.png composition
-      // (peaks, village, 2 bridges, river, stone steps & bamboo) on 19.5:9 iPhones without over-cropping
       const imgW = 1600;
       const imgH = 900;
       const viewAspect = w / Math.max(1, h);
@@ -174,11 +169,9 @@ export class LoadingScene {
 
       ctx.clearRect(0, 0, w, h);
 
-      // ============================================================
-      // 1. FAR SUNRISE SKY & DISTANT PEAKS (IMG_8201) — STATIC LOCKED
-      // ============================================================
-      if (ready(this.skyImg)) {
-        ctx.drawImage(this.skyImg, x0, y0, drawW, drawH);
+      // 1. LOCKED SCENIC BACKDROP (IMG_8201 + IMG_8202 + Plate 3 steps/peach/bamboo baked 1:1)
+      if (ready(this.bgImg)) {
+        ctx.drawImage(this.bgImg, x0, y0, drawW, drawH);
       } else {
         ctx.fillStyle = '#f2deb0';
         ctx.fillRect(0, 0, w, h);
@@ -212,16 +205,7 @@ export class LoadingScene {
       }
       ctx.restore();
 
-      // ============================================================
-      // 2. MIDGROUND VALLEY, COTTAGES & PINE PEAKS (IMG_8202) — STATIC LOCKED
-      // ============================================================
-      if (ready(this.midImg)) {
-        ctx.drawImage(this.midImg, x0, y0, drawW, drawH);
-      }
-
-      // ============================================================
-      // 3. LIVING VALLEY DETAILS — CHIMNEY SMOKE & STREAM SHIMMERS
-      // ============================================================
+      // 2. LIVING VALLEY DETAILS — CHIMNEY SMOKE & STREAM SHIMMERS
       for (const sm of smokes) {
         sm.age += dt;
         if (sm.age >= sm.maxAge) sm.age = 0;
@@ -248,13 +232,11 @@ export class LoadingScene {
         ctx.stroke();
       }
 
-      // ============================================================
-      // 4. 4-CRANE FLOCK WITH TRUE 6-FRAME WING ANIMATION (IMG_8204)
-      // ============================================================
+      // 3. 4-CRANE FLOCK WITH TRUE 6-FRAME WING ANIMATION (IMG_8204)
       flock.u += flock.speedU * dt;
       if (flock.u > 1.16) flock.u = -0.14;
       for (const m of flock.members) {
-        const fIdx = Math.floor((t * m.flapSpeed + m.phase) % 6);
+        const fIdx = ((Math.floor(t * m.flapSpeed + m.phase) % 6) + 6) % 6;
         const img = this.cranesImg[fIdx];
         if (!ready(img)) continue;
         const [cx, cy] = uv(flock.u + m.du, 0.375 + m.dv + Math.sin(t * 1.45 + m.phase) * 0.007);
@@ -263,41 +245,21 @@ export class LoadingScene {
         ctx.drawImage(img, cx - cw * 0.5, cy - ch * 0.5, cw, ch);
       }
 
-      // ============================================================
-      // 5. PLATE 3 FOREGROUND (STEPS+LANTERN, PEACH, BAMBOO) — 100% STATIC LOCKED TO IMG_8200.png!
-      // ============================================================
-      if (ready(this.fgSteps)) {
-        const [sx, sy] = uv(-0.015, 0.658);
-        const sw = drawW * 0.312;
-        const sh = drawH * 0.358;
-        ctx.drawImage(this.fgSteps, sx, sy, sw, sh);
-
-        // Warm flickering candle glow inside the stone village lantern window
-        const lanX = sx + sw * 0.648;
-        const lanY = sy + sh * 0.418;
-        const lf = 0.8 + Math.sin(t * 6.8) * 0.13 + Math.sin(t * 11.7) * 0.07;
-        ctx.save();
-        ctx.globalCompositeOperation = 'screen';
-        const lg = ctx.createRadialGradient(lanX, lanY, 2, lanX, lanY, sw * 0.21);
-        lg.addColorStop(0, `rgba(255, 240, 162, ${0.78 * lf})`);
-        lg.addColorStop(0.45, `rgba(255, 200, 96, ${0.26 * lf})`);
-        lg.addColorStop(1, 'rgba(255, 200, 96, 0)');
-        ctx.fillStyle = lg;
-        ctx.beginPath();
-        ctx.arc(lanX, lanY, sw * 0.21, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-      }
-
-      if (ready(this.fgPeach)) {
-        const [px, py] = uv(-0.008, -0.018);
-        ctx.drawImage(this.fgPeach, px, py, drawW * 0.295, drawH * 0.336);
-      }
-
-      if (ready(this.fgBamboo)) {
-        const [bx, by] = uv(0.818, 0.355);
-        ctx.drawImage(this.fgBamboo, bx, by, drawW * 0.195, drawH * 0.655);
-      }
+      // 4. WARM FLICKERING CANDLE GLOW ON THE STONE VILLAGE LANTERN
+      const [lanX, lanY] = uv(-0.015 + 0.312 * 0.648, 0.658 + 0.358 * 0.418);
+      const lanR = drawW * 0.312 * 0.21;
+      const lf = 0.8 + Math.sin(t * 6.8) * 0.13 + Math.sin(t * 11.7) * 0.07;
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      const lg = ctx.createRadialGradient(lanX, lanY, 2, lanX, lanY, lanR);
+      lg.addColorStop(0, `rgba(255, 240, 162, ${0.78 * lf})`);
+      lg.addColorStop(0.45, `rgba(255, 200, 96, ${0.26 * lf})`);
+      lg.addColorStop(1, 'rgba(255, 200, 96, 0)');
+      ctx.fillStyle = lg;
+      ctx.beginPath();
+      ctx.arc(lanX, lanY, lanR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
 
       // ============================================================
       // 6. DELICATE DRIFTING PETALS & SUBTLE GOLDEN SPARKLES

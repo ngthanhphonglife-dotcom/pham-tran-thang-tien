@@ -15,15 +15,28 @@
     <!-- Fullscreen PixiJS 8 Canvas Backdrop & Character Stage -->
     <div id="pixi-host" class="pixi-host"></div>
 
-    <!-- SCREEN 0: MÀN 1 — 8-LAYER LIVING SCENE MATCHING IMG_8200.png (VI / EN) -->
+    <!-- UNIFIED HAND-PAINTED WOOD & GOLD TOP-RIGHT UTILITY BAR (SYNCED ACROSS MÀN 1 & MÀN 2) -->
+    <div id="top-utility" class="top-utility">
+      <div class="wood-lang-switch" role="group" aria-label="Language">
+        <img class="wood-btn-bg" src="./art/m2_ui_lang_box.png" alt="" aria-hidden="true">
+        <div class="wood-lang-inner">
+          <button type="button" class="lang-btn" data-lang="vi">VI</button>
+          <span class="lang-sep" aria-hidden="true">|</span>
+          <button type="button" class="lang-btn" data-lang="en">EN</button>
+        </div>
+      </div>
+      <button type="button" id="btn-sound" class="wood-icon-btn" aria-label="Âm thanh">
+        <img class="wood-btn-bg" src="./art/m2_ui_icon_sound.png" alt="" aria-hidden="true">
+        <span class="sound-mute-slash" aria-hidden="true"></span>
+      </button>
+      <button type="button" id="btn-settings" class="wood-icon-btn" aria-label="Cài đặt">
+        <img class="wood-btn-bg" src="./art/m2_ui_icon_settings.png" alt="" aria-hidden="true">
+      </button>
+    </div>
+
+    <!-- SCREEN 0: MÀN 1 — 1:1 LIVING LOADING SCENE MATCHING IMG_8200.png (SYNCED WITH MÀN 2) -->
     <section id="screen-loading" class="screen screen-loading active">
       <canvas id="loading-fx-canvas" class="loading-fx-canvas"></canvas>
-
-      <!-- Language Selector right on Loading Screen (VI / EN) -->
-      <div class="lang-switch loading-lang" role="group" aria-label="Language">
-        <button type="button" class="lang-btn" data-lang="vi">🇻🇳 VI</button>
-        <button type="button" class="lang-btn" data-lang="en">🇬🇧 EN</button>
-      </div>
 
       <!-- Top-Center Hand-Painted Pagoda Title Plaque (Exact IMG_8208.png / IMG_8200.png) -->
       <div class="loading-plaque-wrap">
@@ -50,33 +63,27 @@
       </div>
     </section>
 
-    <!-- Top Utility Bar -->
-    <div id="top-utility" class="top-utility" style="display:none;">
-      <div class="lang-switch" role="group" aria-label="Language">
-        <button type="button" class="lang-btn" data-lang="vi">VI</button>
-        <button type="button" class="lang-btn" data-lang="en">EN</button>
-      </div>
-      <span class="phase-badge">Màn 1 · v1.0.2</span>
-      <button type="button" id="btn-sound" class="icon-btn" aria-label="Âm thanh">🔊</button>
-      <button type="button" id="btn-settings" class="icon-btn" aria-label="Cài đặt">⚙️</button>
-    </div>
-
-    <!-- SCREEN 1: TITLE SCREEN (RIGHT-SIDE ORNATE CREST, 4 CHIBI HEROES ON LEFT) -->
+    <!-- SCREEN 1: MÀN 2 — TITLE SCREEN (1:1 m2_title_master_concept: 4 CHIBI HEROES LEFT, PLAQUE & GOLD/JADE BUTTONS RIGHT) -->
     <section id="screen-title" class="screen screen-title">
+      <canvas id="title-fx-canvas" class="title-fx-canvas"></canvas>
+
       <div class="title-right-stack">
-        <div class="title-crest-plaque">
-          <p id="title-eyebrow" class="title-eyebrow">Nhập Vai Tu Tiên &amp; Giang Hồ Chibi</p>
-          <h1 id="title-heading" class="title-heading">Phàm Trần<br>Thăng Tiên</h1>
-          <p id="title-sub" class="title-sub">Thanh Khê Thôn · Khởi Hành Tiên Đạo</p>
+        <div class="title-plaque-box">
+          <img class="plaque-art" src="./art/m1_ui_plaque_full.png" alt="Phàm Trần Thăng Tiên — Mortal Ascension">
         </div>
 
         <div class="title-actions">
-          <button type="button" id="btn-continue" class="btn btn-jade btn-ornate" style="display:none;">
-            <span id="lbl-continue">Tiếp Tục Tu Luyện</span>
-            <span id="continue-meta" class="btn-sub"></span>
+          <button type="button" id="btn-start-new" class="title-art-btn title-art-gold">
+            <img class="title-btn-bg" src="./art/m2_ui_btn_gold.png" alt="" aria-hidden="true">
+            <span id="lbl-start-new" class="title-btn-text">BẮT ĐẦU HÀNH TRÌNH</span>
           </button>
-          <button type="button" id="btn-start-new" class="btn btn-gold btn-ornate">
-            <span id="lbl-start-new">Bắt Đầu Hành Trình</span>
+
+          <button type="button" id="btn-continue" class="title-art-btn title-art-jade">
+            <img class="title-btn-bg" src="./art/m2_ui_btn_jade.png" alt="" aria-hidden="true">
+            <span class="title-btn-text-wrap">
+              <span id="lbl-continue" class="title-btn-text">TIẾP TỤC TU LUYỆN</span>
+              <span id="continue-meta" class="title-btn-sub"></span>
+            </span>
           </button>
         </div>
       </div>
