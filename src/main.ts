@@ -212,7 +212,6 @@ function selectCharacter(idx: number, withFeedback: boolean): void {
   const c = CHARACTERS[idx];
   renderRoster();
 
-  $('select-quote').textContent = bi(c.shortQuote);
   $('detail-name').textContent = c.name;
   $('detail-role').textContent = bi(c.role);
   $('detail-bio').textContent = bi(c.bio);
