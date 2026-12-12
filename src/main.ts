@@ -89,7 +89,7 @@ function showScreen(screen: SceneMode): void {
     renderPrologue();
   } else if (screen === 'hub' && profile) {
     const char = CHARACTERS.find((c) => c.id === profile!.characterId) || CHARACTERS[0];
-    stage.enterVillage(char.sprite, profile.daoHieu, profile.posX, profile.posY);
+    stage.enterVillage(profile.characterId, char.sprite, profile.daoHieu, profile.posX, profile.posY);
     renderHub();
   }
 }
@@ -343,11 +343,44 @@ function syncAudioUI(): void {
 async function boot(): Promise<void> {
   $('loading-tip').textContent = LOADING_TIPS[Math.floor(Math.random() * LOADING_TIPS.length)];
 
-  const setLoadPct = (pct: number, label?: string) => {
-    $('loading-fill').style.width = `${pct}%`;
-    $('loading-pct').textContent = `${pct}%`;
-    if (label) $('loading-status').textContent = label;
+  let realPct = 0;
+  let shownPct = 0;
+  const loadStart = performance.now();
+  const MIN_LOAD_MS = 2600;
+
+  const setLoadUI = (pct: number) => {
+    const clamped = Math.max(4, Math.min(100, Math.round(pct)));
+    $('loading-fill').style.width = `${clamped}%`;
+    $('loading-pct').textContent = `${clamped}%`;
+    const status =
+      clamped < 35
+        ? 'Đang mở họa quyển Thanh Khê Thôn...'
+        : clamped < 70
+          ? 'Đang triệu hồi tứ đại nhân vật chibi...'
+          : clamped < 96
+            ? 'Đang dựng bản đồ 2.5D & linh khí...'
+            : 'Hoàn tất tụ linh — chuẩn bị nhập đạo!';
+    $('loading-status').textContent = status;
   };
+
+  let mountDone = false;
+  const loadTick = (): Promise<void> =>
+    new Promise((resolve) => {
+      const step = () => {
+        const elapsed = performance.now() - loadStart;
+        const timePct = Math.min(100, (elapsed / MIN_LOAD_MS) * 100);
+        const target = mountDone ? timePct : Math.min(realPct, timePct);
+        shownPct += (target - shownPct) * 0.14;
+        if (mountDone && elapsed >= MIN_LOAD_MS && shownPct > 98.5) {
+          setLoadUI(100);
+          resolve();
+          return;
+        }
+        setLoadUI(shownPct);
+        requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    });
 
   stage = new WorldStage(() => {
     if (activeScreen === 'select') {
@@ -356,15 +389,12 @@ async function boot(): Promise<void> {
     }
   });
 
+  const smoothWait = loadTick();
   await stage.mount($('pixi-host'), (pct) => {
-    const label =
-      pct < 45
-        ? 'Đang mở họa quyển Thanh Khê Thôn...'
-        : pct < 85
-          ? 'Đang triệu hồi nhân vật...'
-          : 'Đang dựng bản đồ 2.5D...';
-    setLoadPct(pct, label);
+    realPct = pct;
   });
+  mountDone = true;
+  await smoothWait;
 
   // Wire VillageWorld callbacks
   const village = stage.getVillage();

@@ -1,4 +1,4 @@
-import { Container, Graphics, Sprite, Text, TextStyle, Texture } from 'pixi.js';
+import { Container, Graphics, Rectangle, Sprite, Text, TextStyle, Texture } from 'pixi.js';
 import {
   COLLIDERS,
   INTERACTABLES,
@@ -17,13 +17,67 @@ export interface VillageHudState {
   zone: ZoneDef;
   nearby: InteractableDef | null;
   meditating: boolean;
-  dashCooldownRatio: number; // 0 = ready, 1 = just used
+  dashCooldownRatio: number;
+}
+
+export interface VillageAssetPack {
+  seedPot: Texture | null;
+  bldgHome: Texture;
+  bldgYquan: Texture;
+  bldgTraquan: Texture;
+  bldgStall: Texture;
+  propBridge: Texture;
+  propPeachTree: Texture;
+  propBamboo: Texture;
+  propSwordStele: Texture;
+  propLantern: Texture;
+  npcDuocSu: Texture;
+  npcTraChu: Texture;
+  npcChuSap: Texture;
+}
+
+export interface CharacterAnimSet {
+  down: Texture[];
+  side: Texture[];
+  up: Texture[];
+  meditate: Texture[];
+}
+
+export function slice24FrameAtlas(atlas: Texture): CharacterAnimSet {
+  const cols = 6;
+  const rows = 4;
+  const fw = Math.floor(atlas.width / cols);
+  const fh = Math.floor(atlas.height / rows);
+  const makeRow = (r: number): Texture[] => {
+    const out: Texture[] = [];
+    for (let c = 0; c < cols; c++) {
+      out.push(
+        new Texture({
+          source: atlas.source,
+          frame: new Rectangle(c * fw, r * fh, fw, fh),
+        })
+      );
+    }
+    return out;
+  };
+  return {
+    down: makeRow(0),
+    side: makeRow(1),
+    up: makeRow(2),
+    meditate: makeRow(3),
+  };
 }
 
 interface DustParticle {
   gfx: Graphics;
   vx: number;
   vy: number;
+  life: number;
+  maxLife: number;
+}
+
+interface GhostTrail {
+  sp: Sprite;
   life: number;
   maxLife: number;
 }
@@ -47,11 +101,21 @@ interface AmbientMote {
   phase: number;
 }
 
+interface MistBand {
+  gfx: Graphics;
+  speed: number;
+  baseAlpha: number;
+  phase: number;
+}
+
+type FacingDir = 'down' | 'up' | 'side';
+
 export class VillageWorld {
   public readonly root = new Container();
   private readonly groundLayer = new Container();
   private readonly entityLayer = new Container();
   private readonly fxLayer = new Container();
+  private readonly atmoLayer = new Container();
 
   private readonly playerWrap = new Container();
   private readonly playerShadow = new Graphics();
@@ -59,12 +123,21 @@ export class VillageWorld {
   private readonly playerSprite: Sprite;
   private readonly playerNameLabel: Text;
 
+  private activeAnim: CharacterAnimSet | null = null;
+  private fallbackTexture: Texture;
+  private facingDir: FacingDir = 'down';
+  private sideSign = 1; // 1 = right, -1 = left
+  private animFrameFloat = 0;
+
   private waterShimmers: Graphics[] = [];
   private beacons = new Map<string, Graphics>();
   private swayProps: SwayProp[] = [];
+  private breathNpcs: Array<{ sp: Sprite; baseScale: number; phase: number }> = [];
   private dust: DustParticle[] = [];
+  private ghosts: GhostTrail[] = [];
   private floats: WorldFloat[] = [];
   private ambientMotes: AmbientMote[] = [];
+  private mistBands: MistBand[] = [];
 
   private px = PLAYER_START.x;
   private py = PLAYER_START.y;
@@ -72,9 +145,8 @@ export class VillageWorld {
   private camY = 0;
   private inputX = 0;
   private inputY = 0;
-  private facing = 1; // 1 = right, -1 = left
-  private walkPhase = 0;
   private dustTimer = 0;
+  private ghostTimer = 0;
   private elapsed = 0;
 
   private meditating = false;
@@ -84,7 +156,7 @@ export class VillageWorld {
   private dashCooldown = 0;
   private dashDirX = 1;
   private dashDirY = 0;
-  private readonly DASH_DURATION = 0.24;
+  private readonly DASH_DURATION = 0.25;
   private readonly DASH_COOLDOWN = 2.0;
 
   private nearby: InteractableDef | null = null;
@@ -93,19 +165,21 @@ export class VillageWorld {
   private onMeditateQi?: (amount: number) => void;
   private onHudUpdate?: (state: VillageHudState) => void;
 
-  constructor(initialTexture: Texture, seedPotTexture: Texture | null) {
+  constructor(initialTexture: Texture, assets: VillageAssetPack) {
     this.root.visible = false;
+    this.fallbackTexture = initialTexture;
     this.entityLayer.sortableChildren = true;
 
     this.root.addChild(this.groundLayer);
     this.root.addChild(this.entityLayer);
     this.root.addChild(this.fxLayer);
+    this.root.addChild(this.atmoLayer);
 
-    this.buildGround();
-    this.buildPropsAndNpcs(seedPotTexture);
-    this.buildAmbientMotes();
+    this.buildGround(assets);
+    this.buildPropsAndNpcs(assets);
+    this.buildAtmosphere();
 
-    // Player assembly (anchor at feet = (0, 0))
+    // Player assembly
     this.playerShadow.ellipse(0, 2, 24, 9).fill({ color: 0x2c2015, alpha: 0.34 });
     this.playerWrap.addChild(this.playerShadow);
 
@@ -116,7 +190,7 @@ export class VillageWorld {
 
     this.playerSprite = new Sprite(initialTexture);
     this.playerSprite.anchor.set(0.5, 0.94);
-    const scale = 96 / initialTexture.height;
+    const scale = 104 / initialTexture.height;
     this.playerSprite.scale.set(scale);
     this.playerWrap.addChild(this.playerSprite);
 
@@ -131,7 +205,7 @@ export class VillageWorld {
       }),
     });
     this.playerNameLabel.anchor.set(0.5, 1);
-    this.playerNameLabel.y = -98;
+    this.playerNameLabel.y = -104;
     this.playerWrap.addChild(this.playerNameLabel);
 
     this.playerWrap.position.set(this.px, this.py);
@@ -147,14 +221,29 @@ export class VillageWorld {
     this.onMeditateQi = onMeditateQi;
   }
 
-  setPlayer(texture: Texture, daoHieu: string, startX?: number, startY?: number): void {
-    this.playerSprite.texture = texture;
-    const baseScale = 96 / texture.height;
-    this.playerSprite.scale.set(baseScale * this.facing, baseScale);
+  setPlayer(
+    texture: Texture,
+    animSet: CharacterAnimSet | null,
+    daoHieu: string,
+    startX?: number,
+    startY?: number
+  ): void {
+    this.fallbackTexture = texture;
+    this.activeAnim = animSet;
+    this.facingDir = 'down';
+    this.sideSign = 1;
+    this.animFrameFloat = 0;
+
+    const tex = animSet ? animSet.down[0] : texture;
+    this.playerSprite.texture = tex;
+    const targetH = animSet ? 106 : 102;
+    const baseScale = targetH / tex.height;
+    this.playerSprite.scale.set(baseScale, baseScale);
     this.playerNameLabel.text = daoHieu;
+
     if (typeof startX === 'number' && typeof startY === 'number') {
       this.px = Math.max(80, Math.min(WORLD_W - 80, startX));
-      this.py = Math.max(100, Math.min(WORLD_H - 80, startY));
+      this.py = Math.max(110, Math.min(WORLD_H - 80, startY));
     } else {
       this.px = PLAYER_START.x;
       this.py = PLAYER_START.y;
@@ -176,7 +265,8 @@ export class VillageWorld {
 
   setMeditating(active: boolean): void {
     this.meditating = active;
-    this.meditateAura.visible = active;
+    // Only show geometric aura if the character doesn't have the baked golden lotus meditation frames
+    this.meditateAura.visible = active && !this.activeAnim;
     this.meditateTick = 0;
   }
 
@@ -193,12 +283,13 @@ export class VillageWorld {
       this.dashDirX = this.inputX / mag;
       this.dashDirY = this.inputY / mag;
     } else {
-      this.dashDirX = this.facing;
-      this.dashDirY = 0;
+      this.dashDirX = this.facingDir === 'side' ? this.sideSign : 0;
+      this.dashDirY = this.facingDir === 'up' ? -1 : this.facingDir === 'down' ? 1 : 0;
     }
     this.dashTimer = this.DASH_DURATION;
     this.dashCooldown = this.DASH_COOLDOWN;
-    this.spawnBurstDust(this.px, this.py, 7, 0x9de0be);
+    this.ghostTimer = 0;
+    this.spawnBurstDust(this.px, this.py, 8, 0x9de0be);
     return true;
   }
 
@@ -219,7 +310,7 @@ export class VillageWorld {
     return this.nearby;
   }
 
-  spawnWorldFloat(text: string, color = 0xfff3c4, offsetY = -108): void {
+  spawnWorldFloat(text: string, color = 0xfff3c4, offsetY = -112): void {
     const txt = new Text({
       text,
       style: new TextStyle({
@@ -249,21 +340,25 @@ export class VillageWorld {
     if (!this.root.visible) return;
     this.elapsed += dt;
 
-    // 1. Movement & Dash
     if (this.dashCooldown > 0) this.dashCooldown = Math.max(0, this.dashCooldown - dt);
 
     let moveX = 0;
     let moveY = 0;
-    const baseSpeed = 235;
+    const baseSpeed = 240;
 
     if (this.dashTimer > 0) {
       this.dashTimer = Math.max(0, this.dashTimer - dt);
-      moveX = this.dashDirX * baseSpeed * 2.65 * dt;
-      moveY = this.dashDirY * baseSpeed * 2.65 * dt;
+      moveX = this.dashDirX * baseSpeed * 2.75 * dt;
+      moveY = this.dashDirY * baseSpeed * 2.75 * dt;
       this.dustTimer += dt;
-      if (this.dustTimer > 0.04) {
+      this.ghostTimer += dt;
+      if (this.dustTimer > 0.035) {
         this.dustTimer = 0;
         this.spawnBurstDust(this.px, this.py, 2, 0x9de0be);
+      }
+      if (this.ghostTimer > 0.055) {
+        this.ghostTimer = 0;
+        this.spawnAfterimage();
       }
     } else if (!this.meditating) {
       const mag = Math.hypot(this.inputX, this.inputY);
@@ -276,41 +371,25 @@ export class VillageWorld {
 
     const moving = Math.hypot(moveX, moveY) > 0.2;
     if (moving) {
-      if (Math.abs(moveX) > 0.15) {
-        this.facing = moveX > 0 ? 1 : -1;
+      // Determine multi-angle facing direction
+      if (Math.abs(moveY) > Math.abs(moveX) * 1.15) {
+        this.facingDir = moveY > 0 ? 'down' : 'up';
+      } else {
+        this.facingDir = 'side';
+        if (Math.abs(moveX) > 0.1) {
+          this.sideSign = moveX > 0 ? 1 : -1;
+        }
       }
       this.tryMove(moveX, moveY);
-      this.walkPhase += dt * (this.dashTimer > 0 ? 18 : 11);
       this.dustTimer += dt;
-      if (this.dustTimer > 0.2 && this.dashTimer <= 0) {
+      if (this.dustTimer > 0.22 && this.dashTimer <= 0) {
         this.dustTimer = 0;
         this.spawnBurstDust(this.px, this.py + 2, 1, 0xe8d5b0);
       }
-    } else {
-      this.walkPhase = 0;
     }
 
-    // 2. Player sprite animation (facing + walk bob + meditate glow)
-    const baseScale = 96 / this.playerSprite.texture.height;
-    this.playerSprite.scale.set(baseScale * this.facing, baseScale);
-    if (this.meditating) {
-      this.playerSprite.y = -3 + Math.sin(this.elapsed * 2.6) * 2.5;
-      const pulse = 1 + Math.sin(this.elapsed * 3.2) * 0.09;
-      this.meditateAura.scale.set(pulse);
-      this.meditateAura.alpha = 0.72 + Math.sin(this.elapsed * 3.2) * 0.2;
-      this.meditateTick += dt;
-      if (this.meditateTick >= 1.4) {
-        this.meditateTick = 0;
-        this.onMeditateQi?.(2);
-        this.spawnBurstDust(this.px + (Math.random() - 0.5) * 34, this.py - 12, 2, 0xf6cf73);
-      }
-    } else if (moving) {
-      this.playerSprite.y = -Math.abs(Math.sin(this.walkPhase)) * 6.5;
-      this.playerSprite.rotation = Math.sin(this.walkPhase) * 0.045;
-    } else {
-      this.playerSprite.y = Math.sin(this.elapsed * 2.2) * 1.8;
-      this.playerSprite.rotation = 0;
-    }
+    // 2. Smooth 6-frame multi-angle sprite animation
+    this.updatePlayerAnimation(dt, moving);
 
     this.playerWrap.position.set(this.px, this.py);
     this.playerWrap.zIndex = this.py;
@@ -323,7 +402,7 @@ export class VillageWorld {
     this.camY += (targetCamY - this.camY) * lerp;
     this.root.position.set(-Math.round(this.camX), -Math.round(this.camY));
 
-    // 4. Animate water shimmers, swaying bamboo, interactable beacons, ambient motes
+    // 4. World life animations
     for (let i = 0; i < this.waterShimmers.length; i++) {
       const s = this.waterShimmers[i];
       s.y += 18 * dt;
@@ -332,10 +411,22 @@ export class VillageWorld {
     }
 
     for (const sp of this.swayProps) {
-      sp.node.rotation = Math.sin(this.elapsed * 1.5 + sp.phase) * sp.amp;
+      sp.node.rotation = Math.sin(this.elapsed * 1.45 + sp.phase) * sp.amp;
     }
 
-    // Nearest interactable check
+    for (const n of this.breathNpcs) {
+      const breathe = 1 + Math.sin(this.elapsed * 2.1 + n.phase) * 0.022;
+      n.sp.scale.set(n.baseScale, n.baseScale * breathe);
+    }
+
+    // Atmospheric mist drift
+    for (const mb of this.mistBands) {
+      mb.gfx.x += mb.speed * dt;
+      if (mb.gfx.x > WORLD_W + 320) mb.gfx.x = -320;
+      mb.gfx.alpha = mb.baseAlpha + Math.sin(this.elapsed * 0.7 + mb.phase) * 0.04;
+    }
+
+    // Nearest interactable
     let closest: InteractableDef | null = null;
     let bestDist = Infinity;
     for (const item of INTERACTABLES) {
@@ -345,7 +436,7 @@ export class VillageWorld {
         const active = d <= item.radius;
         const pulse = 1 + Math.sin(this.elapsed * 3.5) * 0.12;
         beacon.scale.set(active ? pulse * 1.15 : pulse * 0.9);
-        beacon.alpha = active ? 0.9 : 0.42;
+        beacon.alpha = active ? 0.92 : 0.44;
       }
       if (d <= item.radius && d < bestDist) {
         bestDist = d;
@@ -357,7 +448,7 @@ export class VillageWorld {
 
     // Ambient petals & spirit motes
     for (const m of this.ambientMotes) {
-      m.gfx.x += (m.vx + Math.sin(this.elapsed + m.phase) * 8) * dt;
+      m.gfx.x += (m.vx + Math.sin(this.elapsed + m.phase) * 9) * dt;
       m.gfx.y += m.vy * dt;
       if (m.gfx.x > WORLD_W) m.gfx.x = 0;
       if (m.gfx.x < 0) m.gfx.x = WORLD_W;
@@ -378,6 +469,18 @@ export class VillageWorld {
       p.gfx.y += p.vy * dt;
       p.gfx.alpha = (p.life / p.maxLife) * 0.85;
       p.gfx.scale.set(1 + (1 - p.life / p.maxLife) * 0.5);
+    }
+
+    // Khinh Công afterimages
+    for (let i = this.ghosts.length - 1; i >= 0; i--) {
+      const g = this.ghosts[i];
+      g.life -= dt;
+      if (g.life <= 0) {
+        g.sp.destroy();
+        this.ghosts.splice(i, 1);
+        continue;
+      }
+      g.sp.alpha = (g.life / g.maxLife) * 0.52;
     }
 
     // Floating world texts
@@ -403,6 +506,90 @@ export class VillageWorld {
     });
   }
 
+  private updatePlayerAnimation(dt: number, moving: boolean): void {
+    const targetH = this.activeAnim ? 106 : 102;
+    let flipX = 1;
+
+    if (this.activeAnim) {
+      if (this.meditating) {
+        this.animFrameFloat = (this.animFrameFloat + dt * 5.2) % this.activeAnim.meditate.length;
+        const idx = Math.floor(this.animFrameFloat);
+        this.playerSprite.texture = this.activeAnim.meditate[idx];
+        this.playerSprite.y = -2 + Math.sin(this.elapsed * 2.5) * 2.2;
+        this.playerSprite.rotation = 0;
+        this.meditateTick += dt;
+        if (this.meditateTick >= 1.4) {
+          this.meditateTick = 0;
+          this.onMeditateQi?.(2);
+          this.spawnBurstDust(this.px + (Math.random() - 0.5) * 34, this.py - 12, 2, 0xf6cf73);
+        }
+      } else {
+        const frames =
+          this.facingDir === 'up'
+            ? this.activeAnim.up
+            : this.facingDir === 'down'
+              ? this.activeAnim.down
+              : this.activeAnim.side;
+        if (this.facingDir === 'side') {
+          flipX = this.sideSign;
+        }
+        if (moving) {
+          const fps = this.dashTimer > 0 ? 18 : 10.5;
+          this.animFrameFloat = (this.animFrameFloat + dt * fps) % frames.length;
+          this.playerSprite.texture = frames[Math.floor(this.animFrameFloat)];
+          this.playerSprite.y = this.dashTimer > 0 ? -6 : -Math.abs(Math.sin(this.animFrameFloat * Math.PI * 0.5)) * 2.5;
+          this.playerSprite.rotation = this.dashTimer > 0 ? this.sideSign * 0.14 : 0;
+        } else {
+          this.animFrameFloat = 0;
+          this.playerSprite.texture = frames[0];
+          this.playerSprite.y = Math.sin(this.elapsed * 2.2) * 1.4;
+          this.playerSprite.rotation = 0;
+        }
+      }
+    } else {
+      // Smooth fallback for characters awaiting 24-frame sheet
+      this.playerSprite.texture = this.fallbackTexture;
+      flipX = this.sideSign;
+      if (this.meditating) {
+        this.playerSprite.y = -3 + Math.sin(this.elapsed * 2.6) * 2.5;
+        this.playerSprite.rotation = 0;
+        const pulse = 1 + Math.sin(this.elapsed * 3.2) * 0.09;
+        this.meditateAura.scale.set(pulse);
+        this.meditateAura.alpha = 0.72 + Math.sin(this.elapsed * 3.2) * 0.2;
+        this.meditateTick += dt;
+        if (this.meditateTick >= 1.4) {
+          this.meditateTick = 0;
+          this.onMeditateQi?.(2);
+          this.spawnBurstDust(this.px + (Math.random() - 0.5) * 34, this.py - 12, 2, 0xf6cf73);
+        }
+      } else if (moving) {
+        this.animFrameFloat += dt * (this.dashTimer > 0 ? 18 : 11);
+        this.playerSprite.y = -Math.abs(Math.sin(this.animFrameFloat)) * 6.0;
+        this.playerSprite.rotation = this.dashTimer > 0 ? this.sideSign * 0.14 : Math.sin(this.animFrameFloat) * 0.04;
+      } else {
+        this.playerSprite.y = Math.sin(this.elapsed * 2.2) * 1.8;
+        this.playerSprite.rotation = 0;
+      }
+    }
+
+    const baseScale = targetH / this.playerSprite.texture.height;
+    const breatheY = !moving && !this.meditating ? 1 + Math.sin(this.elapsed * 2.4) * 0.015 : 1;
+    this.playerSprite.scale.set(baseScale * flipX, baseScale * breatheY);
+  }
+
+  private spawnAfterimage(): void {
+    const sp = new Sprite(this.playerSprite.texture);
+    sp.anchor.set(0.5, 0.94);
+    sp.scale.set(this.playerSprite.scale.x, this.playerSprite.scale.y);
+    sp.rotation = this.playerSprite.rotation;
+    sp.tint = 0xa8f0cf;
+    sp.alpha = 0.5;
+    sp.position.set(this.px, this.py + this.playerSprite.y);
+    sp.zIndex = this.py - 1;
+    this.entityLayer.addChild(sp);
+    this.ghosts.push({ sp, life: 0.24, maxLife: 0.24 });
+  }
+
   private clampCam(val: number, maxVal: number): number {
     if (maxVal <= 0) return maxVal * 0.5;
     return Math.max(0, Math.min(maxVal, val));
@@ -414,7 +601,7 @@ export class VillageWorld {
     if (!this.collides(nextX, this.py, r)) {
       this.px = nextX;
     }
-    const nextY = Math.max(85, Math.min(WORLD_H - 60, this.py + dy));
+    const nextY = Math.max(95, Math.min(WORLD_H - 60, this.py + dy));
     if (!this.collides(this.px, nextY, r)) {
       this.py = nextY;
     }
@@ -446,70 +633,63 @@ export class VillageWorld {
     }
   }
 
-  private buildGround(): void {
+  private buildGround(assets: VillageAssetPack): void {
     const g = new Graphics();
 
-    // Base warm sunlit meadow
+    // Base warm sunlit meadow with layered depth hills along top horizon
     g.rect(0, 0, WORLD_W, WORLD_H).fill(0xb9cf8e);
 
-    // Subtle biome ground tints for each zone
-    // Rừng trúc deeper moss green
+    // Subtle elevation terrace band along north edge for 2.5D depth
+    g.rect(0, 0, WORLD_W, 115).fill({ color: 0x8ea96d, alpha: 0.7 });
+    g.ellipse(420, 90, 360, 58).fill({ color: 0x7f9c63, alpha: 0.55 });
+    g.ellipse(1580, 88, 440, 62).fill({ color: 0x7f9c63, alpha: 0.55 });
+
+    // Biome ground tints
     g.roundRect(1180, 780, 1180, 780, 60).fill({ color: 0x99b976, alpha: 0.72 });
-    // Phường thị warm earth plaza
-    g.roundRect(120, 860, 720, 560, 46).fill({ color: 0xdccaa4, alpha: 0.9 });
-    // Sân nhà cozy courtyard
-    g.roundRect(175, 290, 530, 340, 38).fill({ color: 0xe3d3ae, alpha: 0.88 });
-    // Y quán courtyard
-    g.roundRect(1290, 310, 440, 290, 32).fill({ color: 0xe4d5b4, alpha: 0.85 });
-    // Trà quán terrace
+    g.roundRect(120, 860, 720, 560, 46).fill({ color: 0xdecca6, alpha: 0.92 });
+    g.roundRect(175, 290, 530, 340, 38).fill({ color: 0xe4d4b0, alpha: 0.9 });
+    g.roundRect(1290, 310, 440, 290, 32).fill({ color: 0xe5d6b6, alpha: 0.88 });
     g.roundRect(1890, 320, 350, 270, 28).fill({ color: 0xe7d6b0, alpha: 0.88 });
 
-    // Organic grass tufts & wildflower patches
+    // Organic grass tufts & wildflowers
     const patches = [
       [140, 160], [720, 190], [260, 720], [790, 690], [1260, 160], [1760, 180],
       [2240, 200], [1340, 880], [2180, 960], [1560, 1420], [2120, 1410], [220, 1460],
     ];
     for (const [x, y] of patches) {
-      g.ellipse(x, y, 72, 34).fill({ color: 0xa6c07b, alpha: 0.55 });
+      g.ellipse(x, y, 76, 36).fill({ color: 0xa4bf78, alpha: 0.55 });
     }
 
-    // Main stone paths connecting all 6 zones & both bridges
-    // Upper east-west main road (Sân nhà -> Upper Bridge -> Y Quán -> Trà Quán)
+    // Main cobblestone roads
     g.roundRect(380, 495, 1740, 58, 22).fill(0xe9dcc0);
-    // Lower east-west road (Phường Thị -> Lower Bridge -> Rừng Trúc)
     g.roundRect(380, 1095, 1540, 56, 22).fill(0xe9dcc0);
-    // West north-south road (Sân Nhà <-> Phường Thị)
     g.roundRect(435, 515, 56, 625, 20).fill(0xe9dcc0);
-    // East north-south road (Y Quán <-> Rừng Trúc)
     g.roundRect(1475, 515, 56, 625, 20).fill(0xe9dcc0);
-    // Branch path to fishing pier
     g.roundRect(465, 805, 480, 44, 16).fill(0xe4d4b2);
 
-    // Stepping stone accents along roads
-    for (let sx = 410; sx < 2080; sx += 76) {
-      if (sx > 940 && sx < 1140) continue;
-      g.roundRect(sx, 512, 36, 22, 7).fill({ color: 0xd5c29c, alpha: 0.65 });
+    // Cobblestone pavers
+    for (let sx = 405; sx < 2090; sx += 54) {
+      if (sx > 930 && sx < 1150) continue;
+      g.roundRect(sx, 507 + (sx % 3) * 4, 34, 18, 8).fill({ color: 0xd4c19a, alpha: 0.72 }).stroke({ color: 0xbba47d, width: 1 });
     }
-    for (let sx = 420; sx < 1880; sx += 76) {
-      if (sx > 940 && sx < 1140) continue;
-      g.roundRect(sx, 1112, 36, 22, 7).fill({ color: 0xd5c29c, alpha: 0.65 });
+    for (let sx = 410; sx < 1890; sx += 54) {
+      if (sx > 930 && sx < 1150) continue;
+      g.roundRect(sx, 1107 + (sx % 3) * 4, 34, 18, 8).fill({ color: 0xd4c19a, alpha: 0.72 }).stroke({ color: 0xbba47d, width: 1 });
     }
 
-    // Thanh Khê Stream (north to south)
-    // Sandy riverbank
-    g.rect(948, 0, 184, WORLD_H).fill(0xdcc99e);
-    // Shallow water edge
-    g.rect(966, 0, 148, WORLD_H).fill(0x7cc4d9);
-    // Deep stream center
-    g.rect(982, 0, 116, WORLD_H).fill(0x5fa8c9);
+    // Thanh Khê Stream with layered bank & water depth
+    g.rect(944, 0, 192, WORLD_H).fill(0xdcc99e);
+    g.rect(962, 0, 156, WORLD_H).fill(0x7cc4d9);
+    g.rect(980, 0, 120, WORLD_H).fill(0x5fa8c9);
+    g.rect(1002, 0, 76, WORLD_H).fill({ color: 0x4b93b5, alpha: 0.55 });
 
-    // Lotus pads on the stream
+    // Lotus pads & blossoms
     const lotuses = [
       [1015, 220], [1065, 310], [1025, 710], [1070, 860], [1010, 950], [1060, 1340], [1018, 1460],
     ];
     for (const [lx, ly] of lotuses) {
-      g.circle(lx, ly, 16).fill(0x5b9b67);
-      g.circle(lx + 4, ly - 3, 5).fill(0xf5a8b0);
+      g.circle(lx, ly, 17).fill(0x569662).stroke({ color: 0x355c3d, width: 1.5 });
+      g.circle(lx + 4, ly - 3, 5.5).fill(0xf7acb4);
     }
 
     // Fishing pier at Bờ Suối
@@ -518,26 +698,29 @@ export class VillageWorld {
       g.moveTo(889, py).lineTo(989, py).stroke({ color: 0x7d5330, width: 2 });
     }
 
-    // Two arched wooden bridges over the stream
-    this.drawBridge(g, 946, 472, 188, 100);
-    this.drawBridge(g, 946, 1072, 188, 100);
-
-    // Subtle wooden fence perimeter around the village
-    g.rect(36, 46, WORLD_W - 72, WORLD_H - 92).stroke({ color: 0x6f4d30, width: 6, alpha: 0.45 });
-
     this.groundLayer.addChild(g);
+
+    // Hand-drawn arched wooden bridges placed cleanly over the stream!
+    for (const by of [522, 1122]) {
+      const br = new Sprite(assets.propBridge);
+      br.anchor.set(0.5, 0.56);
+      const sc = 232 / assets.propBridge.width;
+      br.scale.set(sc);
+      br.position.set(1040, by);
+      this.groundLayer.addChild(br);
+    }
 
     // Animated water shimmer lines
     for (let i = 0; i < 16; i++) {
       const sh = new Graphics();
-      sh.roundRect(0, 0, 3, 28 + (i % 3) * 14, 2).fill({ color: 0xeefbff, alpha: 0.5 });
+      sh.roundRect(0, 0, 3, 28 + (i % 3) * 14, 2).fill({ color: 0xeefbff, alpha: 0.52 });
       sh.x = 994 + (i % 4) * 28;
       sh.y = 40 + i * 95;
       this.groundLayer.addChild(sh);
       this.waterShimmers.push(sh);
     }
 
-    // Subtle zone sign labels painted on the map floor
+    // Zone name floor plaques
     for (const z of ZONES) {
       const lbl = new Text({
         text: `${z.icon} ${z.shortName}`,
@@ -550,66 +733,48 @@ export class VillageWorld {
         }),
       });
       lbl.anchor.set(0.5);
-      lbl.alpha = 0.78;
+      lbl.alpha = 0.8;
       lbl.x = z.x + z.w * 0.5;
-      lbl.y = z.id === 'bo_suoi' ? 680 : z.y + 42;
+      lbl.y = z.id === 'bo_suoi' ? 680 : z.y + 44;
       this.groundLayer.addChild(lbl);
     }
   }
 
-  private drawBridge(g: Graphics, x: number, y: number, w: number, h: number): void {
-    // Bridge shadow on water
-    g.roundRect(x + 6, y + 10, w, h, 8).fill({ color: 0x264454, alpha: 0.28 });
-    // Wooden deck
-    g.roundRect(x, y, w, h, 8).fill(0xb9824f).stroke({ color: 0x462d1c, width: 3.5 });
-    // Planks
-    for (let px = x + 16; px < x + w - 8; px += 16) {
-      g.moveTo(px, y + 4).lineTo(px, y + h - 4).stroke({ color: 0x875a33, width: 2 });
-    }
-    // Top & bottom railings with posts
-    g.roundRect(x - 4, y - 5, w + 8, 11, 4).fill(0x8e5d34).stroke({ color: 0x462d1c, width: 2.5 });
-    g.roundRect(x - 4, y + h - 6, w + 8, 11, 4).fill(0x8e5d34).stroke({ color: 0x462d1c, width: 2.5 });
-    for (const px of [x, x + w * 0.5, x + w]) {
-      g.circle(px, y, 6).fill(0xd9a864).stroke({ color: 0x462d1c, width: 2 });
-      g.circle(px, y + h, 6).fill(0xd9a864).stroke({ color: 0x462d1c, width: 2 });
-    }
-  }
-
-  private buildPropsAndNpcs(seedPotTexture: Texture | null): void {
-    // 1. Sân Nhà: Cozy thatched cottage + Hạt Giống Kỳ Lạ pot + peach trees
-    this.addHouse(355, 355, 225, 130, 0xc79b5c, 'Nhà Nhỏ Thanh Khê');
-    if (seedPotTexture) {
+  private buildPropsAndNpcs(assets: VillageAssetPack): void {
+    // 1. Sân Nhà: Hand-drawn Thatched Cottage + Hạt Giống Kỳ Lạ pot
+    this.addSpriteBuilding(assets.bldgHome, 355, 368, 305, 'Nhà Nhỏ Thanh Khê');
+    if (assets.seedPot) {
       const potWrap = new Container();
       const potShadow = new Graphics();
       potShadow.ellipse(0, 2, 26, 9).fill({ color: 0x2c2015, alpha: 0.3 });
       const glow = new Graphics();
-      glow.circle(0, -28, 34).fill({ color: 0x9ce2b6, alpha: 0.26 });
-      const sp = new Sprite(seedPotTexture);
+      glow.circle(0, -28, 36).fill({ color: 0x9ce2b6, alpha: 0.28 });
+      const sp = new Sprite(assets.seedPot);
       sp.anchor.set(0.5, 0.92);
-      const s = 68 / seedPotTexture.height;
-      sp.scale.set(s);
+      sp.scale.set(70 / assets.seedPot.height);
       potWrap.addChild(potShadow, glow, sp);
       potWrap.position.set(590, 445);
       potWrap.zIndex = 445;
       this.entityLayer.addChild(potWrap);
     }
 
-    // 2. Y Quán Đầu Làng: Jade-tiled apothecary house + herb racks + NPC Lão Dược Sư
-    this.addHouse(1498, 365, 260, 145, 0x4e7c6b, 'Y Quán Đầu Làng');
-    this.addNpc(1500, 455, 'Lão Dược Sư', 0x628c74, 0xf2ece1);
+    // 2. Y Quán Đầu Làng + Chibi Lão Dược Sư
+    this.addSpriteBuilding(assets.bldgYquan, 1498, 375, 325, 'Y Quán Đầu Làng');
+    this.addSpriteNpc(assets.npcDuocSu, 1500, 462, 'Lão Dược Sư');
 
-    // 3. Trà Quán Ven Đường: Warm ochre tea pavilion + NPC Trà Chủ
-    this.addHouse(2055, 350, 215, 120, 0xb86f46, 'Trà Quán Ven Đường');
-    this.addNpc(2050, 445, 'Trà Chủ', 0xc9934c, 0x5c3c24);
+    // 3. Trà Quán Ven Đường + Chibi Trà Chủ
+    this.addSpriteBuilding(assets.bldgTraquan, 2055, 362, 295, 'Trà Quán Ven Đường');
+    this.addSpriteNpc(assets.npcTraChu, 2050, 452, 'Trà Chủ');
 
-    // 4. Sương Lam Phường Thị: 3 colorful market stalls + NPC Chủ Sạp
-    this.addMarketStall(275, 1045, 0xc86458, 'Linh Dược');
-    this.addMarketStall(485, 1045, 0x568496, 'Pháp Khí');
-    this.addMarketStall(695, 1045, 0xd49c42, 'Trà & Phù');
-    this.addNpc(470, 1120, 'Chủ Sạp Sương Lam', 0xb66c49, 0x3b2a1e);
+    // 4. Sương Lam Phường Thị: 3 hand-drawn market stalls + Chibi Chủ Sạp
+    this.addSpriteBuilding(assets.bldgStall, 275, 1052, 210, 'Sạp Linh Dược');
+    this.addSpriteBuilding(assets.bldgStall, 485, 1052, 210, 'Sạp Pháp Khí');
+    this.addSpriteBuilding(assets.bldgStall, 695, 1052, 210, 'Sạp Trà & Phù');
+    this.addSpriteNpc(assets.npcChuSap, 470, 1126, 'Chủ Sạp Sương Lam');
 
-    // 5. Rừng Trúc: Sword Stele + dense swaying bamboo grove
-    this.addSwordStele(1860, 1125);
+    // 5. Rừng Trúc: Hand-drawn Sword Stele + swaying bamboo clusters
+    this.addSpriteProp(assets.propSwordStele, 1860, 1135, 138, '⚔️ Bia Kiếm Ý', false);
+
     const bambooSpots = [
       [1310, 880], [1390, 940], [1320, 1040], [1350, 1260], [1460, 1360],
       [1610, 900], [1720, 860], [2020, 880], [2160, 930], [2230, 1050],
@@ -617,87 +782,59 @@ export class VillageWorld {
       [2260, 1390], [1640, 1250], [2040, 1150],
     ];
     for (const [bx, by] of bambooSpots) {
-      this.addBambooCluster(bx, by);
+      this.addSpriteProp(assets.propBamboo, bx, by, 148 + (bx % 3) * 16, undefined, true);
     }
 
-    // Peach blossom & green village trees scattered around borders
-    const trees: Array<[number, number, boolean]> = [
-      [150, 240, true], [740, 250, true], [140, 620, false], [780, 640, true],
-      [1270, 240, false], [1780, 250, true], [2260, 280, true], [2250, 640, false],
-      [130, 1340, true], [810, 1380, false], [880, 240, false], [890, 1340, true],
+    // Hand-drawn Peach Blossom Trees
+    const trees = [
+      [145, 255], [745, 260], [145, 625], [780, 640],
+      [1275, 255], [1780, 265], [2255, 285], [2245, 645],
+      [135, 1345], [810, 1380], [885, 250], [890, 1345],
     ];
-    for (const [tx, ty, isPeach] of trees) {
-      this.addTree(tx, ty, isPeach);
+    for (const [tx, ty] of trees) {
+      this.addSpriteProp(assets.propPeachTree, tx, ty, 178 + (tx % 2) * 18, undefined, true);
     }
 
-    // Interactable beacon rings on the ground
+    // Glowing Stone Lanterns along roads & bridges
+    const lanterns = [
+      [515, 488], [910, 470], [1170, 470], [1335, 488],
+      [910, 1070], [1170, 1070], [1740, 1090], [360, 1088],
+    ];
+    for (const [lx, ly] of lanterns) {
+      this.addLantern(assets.propLantern, lx, ly);
+    }
+
+    // Interactable beacon rings on ground
     for (const item of INTERACTABLES) {
       const ring = new Graphics();
       ring.ellipse(0, 0, 32, 12).stroke({ color: 0xf7d278, width: 3 });
-      ring.ellipse(0, 0, 22, 8).fill({ color: 0xf7d278, alpha: 0.2 });
+      ring.ellipse(0, 0, 22, 8).fill({ color: 0xf7d278, alpha: 0.22 });
       ring.position.set(item.x, item.y + 8);
       this.groundLayer.addChild(ring);
       this.beacons.set(item.id, ring);
     }
   }
 
-  private addHouse(cx: number, baseY: number, w: number, h: number, roofColor: number, signText: string): void {
+  private addSpriteBuilding(tex: Texture, cx: number, baseY: number, targetW: number, signText: string): void {
     const wrap = new Container();
-    const g = new Graphics();
+    const sp = new Sprite(tex);
+    sp.anchor.set(0.5, 0.9);
+    const sc = targetW / tex.width;
+    sp.scale.set(sc);
+    wrap.addChild(sp);
 
-    // Ground shadow
-    g.ellipse(0, 4, w * 0.54, 20).fill({ color: 0x2c2015, alpha: 0.28 });
-
-    // Cream plaster walls
-    g.roundRect(-w * 0.44, -h * 0.72, w * 0.88, h * 0.74, 8)
-      .fill(0xf7ebd2)
-      .stroke({ color: 0x462d1c, width: 3.5 });
-
-    // Timber pillars
-    g.rect(-w * 0.42, -h * 0.72, 11, h * 0.72).fill(0x7c5030);
-    g.rect(w * 0.42 - 11, -h * 0.72, 11, h * 0.72).fill(0x7c5030);
-
-    // Door & warm glowing windows
-    g.roundRect(-22, -52, 44, 52, 6).fill(0x8c5a34).stroke({ color: 0x462d1c, width: 3 });
-    g.roundRect(-w * 0.32, -54, 34, 28, 5).fill(0xfbe29d).stroke({ color: 0x462d1c, width: 2.5 });
-    g.roundRect(w * 0.32 - 34, -54, 34, 28, 5).fill(0xfbe29d).stroke({ color: 0x462d1c, width: 2.5 });
-
-    // Sloped 2.5D curved tile roof
-    g.poly([
-      -w * 0.56, -h * 0.65,
-      -w * 0.36, -h * 1.24,
-      w * 0.36, -h * 1.24,
-      w * 0.56, -h * 0.65,
-    ])
-      .fill(roofColor)
-      .stroke({ color: 0x462d1c, width: 4 });
-
-    // Roof ridge beam
-    g.roundRect(-w * 0.38, -h * 1.28, w * 0.76, 12, 5)
-      .fill(0x523722)
-      .stroke({ color: 0x462d1c, width: 2.5 });
-
-    // Hanging red lanterns
-    for (const lx of [-w * 0.44, w * 0.44]) {
-      g.circle(lx, -h * 0.54, 9).fill(0xe45a47).stroke({ color: 0x462d1c, width: 2 });
-      g.circle(lx, -h * 0.54, 15).fill({ color: 0xffb36b, alpha: 0.22 });
-    }
-
-    wrap.addChild(g);
-
-    // Wooden plaque sign
     const sign = new Text({
       text: signText,
       style: new TextStyle({
         fontFamily: 'Lora, Georgia, serif',
         fontSize: 13,
         fontWeight: '700',
-        fill: 0xfff4d6,
+        fill: 0xfff5d6,
         stroke: { color: 0x462d1c, width: 3.5 },
       }),
     });
-    sign.anchor.set(0.5);
-    sign.y = -h * 0.92;
+    sign.anchor.set(0.5, 1);
+    sign.y = -(tex.height * sc) * 0.92;
     wrap.addChild(sign);
 
     wrap.position.set(cx, baseY);
@@ -705,68 +842,18 @@ export class VillageWorld {
     this.entityLayer.addChild(wrap);
   }
 
-  private addMarketStall(cx: number, baseY: number, awningColor: number, label: string): void {
+  private addSpriteNpc(tex: Texture, x: number, y: number, name: string): void {
     const wrap = new Container();
-    const g = new Graphics();
-    g.ellipse(0, 4, 78, 16).fill({ color: 0x2c2015, alpha: 0.26 });
-    // Counter
-    g.roundRect(-68, -42, 136, 42, 6).fill(0xa97244).stroke({ color: 0x462d1c, width: 3 });
-    // Wooden poles
-    g.rect(-62, -96, 8, 60).fill(0x6e4628);
-    g.rect(54, -96, 8, 60).fill(0x6e4628);
-    // Goods on counter
-    g.circle(-36, -46, 9).fill(0x7ac48b).stroke({ color: 0x462d1c, width: 2 });
-    g.circle(-12, -46, 8).fill(0xf2cb6c).stroke({ color: 0x462d1c, width: 2 });
-    g.circle(16, -46, 9).fill(0x7cb6d9).stroke({ color: 0x462d1c, width: 2 });
-    g.circle(40, -46, 8).fill(0xe88a78).stroke({ color: 0x462d1c, width: 2 });
-    // Sloped cloth awning
-    g.poly([-78, -82, -64, -114, 64, -114, 78, -82])
-      .fill(awningColor)
-      .stroke({ color: 0x462d1c, width: 3.5 });
-    // Cream stripes
-    for (let sx = -42; sx <= 42; sx += 28) {
-      g.rect(sx - 5, -112, 10, 28).fill({ color: 0xfff4dd, alpha: 0.45 });
-    }
-    wrap.addChild(g);
+    const sh = new Graphics();
+    sh.ellipse(0, 2, 22, 8).fill({ color: 0x2c2015, alpha: 0.3 });
+    wrap.addChild(sh);
 
-    const txt = new Text({
-      text: label,
-      style: new TextStyle({
-        fontFamily: 'Nunito, sans-serif',
-        fontSize: 12,
-        fontWeight: '800',
-        fill: 0xfffaf0,
-        stroke: { color: 0x462d1c, width: 3 },
-      }),
-    });
-    txt.anchor.set(0.5);
-    txt.y = -98;
-    wrap.addChild(txt);
-
-    wrap.position.set(cx, baseY);
-    wrap.zIndex = baseY;
-    this.entityLayer.addChild(wrap);
-  }
-
-  private addNpc(x: number, y: number, name: string, robeColor: number, hairColor: number): void {
-    const wrap = new Container();
-    const g = new Graphics();
-
-    g.ellipse(0, 2, 20, 7).fill({ color: 0x2c2015, alpha: 0.3 });
-    // Chibi body
-    g.roundRect(-16, -42, 32, 38, 12).fill(robeColor).stroke({ color: 0x462d1c, width: 3 });
-    g.rect(-15, -24, 30, 6).fill(0xe6c373);
-    // Chibi head
-    g.circle(0, -56, 18).fill(0xfde1c2).stroke({ color: 0x462d1c, width: 3 });
-    // Hair & bun
-    g.arc(0, -58, 18, Math.PI, Math.PI * 2).fill(hairColor).stroke({ color: 0x462d1c, width: 2.5 });
-    g.circle(0, -78, 8).fill(hairColor).stroke({ color: 0x462d1c, width: 2.5 });
-    // Eyes & smile
-    g.circle(-6, -54, 2.3).fill(0x462d1c);
-    g.circle(6, -54, 2.3).fill(0x462d1c);
-    g.arc(0, -49, 4, 0.15, Math.PI - 0.15).stroke({ color: 0x462d1c, width: 2 });
-
-    wrap.addChild(g);
+    const sp = new Sprite(tex);
+    sp.anchor.set(0.5, 0.94);
+    const baseScale = 98 / tex.height;
+    sp.scale.set(baseScale);
+    wrap.addChild(sp);
+    this.breathNpcs.push({ sp, baseScale, phase: Math.random() * Math.PI * 2 });
 
     const lbl = new Text({
       text: name,
@@ -779,7 +866,7 @@ export class VillageWorld {
       }),
     });
     lbl.anchor.set(0.5, 1);
-    lbl.y = -90;
+    lbl.y = -102;
     wrap.addChild(lbl);
 
     wrap.position.set(x, y);
@@ -787,85 +874,97 @@ export class VillageWorld {
     this.entityLayer.addChild(wrap);
   }
 
-  private addSwordStele(x: number, y: number): void {
+  private addSpriteProp(
+    tex: Texture,
+    x: number,
+    y: number,
+    targetW: number,
+    label?: string,
+    sway = false
+  ): void {
     const wrap = new Container();
-    const g = new Graphics();
-    g.ellipse(0, 4, 52, 16).fill({ color: 0x2c2015, alpha: 0.28 });
-    // Stone pedestal
-    g.roundRect(-42, -24, 84, 26, 8).fill(0x8e998e).stroke({ color: 0x462d1c, width: 3 });
-    // Tall carved stele
-    g.roundRect(-24, -112, 48, 92, 10).fill(0xa8b3a6).stroke({ color: 0x462d1c, width: 3.5 });
-    // Glowing rune slash
-    g.moveTo(-6, -94).lineTo(8, -44).stroke({ color: 0x9cf0d0, width: 4 });
-    g.circle(1, -68, 26).fill({ color: 0x8be6c4, alpha: 0.18 });
-    wrap.addChild(g);
+    const sh = new Graphics();
+    sh.ellipse(0, 2, targetW * 0.28, 10).fill({ color: 0x2c2015, alpha: 0.24 });
+    wrap.addChild(sh);
 
-    const lbl = new Text({
-      text: '⚔️ Bia Kiếm Ý',
-      style: new TextStyle({
-        fontFamily: 'Lora, Georgia, serif',
-        fontSize: 13,
-        fontWeight: '700',
-        fill: 0xe9fff6,
-        stroke: { color: 0x325243, width: 3.5 },
-      }),
-    });
-    lbl.anchor.set(0.5, 1);
-    lbl.y = -118;
-    wrap.addChild(lbl);
+    const sp = new Sprite(tex);
+    sp.anchor.set(0.5, 0.92);
+    const sc = targetW / tex.width;
+    sp.scale.set(sc);
+    wrap.addChild(sp);
 
-    wrap.position.set(x, y);
-    wrap.zIndex = y;
-    this.entityLayer.addChild(wrap);
-  }
-
-  private addTree(x: number, y: number, isPeach: boolean): void {
-    const wrap = new Container();
-    const g = new Graphics();
-    g.ellipse(0, 4, 42, 14).fill({ color: 0x2c2015, alpha: 0.25 });
-    // Trunk
-    g.roundRect(-10, -54, 20, 56, 6).fill(0x7c5032).stroke({ color: 0x462d1c, width: 3 });
-    // Canopy puffs
-    const mainCol = isPeach ? 0xf2a7b0 : 0x6ba66c;
-    const hiCol = isPeach ? 0xfbd0d5 : 0x8bc280;
-    g.circle(-24, -74, 28).fill(mainCol).stroke({ color: 0x462d1c, width: 3 });
-    g.circle(24, -74, 28).fill(mainCol).stroke({ color: 0x462d1c, width: 3 });
-    g.circle(0, -96, 34).fill(hiCol).stroke({ color: 0x462d1c, width: 3 });
-    wrap.addChild(g);
-    wrap.position.set(x, y);
-    wrap.zIndex = y;
-    this.entityLayer.addChild(wrap);
-  }
-
-  private addBambooCluster(x: number, y: number): void {
-    const wrap = new Container();
-    const g = new Graphics();
-    g.ellipse(0, 2, 26, 9).fill({ color: 0x243b28, alpha: 0.25 });
-    for (const [ox, h] of [[-12, 118], [2, 138], [14, 108]]) {
-      g.roundRect(ox - 4, -h, 8, h, 3).fill(0x528f5e).stroke({ color: 0x2c4d34, width: 2 });
-      for (let seg = 24; seg < h - 12; seg += 24) {
-        g.moveTo(ox - 5, -seg).lineTo(ox + 5, -seg).stroke({ color: 0x89c487, width: 2 });
-      }
-      g.ellipse(ox + 10, -h + 12, 12, 4.5).fill(0x6eb374);
-      g.ellipse(ox - 10, -h + 26, 11, 4).fill(0x6eb374);
+    if (label) {
+      const lbl = new Text({
+        text: label,
+        style: new TextStyle({
+          fontFamily: 'Lora, Georgia, serif',
+          fontSize: 13,
+          fontWeight: '700',
+          fill: 0xe9fff6,
+          stroke: { color: 0x325243, width: 3.5 },
+        }),
+      });
+      lbl.anchor.set(0.5, 1);
+      lbl.y = -(tex.height * sc) - 4;
+      wrap.addChild(lbl);
     }
-    wrap.addChild(g);
+
     wrap.position.set(x, y);
     wrap.zIndex = y;
     this.entityLayer.addChild(wrap);
-    this.swayProps.push({ node: wrap, phase: Math.random() * Math.PI * 2, amp: 0.025 });
+    if (sway) {
+      this.swayProps.push({ node: wrap, phase: Math.random() * Math.PI * 2, amp: 0.022 });
+    }
   }
 
-  private buildAmbientMotes(): void {
-    for (let i = 0; i < 36; i++) {
+  private addLantern(tex: Texture, x: number, y: number): void {
+    const wrap = new Container();
+    const glow = new Graphics();
+    glow.circle(0, -48, 34).fill({ color: 0xffd584, alpha: 0.24 });
+    wrap.addChild(glow);
+
+    const sp = new Sprite(tex);
+    sp.anchor.set(0.5, 0.94);
+    sp.scale.set(78 / tex.height);
+    wrap.addChild(sp);
+
+    wrap.position.set(x, y);
+    wrap.zIndex = y;
+    this.entityLayer.addChild(wrap);
+  }
+
+  private buildAtmosphere(): void {
+    // Soft drifting valley mist bands over stream & bamboo grove for deep 2.5D atmosphere
+    for (let i = 0; i < 6; i++) {
+      const g = new Graphics();
+      const w = 260 + (i % 3) * 110;
+      g.ellipse(0, 0, w * 0.5, 36).fill({ color: 0xfffaf0, alpha: 1 });
+      g.x = Math.random() * WORLD_W;
+      g.y = 140 + i * 240;
+      const baseAlpha = 0.12 + (i % 2) * 0.05;
+      g.alpha = baseAlpha;
+      this.atmoLayer.addChild(g);
+      this.mistBands.push({ gfx: g, speed: 9 + i * 2, baseAlpha, phase: i * 1.3 });
+    }
+
+    // Warm diagonal sunlight rays near the upper valley
+    const sun = new Graphics();
+    for (let i = 0; i < 4; i++) {
+      const x0 = 280 + i * 540;
+      sun.poly([x0, 0, x0 + 180, 0, x0 - 140, 680, x0 - 300, 680]).fill({ color: 0xfff3c4, alpha: 0.065 });
+    }
+    this.atmoLayer.addChild(sun);
+
+    // Drifting peach petals & spirit motes
+    for (let i = 0; i < 42; i++) {
       const g = new Graphics();
       const isPetal = i % 3 === 0;
       if (isPetal) {
-        g.ellipse(0, 0, 5, 2.5).fill({ color: 0xf7b0b8, alpha: 0.8 });
+        g.ellipse(0, 0, 5, 2.5).fill({ color: 0xf7b0b8, alpha: 0.82 });
       } else {
-        g.circle(0, 0, 2.5 + Math.random() * 2).fill({
+        g.circle(0, 0, 2.4 + Math.random() * 2).fill({
           color: i % 2 === 0 ? 0xf6d57c : 0x93ddb6,
-          alpha: 0.72,
+          alpha: 0.74,
         });
       }
       g.x = Math.random() * WORLD_W;
