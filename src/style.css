@@ -2702,3 +2702,275 @@ html, body {
   margin-top: auto;
 }
 
+/* =========================================================
+   MÀN 4: LIVING 3-FRAME STUDIO GHIBLI PROLOGUE UI
+   ========================================================= */
+.screen-prologue {
+  position: absolute;
+  inset: 0;
+  display: none;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: max(10px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.screen-prologue.active {
+  display: flex;
+}
+
+.prologue-fx-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.screen-prologue .prologue-top {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-right: clamp(168px, 24vw, 226px);
+  pointer-events: none;
+}
+
+.prologue-step-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 13px;
+  border-radius: 10px;
+  border: 2px solid #d4a045;
+  background: linear-gradient(180deg, rgba(84, 44, 21, 0.94) 0%, rgba(50, 22, 9, 0.96) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 232, 168, 0.34), 0 4px 12px rgba(24, 10, 3, 0.48);
+  pointer-events: auto;
+}
+
+.prologue-gem {
+  width: 9px;
+  height: 9px;
+  transform: rotate(45deg);
+  background: linear-gradient(135deg, #b8ffe4 0%, #37bd8f 48%, #15664b 100%);
+  border: 1.4px solid #f7df99;
+  box-shadow: 0 0 6px rgba(90, 242, 180, 0.65);
+  flex-shrink: 0;
+}
+
+.prologue-step-label {
+  font-family: var(--font-display);
+  font-size: clamp(0.66rem, min(1.3vw, 2.7vh), 0.86rem);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: #fde8b2;
+  text-shadow: 0 1px 0 #230e04;
+  white-space: nowrap;
+}
+
+.prologue-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: 2px;
+}
+
+.prologue-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  border: 1.2px solid #c9963f;
+  background: rgba(34, 15, 6, 0.8);
+  transition: background 0.22s ease, transform 0.22s ease, box-shadow 0.22s ease;
+}
+
+.prologue-dot.done {
+  background: #d4a045;
+}
+
+.prologue-dot.active {
+  background: #44d49e;
+  border-color: #fff2c2;
+  transform: scale(1.22);
+  box-shadow: 0 0 8px rgba(80, 245, 182, 0.85);
+}
+
+.prologue-skip-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5px 12px;
+  border-radius: 10px;
+  border: 2px solid #d4a045;
+  background: linear-gradient(180deg, rgba(84, 44, 21, 0.92) 0%, rgba(50, 22, 9, 0.94) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 232, 168, 0.3), 0 3px 10px rgba(24, 10, 3, 0.42);
+  color: #fde8b2;
+  font-family: var(--font-body);
+  font-size: clamp(0.64rem, min(1.2vw, 2.5vh), 0.8rem);
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-shadow: 0 1px 0 #230e04;
+  cursor: pointer;
+  pointer-events: auto;
+  white-space: nowrap;
+  transition: transform 0.12s ease, filter 0.12s ease;
+}
+
+.prologue-skip-btn:active {
+  transform: scale(0.95);
+  filter: brightness(1.1);
+}
+
+.prologue-bottom-row {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  width: 100%;
+  padding-left: clamp(160px, 24.5vw, 260px);
+  padding-bottom: clamp(2px, 1vh, 8px);
+  pointer-events: none;
+}
+
+.screen-prologue .prologue-box {
+  position: relative;
+  width: min(680px, 100%);
+  min-height: clamp(114px, 27vh, 152px);
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 0;
+  cursor: pointer;
+  pointer-events: auto;
+  filter: drop-shadow(0 10px 22px rgba(22, 10, 3, 0.52));
+}
+
+.prologue-box-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.prologue-speaker-tag {
+  position: absolute;
+  top: -15px;
+  left: clamp(26px, 4.5%, 44px);
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 14px;
+  border-radius: 9px;
+  border: 2px solid #d4a045;
+  background: linear-gradient(180deg, #5a2e15 0%, #371808 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 232, 168, 0.35), 0 3px 8px rgba(18, 7, 2, 0.52);
+}
+
+.prologue-tag-gem {
+  width: 7px;
+  height: 7px;
+  transform: rotate(45deg);
+  background: linear-gradient(135deg, #b8ffe4 0%, #37bd8f 50%, #15664b 100%);
+  border: 1px solid #fae19a;
+  flex-shrink: 0;
+}
+
+.screen-prologue .prologue-speaker {
+  position: static;
+  background: transparent;
+  border: none;
+  padding: 0;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(0.72rem, min(1.4vw, 3vh), 0.96rem);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: #fde8b2;
+  text-shadow: 0 1px 0 #230e04;
+  white-space: nowrap;
+}
+
+.prologue-box-inner {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: clamp(114px, 27vh, 152px);
+  padding: clamp(22px, 4.6vh, 28px) clamp(24px, 3.6vw, 34px) clamp(14px, 3vh, 20px);
+  gap: 8px;
+}
+
+.screen-prologue .prologue-text {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: clamp(0.78rem, min(1.52vw, 3.3vh), 1.02rem);
+  font-weight: 700;
+  line-height: 1.5;
+  color: #3a1d0b;
+  min-height: 2.9em;
+}
+
+.screen-prologue .prologue-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: auto;
+}
+
+.screen-prologue .prologue-hint {
+  font-family: var(--font-body);
+  font-size: clamp(0.62rem, min(1.12vw, 2.3vh), 0.76rem);
+  font-weight: 700;
+  color: #7c542c;
+  opacity: 0.88;
+}
+
+.prologue-next-art-btn {
+  position: relative;
+  height: clamp(34px, 7.8vh, 44px);
+  min-width: clamp(148px, 21vw, 226px);
+  padding: 0 28px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  filter: drop-shadow(0 3px 7px rgba(34, 17, 6, 0.36));
+  transition: transform 0.12s ease;
+}
+
+.prologue-next-art-btn .title-btn-bg {
+  object-fit: fill;
+}
+
+.prologue-next-art-btn:active {
+  transform: scale(0.95);
+}
+
+.prologue-next-label {
+  position: relative;
+  z-index: 2;
+  white-space: nowrap;
+  font-family: var(--font-body);
+  font-size: clamp(0.66rem, min(1.22vw, 2.6vh), 0.84rem);
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: #3b1c0a;
+  text-shadow: 0 1px 0 rgba(255, 246, 214, 0.8);
+}
+
+

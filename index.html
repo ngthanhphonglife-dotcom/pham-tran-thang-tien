@@ -165,19 +165,43 @@
       </div>
     </section>
 
-    <!-- SCREEN 2.5: PROLOGUE (3-FRAME INTRO DIALOGUE) -->
+    <!-- SCREEN 2.5: PROLOGUE (MÀN 4 — 3-FRAME LIVING STUDIO GHIBLI STORY) -->
     <section id="screen-prologue" class="screen screen-prologue">
+      <canvas id="prologue-fx-canvas" class="prologue-fx-canvas"></canvas>
+
       <div class="prologue-top">
-        <span id="prologue-step" class="phase-badge">Dẫn nhập 1 / 3</span>
-        <button type="button" id="btn-skip-prologue" class="mini-btn">Bỏ qua ⏭</button>
+        <div class="prologue-step-badge">
+          <span class="prologue-gem" aria-hidden="true"></span>
+          <span id="prologue-step" class="prologue-step-label">Dẫn nhập 1 / 3</span>
+          <div id="prologue-dots" class="prologue-dots" aria-hidden="true">
+            <span class="prologue-dot active"></span>
+            <span class="prologue-dot"></span>
+            <span class="prologue-dot"></span>
+          </div>
+        </div>
+        <button type="button" id="btn-skip-prologue" class="prologue-skip-btn">
+          <span id="lbl-skip-prologue">Bỏ qua ⏭</span>
+        </button>
       </div>
 
-      <div id="prologue-box" class="prologue-box">
-        <div id="prologue-speaker" class="prologue-speaker">Diệp Vân Sinh</div>
-        <p id="prologue-text" class="prologue-text"></p>
-        <div class="prologue-foot">
-          <span class="prologue-hint">Chạm hộp thoại để tiếp tục</span>
-          <button type="button" id="btn-next-prologue" class="btn btn-gold btn-enter">Tiếp theo →</button>
+      <div class="prologue-bottom-row">
+        <div id="prologue-box" class="prologue-box">
+          <img class="prologue-box-art" src="./art/m4_ui_dialogue.png" alt="" aria-hidden="true">
+          <div class="prologue-speaker-tag">
+            <span class="prologue-tag-gem" aria-hidden="true"></span>
+            <span id="prologue-speaker" class="prologue-speaker">Diệp Vân Sinh</span>
+            <span class="prologue-tag-gem" aria-hidden="true"></span>
+          </div>
+          <div class="prologue-box-inner">
+            <p id="prologue-text" class="prologue-text"></p>
+            <div class="prologue-foot">
+              <span class="prologue-hint">Chạm hộp thoại để tiếp tục</span>
+              <button type="button" id="btn-next-prologue" class="prologue-next-art-btn">
+                <img class="title-btn-bg" src="./art/m2_ui_btn_gold.png" alt="" aria-hidden="true">
+                <span id="lbl-next-prologue" class="prologue-next-label">Tiếp theo →</span>
+              </button>
+            </div>
+          </div>
         </div>
       </div>
     </section>
@@ -297,7 +321,7 @@
             </div>
           </div>
           <div class="modal-foot">
-            <span class="ver-note">Phàm Trần Thăng Tiên · v1.5.0</span>
+            <span class="ver-note">Phàm Trần Thăng Tiên · v1.6.0</span>
             <button type="button" id="btn-reset-save" class="wood-action-btn danger">Xóa dữ liệu</button>
           </div>
         </div>

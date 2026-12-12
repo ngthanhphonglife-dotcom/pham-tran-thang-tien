@@ -8,6 +8,7 @@ import { VillageHudState } from './game/villageWorld';
 import { LoadingScene } from './game/loadingScene';
 import { TitleScene } from './game/titleScene';
 import { SelectScene } from './game/selectScene';
+import { PrologueScene } from './game/prologueScene';
 import { Lang, UI_TEXT, getLang, setLang, t } from './game/i18n';
 
 interface PlayerProfile {
@@ -35,6 +36,10 @@ let activeScreen: SceneMode = 'loading';
 let stage: WorldStage;
 let titleScene: TitleScene | null = null;
 let selectScene: SelectScene | null = null;
+let prologueScene: PrologueScene | null = null;
+let prologueTypeTimer: number | null = null;
+let prologueFullText = '';
+let prologueTyping = false;
 let joystick: VirtualJoystick;
 let activeInteractable: InteractableDef | null = null;
 let lastZoneId = '';
@@ -107,9 +112,10 @@ function applyLanguage(): void {
   $('lbl-enter-world').textContent = t(UI_TEXT.btnEnterWorld);
 
   // Prologue
-  $('btn-skip-prologue').textContent = t(UI_TEXT.btnSkipPrologue);
+  $('lbl-skip-prologue').textContent = t(UI_TEXT.btnSkipPrologue);
   const proHint = document.querySelector<HTMLElement>('.prologue-hint');
   if (proHint) proHint.textContent = t(UI_TEXT.prologueHint);
+  prologueScene?.setLang(getLang());
 
   // HUD & Modals
   $('lbl-minimap-title').textContent = t(UI_TEXT.minimapTitle);
@@ -131,7 +137,7 @@ function applyLanguage(): void {
   lastNearbyId = '';
   renderTitleScreen();
   if (activeScreen === 'select') selectCharacter(selectedIdx, false);
-  if (activeScreen === 'prologue') renderPrologue();
+  if (activeScreen === 'prologue') renderPrologue(true);
   if (activeScreen === 'hub') {
     renderHub();
     stage?.getVillage()?.refreshLanguage();
@@ -166,9 +172,21 @@ function showScreen(screen: SceneMode): void {
 
   if (screen === 'prologue' && profile) {
     const char = CHARACTERS.find((c) => c.id === profile!.characterId) || CHARACTERS[0];
-    stage.showCharacter(char.sprite, char.emblem, char.accent);
-    renderPrologue();
-  } else if (screen === 'hub' && profile) {
+    prologueScene?.setHero(char.id);
+    prologueScene?.setLang(getLang());
+    prologueScene?.setStep(prologueStep, true);
+    prologueScene?.start();
+    renderPrologue(false);
+  } else {
+    prologueScene?.stop();
+    if (prologueTypeTimer !== null) {
+      window.clearInterval(prologueTypeTimer);
+      prologueTypeTimer = null;
+      prologueTyping = false;
+    }
+  }
+
+  if (screen === 'hub' && profile) {
     const char = CHARACTERS.find((c) => c.id === profile!.characterId) || CHARACTERS[0];
     stage.enterVillage(profile.characterId, char.sprite, profile.daoHieu, profile.posX, profile.posY);
     stage.getVillage()?.refreshLanguage();
@@ -234,28 +252,79 @@ function selectCharacter(idx: number, withFeedback: boolean): void {
   }
 }
 
-function renderPrologue(): void {
+function renderPrologue(instantText = false): void {
   if (!profile) return;
   const char = CHARACTERS.find((c) => c.id === profile!.characterId) || CHARACTERS[0];
   const lines = char.prologue;
-  const line = lines[Math.min(prologueStep, lines.length - 1)];
-  $('prologue-step').textContent = UI_TEXT.prologueStep(prologueStep + 1, lines.length);
+  const step = Math.min(prologueStep, lines.length - 1);
+  const line = lines[step];
+
+  $('prologue-step').textContent = UI_TEXT.prologueStep(step + 1, lines.length);
   $('prologue-speaker').textContent = profile.daoHieu || line.speaker;
-  $('prologue-text').textContent = bi(line.text);
-  $('btn-next-prologue').textContent =
-    prologueStep >= lines.length - 1 ? t(UI_TEXT.btnEnterVillage) : t(UI_TEXT.btnNext);
+  $('lbl-next-prologue').textContent =
+    step >= lines.length - 1 ? t(UI_TEXT.btnEnterVillage) : t(UI_TEXT.btnNext);
+
+  // Sync 3 jade progress dots
+  const dots = document.querySelectorAll<HTMLElement>('#prologue-dots .prologue-dot');
+  dots.forEach((dot, i) => {
+    dot.classList.toggle('active', i === step);
+    dot.classList.toggle('done', i < step);
+  });
+
+  if (prologueTypeTimer !== null) {
+    window.clearInterval(prologueTypeTimer);
+    prologueTypeTimer = null;
+  }
+
+  prologueFullText = bi(line.text);
+  const textEl = $('prologue-text');
+  if (instantText) {
+    textEl.textContent = prologueFullText;
+    prologueTyping = false;
+    return;
+  }
+
+  prologueTyping = true;
+  let pos = 0;
+  textEl.textContent = '';
+  prologueTypeTimer = window.setInterval(() => {
+    pos += 2;
+    if (pos >= prologueFullText.length) {
+      textEl.textContent = prologueFullText;
+      prologueTyping = false;
+      if (prologueTypeTimer !== null) {
+        window.clearInterval(prologueTypeTimer);
+        prologueTypeTimer = null;
+      }
+    } else {
+      textEl.textContent = prologueFullText.slice(0, pos);
+    }
+  }, 28);
 }
 
 function advancePrologue(): void {
   const cur = profile;
   if (!cur) return;
+
+  // First tap while typing completes the current dialogue line immediately
+  if (prologueTyping) {
+    if (prologueTypeTimer !== null) {
+      window.clearInterval(prologueTypeTimer);
+      prologueTypeTimer = null;
+    }
+    $('prologue-text').textContent = prologueFullText;
+    prologueTyping = false;
+    tapHaptic();
+    return;
+  }
+
   const char = CHARACTERS.find((c) => c.id === cur.characterId) || CHARACTERS[0];
   playTone(soundEnabled, 620 + prologueStep * 50, 0.1, 'sine', 0.05);
   tapHaptic();
   if (prologueStep < char.prologue.length - 1) {
     prologueStep += 1;
-    stage.triggerBounce();
-    renderPrologue();
+    prologueScene?.setStep(prologueStep, false);
+    renderPrologue(false);
   } else {
     okHaptic();
     showScreen('hub');
@@ -441,6 +510,8 @@ async function boot(): Promise<void> {
     playTone(soundEnabled, pitch, 0.13, 'triangle', 0.06);
     tapHaptic();
   });
+
+  prologueScene = new PrologueScene($<HTMLCanvasElement>('prologue-fx-canvas'));
 
   let realPct = 0;
   let shownPct = 0;
