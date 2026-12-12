@@ -1,6 +1,6 @@
 import './style.css';
 import { CHARACTERS, CharacterDef, REALMS, bi, fmt } from './game/data';
-import { hapticLight, hapticSuccess, playTone } from './game/audio';
+import { audioEngine, hapticLight, hapticSuccess, playTone, type HeroAudioId } from './game/audio';
 import { SceneMode, WorldStage } from './game/titleStage';
 import { VirtualJoystick } from './game/joystick';
 import { INTERACTABLES, InteractableDef, WORLD_H, WORLD_W, ZONES } from './game/villageData';
@@ -18,6 +18,7 @@ interface PlayerProfile {
   qi: number;
   stones: number;
   stamina: number;
+  music?: boolean;
   sound: boolean;
   haptics: boolean;
   posX?: number;
@@ -28,6 +29,7 @@ const PROFILE_KEY = 'pttt_phase1_profile';
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 
 let profile: PlayerProfile | null = loadProfile();
+let musicEnabled = profile ? (profile.music ?? true) : true;
 let soundEnabled = profile ? profile.sound : true;
 let hapticsEnabled = profile ? (profile.haptics ?? true) : true;
 let selectedIdx = 0;
@@ -58,6 +60,7 @@ function loadProfile(): PlayerProfile | null {
 
 function saveProfile(): void {
   if (!profile) return;
+  profile.music = musicEnabled;
   profile.sound = soundEnabled;
   profile.haptics = hapticsEnabled;
   const v = stage?.getVillage();
@@ -123,6 +126,7 @@ function applyLanguage(): void {
   $('btn-interact-cancel').textContent = t(UI_TEXT.btnLeave);
   $('lbl-settings-title').textContent = t(UI_TEXT.settingsTitle);
   $('lbl-setting-lang').textContent = t(UI_TEXT.settingLang);
+  $('lbl-setting-music').textContent = t(UI_TEXT.settingMusic);
   $('lbl-setting-sound').textContent = t(UI_TEXT.settingSound);
   $('lbl-setting-haptics').textContent = t(UI_TEXT.settingHaptics);
   $('lbl-setting-switch').textContent = t(UI_TEXT.settingSwitchChar);
@@ -155,6 +159,14 @@ function showScreen(screen: SceneMode): void {
   $('screen-hub').classList.toggle('active', screen === 'hub');
   stage.setMode(screen);
   joystick?.reset();
+
+  if (screen === 'loading' || screen === 'title' || screen === 'select') {
+    audioEngine.setSceneAudio('dawn', 'valley');
+  } else if (screen === 'prologue') {
+    audioEngine.setSceneAudio('prologue', prologueStep === 1 ? 'bamboo' : 'valley');
+  } else if (screen === 'hub') {
+    audioEngine.setSceneAudio('village', 'valley');
+  }
 
   if (screen === 'title') {
     titleScene?.start();
@@ -247,7 +259,7 @@ function selectCharacter(idx: number, withFeedback: boolean): void {
   selectScene?.setHero(c.id, withFeedback);
   stage.showCharacter(c.sprite, c.emblem, c.accent);
   if (withFeedback) {
-    playTone(soundEnabled, 587.33 + idx * 45, 0.11, 'triangle', 0.05);
+    audioEngine.playHeroSfx(c.id as HeroAudioId, 'select');
     tapHaptic();
   }
 }
@@ -258,6 +270,8 @@ function renderPrologue(instantText = false): void {
   const lines = char.prologue;
   const step = Math.min(prologueStep, lines.length - 1);
   const line = lines[step];
+
+  audioEngine.setSceneAudio('prologue', step === 1 ? 'bamboo' : 'valley');
 
   $('prologue-step').textContent = UI_TEXT.prologueStep(step + 1, lines.length);
   $('prologue-speaker').textContent = profile.daoHieu || line.speaker;
@@ -298,6 +312,7 @@ function renderPrologue(instantText = false): void {
       }
     } else {
       textEl.textContent = prologueFullText.slice(0, pos);
+      audioEngine.playTypewriterTick();
     }
   }, 28);
 }
@@ -314,18 +329,23 @@ function advancePrologue(): void {
     }
     $('prologue-text').textContent = prologueFullText;
     prologueTyping = false;
+    audioEngine.playUiWoodClick();
     tapHaptic();
     return;
   }
 
   const char = CHARACTERS.find((c) => c.id === cur.characterId) || CHARACTERS[0];
-  playTone(soundEnabled, 620 + prologueStep * 50, 0.1, 'sine', 0.05);
   tapHaptic();
   if (prologueStep < char.prologue.length - 1) {
     prologueStep += 1;
+    audioEngine.playPrologueScroll();
+    if (prologueStep === char.prologue.length - 1) {
+      window.setTimeout(() => audioEngine.playHeroSfx(char.id as HeroAudioId, 'tap'), 200);
+    }
     prologueScene?.setStep(prologueStep, false);
     renderPrologue(false);
   } else {
+    audioEngine.playUiJadeConfirm();
     okHaptic();
     showScreen('hub');
   }
@@ -361,8 +381,7 @@ function addRewards(qi: number, stones: number, staminaDelta: number, floatMsg?:
   if (curRealm && profile.qi >= curRealm.need && profile.realm < REALMS.length - 1) {
     profile.realm += 1;
     const nextRealm = REALMS[profile.realm];
-    playTone(soundEnabled, 783.99, 0.18, 'triangle', 0.07);
-    window.setTimeout(() => playTone(soundEnabled, 1046.5, 0.28, 'sine', 0.07), 120);
+    audioEngine.playUiJadeConfirm();
     okHaptic();
     v?.spawnWorldFloat(UI_TEXT.breakthroughFloat(bi(nextRealm.name)), 0x9ef5c8, -134);
   }
@@ -467,7 +486,7 @@ function openInteractModal(item: InteractableDef, withSound = true): void {
   $('btn-interact-do').textContent = bi(item.actionBtnText);
   $('modal-interact').classList.add('open');
   if (withSound) {
-    playTone(soundEnabled, 587.33, 0.1, 'triangle', 0.05);
+    audioEngine.playInteractChime();
     tapHaptic();
   }
 }
@@ -478,19 +497,27 @@ function closeInteractModal(): void {
 }
 
 function syncAudioUI(): void {
-  $('btn-sound').classList.toggle('muted', !soundEnabled);
+  const allMuted = !musicEnabled && !soundEnabled;
+  $('btn-sound').classList.toggle('muted', allMuted);
+  $<HTMLInputElement>('chk-music').checked = musicEnabled;
   $<HTMLInputElement>('chk-sound').checked = soundEnabled;
   $<HTMLInputElement>('chk-haptics').checked = hapticsEnabled;
+  audioEngine.setMusicEnabled(musicEnabled);
+  audioEngine.setSfxEnabled(soundEnabled);
 }
 
 async function boot(): Promise<void> {
+  // Initialize studio audio engine (iOS unlock listeners + preload Dawn BGM & Valley ambience)
+  audioEngine.init(musicEnabled, soundEnabled);
+  audioEngine.setSceneAudio('dawn', 'valley');
+
   // Wire VI / EN language buttons immediately (synced across Màn 1, Màn 2 & all screens!)
   document.querySelectorAll<HTMLButtonElement>('.lang-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
       const next = (btn.dataset.lang === 'en' ? 'en' : 'vi') as Lang;
       setLang(next);
       applyLanguage();
-      playTone(soundEnabled, 660, 0.08, 'sine', 0.04);
+      audioEngine.playUiWoodClick();
       tapHaptic();
     });
   });
@@ -500,14 +527,13 @@ async function boot(): Promise<void> {
   const loadingScene = new LoadingScene($<HTMLCanvasElement>('loading-fx-canvas'));
   loadingScene.start();
 
-  titleScene = new TitleScene($<HTMLCanvasElement>('title-fx-canvas'), () => {
-    playTone(soundEnabled, 660 + Math.random() * 140, 0.1, 'triangle', 0.055);
+  titleScene = new TitleScene($<HTMLCanvasElement>('title-fx-canvas'), (heroId) => {
+    audioEngine.playHeroSfx(heroId as HeroAudioId, 'tap');
     tapHaptic();
   });
 
   selectScene = new SelectScene($<HTMLCanvasElement>('select-fx-canvas'), (heroId) => {
-    const pitch = heroId === 'to_mien' ? 784 : heroId === 'tham_mac' ? 523.25 : 659.25;
-    playTone(soundEnabled, pitch, 0.13, 'triangle', 0.06);
+    audioEngine.playHeroSfx(heroId as HeroAudioId, 'celebrate');
     tapHaptic();
   });
 
@@ -524,11 +550,12 @@ async function boot(): Promise<void> {
     loadingScene.setProgress(clamped);
     $('loading-fill').style.width = `${clamped}%`;
 
-    // 4-frame blooming golden lotus progression!
+    // 4-frame blooming golden lotus progression with ascending pentatonic shimmer!
     const lotusStage = clamped < 28 ? 1 : clamped < 58 ? 2 : clamped < 86 ? 3 : 4;
     if (lotusStage !== lastLotusStage) {
       lastLotusStage = lotusStage;
       $<HTMLImageElement>('loading-lotus-img').src = `./art/m1_lotus_${lotusStage}.png`;
+      audioEngine.playLotusBloom(lotusStage);
     }
 
     const status =
@@ -563,7 +590,8 @@ async function boot(): Promise<void> {
 
   stage = new WorldStage(() => {
     if (activeScreen === 'select') {
-      playTone(soundEnabled, 659.25, 0.1, 'sine', 0.05);
+      const c = CHARACTERS[selectedIdx];
+      audioEngine.playHeroSfx(c.id as HeroAudioId, 'celebrate');
       tapHaptic();
     }
   });
@@ -579,7 +607,7 @@ async function boot(): Promise<void> {
   village?.setCallbacks(handleVillageHud, (qiAmt) => {
     if (!profile) return;
     const gain = qiAmt + profile.realm;
-    playTone(soundEnabled, 523.25 + (Math.random() * 60 - 30), 0.08, 'sine', 0.035);
+    audioEngine.playQiPickup();
     addRewards(gain, 0, 1, `+${gain} ${t(UI_TEXT.qiLabel)}`);
   });
 
@@ -590,29 +618,44 @@ async function boot(): Promise<void> {
 
   syncAudioUI();
   $('btn-sound').addEventListener('click', () => {
-    soundEnabled = !soundEnabled;
+    const currentlyAnyOn = musicEnabled || soundEnabled;
+    musicEnabled = !currentlyAnyOn;
+    soundEnabled = !currentlyAnyOn;
     syncAudioUI();
+    if (soundEnabled) audioEngine.playUiWoodClick();
+    tapHaptic();
     saveProfile();
   });
 
   $('btn-settings').addEventListener('click', () => {
+    audioEngine.playUiWoodClick();
     tapHaptic();
     joystick.reset();
     $('modal-settings').classList.add('open');
   });
   $('btn-close-settings').addEventListener('click', () => {
+    audioEngine.playUiWoodClick();
     $('modal-settings').classList.remove('open');
+  });
+  $<HTMLInputElement>('chk-music').addEventListener('change', (e) => {
+    musicEnabled = (e.target as HTMLInputElement).checked;
+    syncAudioUI();
+    audioEngine.playUiWoodClick();
+    saveProfile();
   });
   $<HTMLInputElement>('chk-sound').addEventListener('change', (e) => {
     soundEnabled = (e.target as HTMLInputElement).checked;
     syncAudioUI();
+    if (soundEnabled) audioEngine.playUiWoodClick();
     saveProfile();
   });
   $<HTMLInputElement>('chk-haptics').addEventListener('change', (e) => {
     hapticsEnabled = (e.target as HTMLInputElement).checked;
+    audioEngine.playUiWoodClick();
     saveProfile();
   });
   $('btn-reset-save').addEventListener('click', () => {
+    audioEngine.playUiWoodClick();
     if (window.confirm(t(UI_TEXT.confirmReset))) {
       localStorage.removeItem(PROFILE_KEY);
       profile = null;
@@ -622,13 +665,13 @@ async function boot(): Promise<void> {
   });
 
   $('btn-start-new').addEventListener('click', () => {
-    playTone(soundEnabled, 659.25, 0.12, 'triangle', 0.06);
+    audioEngine.playUiJadeConfirm();
     tapHaptic();
     showScreen('select');
   });
 
   $('btn-continue').addEventListener('click', () => {
-    playTone(soundEnabled, 783.99, 0.14, 'sine', 0.06);
+    audioEngine.playUiJadeConfirm();
     okHaptic();
     if (profile) {
       showScreen('hub');
@@ -638,7 +681,8 @@ async function boot(): Promise<void> {
   });
 
   $('btn-back-title').addEventListener('click', () => {
-    playTone(soundEnabled, 440, 0.09, 'sine', 0.04);
+    audioEngine.playUiWoodClick();
+    tapHaptic();
     showScreen('title');
   });
 
@@ -652,13 +696,14 @@ async function boot(): Promise<void> {
       qi: 0,
       stones: 20,
       stamina: 100,
+      music: musicEnabled,
       sound: soundEnabled,
       haptics: hapticsEnabled,
     };
     saveProfile();
     prologueStep = 0;
-    playTone(soundEnabled, 587.33, 0.12, 'sine', 0.06);
-    window.setTimeout(() => playTone(soundEnabled, 880, 0.22, 'sine', 0.07), 100);
+    audioEngine.playUiJadeConfirm();
+    window.setTimeout(() => audioEngine.playHeroSfx(c.id as HeroAudioId, 'celebrate'), 160);
     okHaptic();
     showScreen('prologue');
   });
@@ -669,6 +714,7 @@ async function boot(): Promise<void> {
     advancePrologue();
   });
   $('btn-skip-prologue').addEventListener('click', () => {
+    audioEngine.playUiWoodClick();
     tapHaptic();
     showScreen('hub');
   });
@@ -682,8 +728,14 @@ async function boot(): Promise<void> {
     openInteractModal(near);
   });
 
-  $('btn-close-interact').addEventListener('click', closeInteractModal);
-  $('btn-interact-cancel').addEventListener('click', closeInteractModal);
+  $('btn-close-interact').addEventListener('click', () => {
+    audioEngine.playUiWoodClick();
+    closeInteractModal();
+  });
+  $('btn-interact-cancel').addEventListener('click', () => {
+    audioEngine.playUiWoodClick();
+    closeInteractModal();
+  });
   $('btn-interact-do').addEventListener('click', () => {
     const item = activeInteractable;
     if (!item || !profile) return;
@@ -697,7 +749,7 @@ async function boot(): Promise<void> {
     if (item.qiGain > 0) parts.push(`+${item.qiGain} ${t(UI_TEXT.qiLabel)}`);
     if (item.stoneGain > 0) parts.push(`+${item.stoneGain} ${t(UI_TEXT.stoneLabel)}`);
     if (item.staminaCost < 0) parts.push(`+${-item.staminaCost} ${t(UI_TEXT.staminaLabel)}`);
-    playTone(soundEnabled, 659.25, 0.12, 'triangle', 0.06);
+    audioEngine.playUiJadeConfirm();
     okHaptic();
     const char = CHARACTERS.find((c) => c.id === profile!.characterId);
     const accentNum = char ? parseInt(char.accent.replace('#', ''), 16) : 0xf7d278;
@@ -708,7 +760,7 @@ async function boot(): Promise<void> {
 
   $('btn-meditate').addEventListener('click', () => {
     const active = stage.getVillage()?.toggleMeditating() ?? false;
-    playTone(soundEnabled, active ? 523.25 : 392, 0.12, 'sine', 0.05);
+    audioEngine.playMeditateBell(active);
     tapHaptic();
     if (active) {
       stage.getVillage()?.spawnWorldFloat(t(UI_TEXT.meditateStartFloat), 0x9ef5c8);
@@ -718,21 +770,21 @@ async function boot(): Promise<void> {
   $('btn-dash').addEventListener('click', () => {
     const ok = stage.getVillage()?.triggerDash() ?? false;
     if (ok) {
-      playTone(soundEnabled, 740, 0.09, 'triangle', 0.05);
+      audioEngine.playDashWhoosh();
       tapHaptic();
     }
   });
 
   $('btn-home-tp').addEventListener('click', () => {
     stage.getVillage()?.teleportToHome();
-    playTone(soundEnabled, 659.25, 0.12, 'sine', 0.05);
+    audioEngine.playPrologueScroll();
     tapHaptic();
     stage.getVillage()?.spawnWorldFloat(t(UI_TEXT.homeTeleportFloat), 0xfff3c4);
   });
 
   $('btn-hub-title').addEventListener('click', () => {
     $('modal-settings').classList.remove('open');
-    playTone(soundEnabled, 493.88, 0.09, 'sine', 0.04);
+    audioEngine.playUiWoodClick();
     showScreen('select');
   });
 
@@ -749,8 +801,8 @@ async function boot(): Promise<void> {
   enterBtn.addEventListener(
     'click',
     () => {
-      playTone(soundEnabled, 659.25, 0.12, 'triangle', 0.06);
-      window.setTimeout(() => playTone(soundEnabled, 880, 0.18, 'sine', 0.06), 90);
+      audioEngine.unlock();
+      audioEngine.playUiJadeConfirm();
       okHaptic();
       const loadEl = $('screen-loading');
       loadEl.classList.add('fade-out');

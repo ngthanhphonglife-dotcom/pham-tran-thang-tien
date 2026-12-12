@@ -2525,14 +2525,14 @@ html, body {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 3.4% 7.4% 5.8%;
-  gap: 6px;
+  padding: 2.2% 7.4% 4.8%;
+  gap: 4px;
 }
 
 .wood-modal-card .settings-list {
   display: flex;
   flex-direction: column;
-  gap: clamp(5px, 1.4vh, 9px);
+  gap: clamp(3px, 0.85vh, 6px);
   margin: 0;
 }
 
@@ -2542,11 +2542,11 @@ html, body {
   align-items: center;
   background: linear-gradient(180deg, rgba(252, 243, 218, 0.88) 0%, rgba(238, 218, 176, 0.72) 100%);
   border: 1.5px solid rgba(138, 96, 48, 0.45);
-  border-radius: 10px;
+  border-radius: 9px;
   box-shadow: inset 0 1px 0 rgba(255, 252, 240, 0.75), 0 1px 3px rgba(68, 38, 14, 0.12);
-  padding: clamp(5px, 1.3vh, 8px) clamp(10px, 1.8vw, 14px);
+  padding: clamp(3px, 0.8vh, 5px) clamp(10px, 1.8vw, 13px);
   font-family: var(--font-body);
-  font-size: clamp(0.72rem, min(1.38vw, 2.9vh), 0.9rem);
+  font-size: clamp(0.68rem, min(1.3vw, 2.6vh), 0.84rem);
   font-weight: 800;
   color: #3d1f0c;
   cursor: pointer;
@@ -2557,22 +2557,22 @@ html, body {
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  padding: 3px;
-  border-radius: 9px;
+  padding: 2px;
+  border-radius: 8px;
   border: 1.8px solid #c9943c !important;
   background: linear-gradient(180deg, #562c14 0%, #371808 100%) !important;
   box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.45) !important;
 }
 
 .wood-lang-pill .lang-btn {
-  min-width: 42px;
-  padding: 4px 10px !important;
+  min-width: 38px;
+  padding: 3px 9px !important;
   border: none !important;
   border-radius: 6px !important;
   background: transparent !important;
   color: #d8bc8a !important;
   font-family: var(--font-body);
-  font-size: clamp(0.66rem, 1.2vw, 0.78rem) !important;
+  font-size: clamp(0.62rem, 1.15vw, 0.74rem) !important;
   font-weight: 800 !important;
   letter-spacing: 0.04em;
   box-shadow: none !important;
@@ -2591,8 +2591,8 @@ html, body {
   -webkit-appearance: none;
   appearance: none;
   position: relative;
-  width: 46px !important;
-  height: 24px !important;
+  width: 42px !important;
+  height: 22px !important;
   border-radius: 999px;
   border: 1.8px solid #b98734;
   background: linear-gradient(180deg, #4b2612 0%, #321608 100%);
@@ -2607,8 +2607,8 @@ html, body {
   position: absolute;
   top: 2px;
   left: 2px;
-  width: 16px;
-  height: 16px;
+  width: 14px;
+  height: 14px;
   border-radius: 50%;
   background: radial-gradient(circle at 35% 30%, #fff6d6 0%, #d8ae58 65%, #9a6922 100%);
   border: 1px solid #4a260c;
@@ -2622,7 +2622,7 @@ html, body {
 }
 
 .wood-toggle:checked::after {
-  transform: translateX(22px);
+  transform: translateX(20px);
 }
 
 /* Hand-Painted Carved-Wood Action Buttons inside Modals */
@@ -2630,14 +2630,14 @@ html, body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: clamp(4px, 1.05vh, 7px) clamp(11px, 1.8vw, 16px);
-  border-radius: 9px;
+  padding: clamp(3px, 0.8vh, 5px) clamp(10px, 1.6vw, 14px);
+  border-radius: 8px;
   border: 1.8px solid #d4a045;
   background: linear-gradient(180deg, #62351a 0%, #3d1d0c 100%);
   box-shadow: inset 0 1px 0 rgba(255, 232, 168, 0.34), 0 2px 5px rgba(32, 14, 4, 0.38);
   color: #fde8b2;
   font-family: var(--font-body);
-  font-size: clamp(0.66rem, min(1.24vw, 2.6vh), 0.82rem);
+  font-size: clamp(0.62rem, min(1.18vw, 2.4vh), 0.78rem);
   font-weight: 800;
   letter-spacing: 0.02em;
   text-shadow: 0 1px 0 #261005;
@@ -2669,7 +2669,7 @@ html, body {
   justify-content: space-between;
   align-items: center;
   border-top: 1.5px solid rgba(154, 110, 56, 0.36);
-  padding-top: clamp(5px, 1.3vh, 9px);
+  padding-top: clamp(3px, 0.9vh, 6px);
   margin: 0;
 }
 

@@ -68,6 +68,7 @@ export const UI_TEXT = {
   dashLabel: { vi: 'Khinh công', en: 'Wind Dash' },
   btnLeave: { vi: 'Rời đi', en: 'Leave' },
   settingsTitle: { vi: 'Cài Đặt', en: 'Settings' },
+  settingMusic: { vi: 'Nhạc nền & Bối cảnh', en: 'Music & Ambience' },
   settingSound: { vi: 'Âm thanh hiệu ứng', en: 'Sound Effects' },
   settingHaptics: { vi: 'Rung phản hồi (Haptics)', en: 'Haptic Feedback' },
   settingLang: { vi: 'Ngôn ngữ (Language)', en: 'Language (Ngôn ngữ)' },
