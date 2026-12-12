@@ -15,7 +15,7 @@
     <!-- Fullscreen PixiJS 8 Canvas Backdrop & Character Stage -->
     <div id="pixi-host" class="pixi-host"></div>
 
-    <!-- SCREEN 0: MÀN 1 — EXACT REFERENCE 7-LAYER LIVING LOADING SCREEN (VI / EN) -->
+    <!-- SCREEN 0: MÀN 1 — 8-LAYER LIVING SCENE MATCHING IMG_8200.png (VI / EN) -->
     <section id="screen-loading" class="screen screen-loading active">
       <canvas id="loading-fx-canvas" class="loading-fx-canvas"></canvas>
 
@@ -25,30 +25,30 @@
         <button type="button" class="lang-btn" data-lang="en">🇬🇧 EN</button>
       </div>
 
-      <div class="loading-plaque">
-        <img class="plaque-art" src="./art/m1_ui_plaque.png" alt="" aria-hidden="true">
-        <h2 id="loading-title" class="loading-title">PHÀM TRẦN THĂNG TIÊN</h2>
+      <!-- Top-Center Pagoda-Roofed Wood & Jade Title Plaque -->
+      <div class="loading-plaque-wrap">
+        <div class="loading-plaque">
+          <img class="plaque-art" src="./art/m1_ui_plaque.png" alt="" aria-hidden="true">
+          <h2 id="loading-title" class="loading-title">PHÀM TRẦN THĂNG TIÊN</h2>
+        </div>
+        <div id="loading-sub-ribbon" class="loading-sub-ribbon">MORTAL ASCENSION</div>
       </div>
 
+      <!-- Bottom-Center Sleek Bar (4-Frame Blooming Golden Lotus) + Hand-Painted Golden Start Button -->
       <div class="loading-bottom">
-        <div id="loading-bar-wrap">
-          <div class="loading-bar-shell">
-            <img class="loading-bar-art" src="./art/m1_ui_bar.png" alt="" aria-hidden="true">
-            <div class="loading-track-inner">
-              <div id="loading-fill" class="loading-fill" style="width:6%;">
-                <img class="lotus-art" src="./art/m1_lotus.png" alt="" aria-hidden="true">
-              </div>
+        <div class="loading-bar-shell">
+          <img class="loading-bar-art" src="./art/m1_ui_bar.png" alt="" aria-hidden="true">
+          <div class="loading-track-inner">
+            <div id="loading-fill" class="loading-fill" style="width:6%;">
+              <img id="loading-lotus-img" class="lotus-art" src="./art/m1_lotus_1.png" alt="" aria-hidden="true">
             </div>
           </div>
-          <div class="loading-meta">
-            <span id="loading-status">Đang mở họa quyển Thanh Khê Thôn...</span>
-            <span id="loading-pct">0%</span>
-          </div>
         </div>
-        <button type="button" id="btn-loading-enter" class="loading-enter-btn" style="display:none;">
-          ✨ Chạm để bước vào Thanh Khê Thôn
+
+        <button type="button" id="btn-loading-enter" class="loading-start-btn" disabled>
+          <img class="start-btn-art" src="./art/m1_ui_btn.png" alt="" aria-hidden="true">
+          <span id="loading-btn-label" class="start-btn-label">Đang tụ linh khí... 0%</span>
         </button>
-        <p id="loading-tip" class="loading-tip"></p>
       </div>
     </section>
 
@@ -58,7 +58,7 @@
         <button type="button" class="lang-btn" data-lang="vi">VI</button>
         <button type="button" class="lang-btn" data-lang="en">EN</button>
       </div>
-      <span class="phase-badge">Màn 1 · v0.9.2</span>
+      <span class="phase-badge">Màn 1 · v1.0.0</span>
       <button type="button" id="btn-sound" class="icon-btn" aria-label="Âm thanh">🔊</button>
       <button type="button" id="btn-settings" class="icon-btn" aria-label="Cài đặt">⚙️</button>
     </div>
@@ -255,7 +255,7 @@
           </div>
         </div>
         <div class="modal-foot">
-          <span class="ver-note">Phàm Trần Thăng Tiên · v0.9.2</span>
+          <span class="ver-note">Phàm Trần Thăng Tiên · v1.0.0</span>
           <button type="button" id="btn-reset-save" class="mini-btn danger">Xóa dữ liệu</button>
         </div>
       </div>

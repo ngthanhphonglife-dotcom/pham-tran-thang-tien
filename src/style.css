@@ -1563,3 +1563,131 @@ html, body {
   color: #462d1c;
   text-shadow: 0 1px 4px rgba(255, 250, 235, 0.95), 0 0 8px rgba(255, 250, 235, 0.85);
 }
+
+/* =========================================================
+   v1.0.0 MÀN 1 — EXACT IMG_8200.png PAGODA PLAQUE, SLEEK BAR & START BUTTON
+   ========================================================= */
+.loading-plaque-wrap {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: max(2px, env(safe-area-inset-top));
+}
+
+.loading-plaque {
+  position: relative;
+  width: clamp(275px, 39vw, 430px);
+  aspect-ratio: 420 / 165;
+  margin: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 5.5%;
+}
+
+.loading-plaque .loading-title {
+  margin: 0;
+  padding: 0 13%;
+  font-size: clamp(0.92rem, 2.2vw, 1.48rem);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #fde8ab;
+  text-shadow: 0 2px 0 #2e1709, 0 0 12px rgba(255, 224, 130, 0.45);
+}
+
+.loading-sub-ribbon {
+  margin-top: -5px;
+  padding: 2px 20px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #f3d589 0%, #d4a44c 100%);
+  border: 1.5px solid #4a2a14;
+  color: #3f2210;
+  font-family: var(--font-display);
+  font-size: clamp(0.62rem, 1.15vw, 0.8rem);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  box-shadow: 0 3px 8px rgba(32, 18, 8, 0.35);
+}
+
+.loading-bottom {
+  width: clamp(295px, 46vw, 490px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: max(2px, env(safe-area-inset-bottom));
+}
+
+.loading-bar-shell {
+  width: 100%;
+  aspect-ratio: 688 / 54;
+  max-height: 36px;
+}
+
+.loading-track-inner {
+  left: 6.1%;
+  right: 6.3%;
+  top: 21%;
+  bottom: 21%;
+}
+
+.lotus-art {
+  right: -21px;
+  width: 44px;
+  height: 40px;
+  transition: transform 0.25s ease;
+}
+
+@keyframes startBtnPulse {
+  0%, 100% { transform: scale(1); filter: drop-shadow(0 4px 10px rgba(36, 20, 8, 0.42)); }
+  50% { transform: scale(1.035); filter: drop-shadow(0 4px 18px rgba(255, 224, 132, 0.88)); }
+}
+
+.loading-start-btn {
+  position: relative;
+  width: clamp(220px, 31vw, 330px);
+  aspect-ratio: 390 / 64;
+  border: none;
+  background: transparent;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: default;
+  pointer-events: auto;
+  transition: transform 0.15s ease;
+}
+
+.loading-start-btn.ready {
+  cursor: pointer;
+  animation: startBtnPulse 2.2s ease-in-out infinite;
+}
+
+.loading-start-btn.ready:active {
+  transform: scale(0.97);
+}
+
+.start-btn-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  filter: drop-shadow(0 4px 10px rgba(36, 20, 8, 0.4));
+}
+
+.start-btn-label {
+  position: relative;
+  z-index: 2;
+  padding: 0 11%;
+  white-space: nowrap;
+  font-family: var(--font-body);
+  font-size: clamp(0.68rem, 1.35vw, 0.88rem);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: #3f220f;
+  text-shadow: 0 1px 0 rgba(255, 246, 214, 0.72);
+}

@@ -1,5 +1,5 @@
 import './style.css';
-import { CHARACTERS, CharacterDef, LOADING_TIPS, REALMS, bi, fmt } from './game/data';
+import { CHARACTERS, CharacterDef, REALMS, bi, fmt } from './game/data';
 import { hapticLight, hapticSuccess, playTone } from './game/audio';
 import { SceneMode, WorldStage } from './game/titleStage';
 import { VirtualJoystick } from './game/joystick';
@@ -36,7 +36,6 @@ let activeInteractable: InteractableDef | null = null;
 let lastZoneId = '';
 let lastNearbyId = '';
 let posSaveAccum = 0;
-const tipIndex = Math.floor(Math.random() * LOADING_TIPS.length);
 
 function loadProfile(): PlayerProfile | null {
   try {
@@ -82,10 +81,13 @@ function applyLanguage(): void {
     btn.classList.toggle('active', btn.dataset.lang === lang);
   });
 
-  // Loading Screen
+  // Loading Screen (Màn 1)
   $('loading-title').innerHTML = t(UI_TEXT.gameTitleUpper);
-  $('loading-tip').textContent = bi(LOADING_TIPS[tipIndex]);
-  $('btn-loading-enter').textContent = t(UI_TEXT.tapToEnter);
+  $('loading-sub-ribbon').textContent = t(UI_TEXT.titleSubRibbon);
+  const enterBtn = $<HTMLButtonElement>('btn-loading-enter');
+  if (!enterBtn.disabled) {
+    $('loading-btn-label').textContent = t(UI_TEXT.tapToEnter);
+  }
 
   // Title Screen
   $('title-eyebrow').textContent = t(UI_TEXT.titleEyebrow);
@@ -419,14 +421,22 @@ async function boot(): Promise<void> {
 
   let realPct = 0;
   let shownPct = 0;
+  let lastLotusStage = 1;
   const loadStart = performance.now();
-  const MIN_LOAD_MS = 4000;
+  const MIN_LOAD_MS = 3800;
 
   const setLoadUI = (pct: number) => {
     const clamped = Math.max(4, Math.min(100, Math.round(pct)));
     loadingScene.setProgress(clamped);
     $('loading-fill').style.width = `${clamped}%`;
-    $('loading-pct').textContent = `${clamped}%`;
+
+    // 4-frame blooming golden lotus progression!
+    const lotusStage = clamped < 28 ? 1 : clamped < 58 ? 2 : clamped < 86 ? 3 : 4;
+    if (lotusStage !== lastLotusStage) {
+      lastLotusStage = lotusStage;
+      $<HTMLImageElement>('loading-lotus-img').src = `./art/m1_lotus_${lotusStage}.png`;
+    }
+
     const status =
       clamped < 30
         ? t(UI_TEXT.loadStatus1)
@@ -435,7 +445,7 @@ async function boot(): Promise<void> {
           : clamped < 96
             ? t(UI_TEXT.loadStatus3)
             : t(UI_TEXT.loadStatus4);
-    $('loading-status').textContent = status;
+    $('loading-btn-label').textContent = `${status} ${clamped}%`;
   };
 
   let mountDone = false;
@@ -633,11 +643,12 @@ async function boot(): Promise<void> {
     $('rotate-overlay').classList.add('dismissed');
   });
 
-  // Prepare Title underneath while keeping Màn 1 alive until user taps Enter!
+  // Prepare Title underneath while keeping Màn 1 alive until user taps Start!
   showScreen('title');
-  $('loading-bar-wrap').style.display = 'none';
-  const enterBtn = $('btn-loading-enter');
-  enterBtn.style.display = 'inline-flex';
+  const enterBtn = $<HTMLButtonElement>('btn-loading-enter');
+  enterBtn.disabled = false;
+  enterBtn.classList.add('ready');
+  $('loading-btn-label').textContent = t(UI_TEXT.tapToEnter);
   enterBtn.addEventListener(
     'click',
     () => {

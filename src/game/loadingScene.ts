@@ -1,36 +1,24 @@
 /**
- * Màn 1 — Exact Composition & 60fps Living Animation matching the user's approved layout:
- *  - Bright, crisp watercolor sunlight (zero muddy dark vignette)
- *  - NO extra chibi characters cluttering the serene landscape
- *  - Exact layer placement:
- *      • Layer 1 (0.4×): m1_bg.jpg (sunrise valley, Tiên Môn & winding staircase) + soft sunrise rays & portal glow
- *      • Layer 2 (0.65×): Flowing turquoise river shimmers, curling village smoke, ascending golden staircase motes
- *      • Layer 3 (0.78×): Hand-painted swirling clouds nested naturally in the left valley & staircase mist gap
- *      • Layer 4 (0.88×): Cohesive 3-crane flock gliding across the golden upper-left/center sky (3-frame wing flap)
- *      • Layer 5 (1.12×): Flush bottom-left mossy stone steps & glowing lantern (flickering amber flame inside!)
- *      • Layer 6 (1.28×): Swaying top-left blooming peach branch & tall bottom-right swaying emerald bamboo
- *      • Layer 7 (1.45×): Graceful hand-painted pink petals (m1_petal_1..4) & subtle golden spirit sparkles
+ * Màn 1 — True 8-Layer Separated Living Scene matching IMG_8200.png 1:1 (60fps)
+ * Uses all 6 separated user-provided plates (IMG_8201..IMG_8206):
+ *  Layer 1 (0.28×): Far Sunrise Sky & Distant Mountains (m1_sky.jpg) + rotating volumetric sunbeams
+ *  Layer 2 (0.44×): Background watercolor clouds drifting BEHIND the midground mountain peaks!
+ *  Layer 3 (0.64×): Separated Midground Valley (m1_mid.png) — misty pine cliffs, terraced fields, cottages & river
+ *  Layer 4 (0.72×): Living valley details — curling cottage chimney smoke & shimmering flowing river water
+ *  Layer 5 (0.80×): Valley-hugging swirling watercolor clouds drifting IN FRONT of the lower cliffs
+ *  Layer 6 (0.90×): Cohesive 4-crane flock flying with true 6-frame hand-painted wing animation (m1_crane_1..6)
+ *  Layer 7 (1.14–1.34×): Separated foreground mossy steps + flickering stone lantern, swaying peach branch & tall bamboo
+ *  Layer 8 (1.48×): Hand-painted tumbling pink petals (m1_petal_1..5) & subtle golden spirit sparkles
  */
 
-const STAIR_CURVE: ReadonlyArray<[number, number]> = [
-  [0.64, 0.84],
-  [0.73, 0.76],
-  [0.79, 0.68],
-  [0.77, 0.59],
-  [0.70, 0.52],
-  [0.65, 0.46],
-  [0.695, 0.41],
-  [0.732, 0.31],
-];
-
 const RIVER_CURVE: ReadonlyArray<[number, number]> = [
-  [0.36, 0.64],
-  [0.295, 0.69],
-  [0.36, 0.74],
-  [0.39, 0.79],
-  [0.31, 0.85],
-  [0.20, 0.91],
-  [0.12, 0.98],
+  [0.45, 0.625],
+  [0.41, 0.66],
+  [0.435, 0.70],
+  [0.39, 0.74],
+  [0.33, 0.79],
+  [0.355, 0.855],
+  [0.42, 0.90],
 ];
 
 function sampleCurve(pts: ReadonlyArray<[number, number]>, u: number): [number, number] {
@@ -57,7 +45,8 @@ export class LoadingScene {
   private canvas: HTMLCanvasElement;
   private ctx: CanvasRenderingContext2D | null;
 
-  private bgImg = loadImage('./art/m1_bg.jpg');
+  private skyImg = loadImage('./art/m1_sky.jpg');
+  private midImg = loadImage('./art/m1_mid.png');
   private fgPeach = loadImage('./art/m1_fg_peach.png');
   private fgSteps = loadImage('./art/m1_fg_steps.png');
   private fgBamboo = loadImage('./art/m1_fg_bamboo.png');
@@ -70,12 +59,16 @@ export class LoadingScene {
     loadImage('./art/m1_crane_1.png'),
     loadImage('./art/m1_crane_2.png'),
     loadImage('./art/m1_crane_3.png'),
+    loadImage('./art/m1_crane_4.png'),
+    loadImage('./art/m1_crane_5.png'),
+    loadImage('./art/m1_crane_6.png'),
   ];
   private petalsImg = [
     loadImage('./art/m1_petal_1.png'),
     loadImage('./art/m1_petal_2.png'),
     loadImage('./art/m1_petal_3.png'),
     loadImage('./art/m1_petal_4.png'),
+    loadImage('./art/m1_petal_5.png'),
   ];
 
   private running = false;
@@ -107,7 +100,7 @@ export class LoadingScene {
   }
 
   setProgress(_pct: number): void {
-    // Progress bar & golden lotus are rendered seamlessly in the HUD track
+    // 4-frame blooming lotus & golden bar progress are updated in main.ts
   }
 
   start(): void {
@@ -117,86 +110,81 @@ export class LoadingScene {
     const w0 = window.innerWidth;
     const h0 = window.innerHeight;
 
-    // Valley-hugging hand-painted watercolor clouds matching the reference layout:
-    // Left hill mist bank + base-of-staircase swirling cloud + subtle distant valley wisps
-    const valleyClouds = [
-      { imgIdx: 1, baseU: 0.11, baseV: 0.51, ampU: 0.032, wRatio: 0.17, speed: 0.38, depth: 0.72, alpha: 0.88, phase: 0.2 },
-      { imgIdx: 1, baseU: 0.555, baseV: 0.77, ampU: 0.036, wRatio: 0.145, speed: 0.44, depth: 0.82, alpha: 0.9, phase: 2.1 },
-      { imgIdx: 0, baseU: 0.34, baseV: 0.54, ampU: 0.045, wRatio: 0.19, speed: 0.28, depth: 0.62, alpha: 0.42, phase: 1.1 },
-      { imgIdx: 2, baseU: 0.87, baseV: 0.49, ampU: 0.03, wRatio: 0.14, speed: 0.34, depth: 0.68, alpha: 0.48, phase: 3.6 },
+    // Layer 2: Distant clouds drifting BEHIND the midground mountain peaks!
+    const bgClouds = [
+      { imgIdx: 0, u: 0.14, v: 0.24, wRatio: 0.22, speed: 0.008, depth: 0.42, alpha: 0.48, phase: 0.3 },
+      { imgIdx: 2, u: 0.58, v: 0.19, wRatio: 0.16, speed: 0.006, depth: 0.38, alpha: 0.42, phase: 1.9 },
+      { imgIdx: 1, u: 0.84, v: 0.26, wRatio: 0.19, speed: 0.009, depth: 0.45, alpha: 0.45, phase: 3.1 },
     ];
 
-    // Cohesive 3-crane V-formation flock gliding gracefully across the golden sky
+    // Layer 5: Valley-hugging clouds drifting softly IN FRONT of the lower mist banks
+    const fgClouds = [
+      { imgIdx: 1, baseU: 0.10, baseV: 0.54, ampU: 0.028, wRatio: 0.16, speed: 0.35, depth: 0.78, alpha: 0.55, phase: 0.4 },
+      { imgIdx: 0, baseU: 0.74, baseV: 0.79, ampU: 0.036, wRatio: 0.22, speed: 0.32, depth: 0.82, alpha: 0.62, phase: 2.2 },
+    ];
+
+    // Layer 6: Cohesive 4-crane flock matching IMG_8200.png with true 6-frame wing flap animation!
     const flock = {
       x: w0 * 0.28,
-      y: h0 * 0.36,
-      speed: 22,
+      speed: 24,
       members: [
-        { ox: -52, oy: -12, size: 78, phase: 0.0, flapSpeed: 4.1 },
-        { ox: 46, oy: -28, size: 72, phase: 1.35, flapSpeed: 4.3 },
-        { ox: -4, oy: 26, size: 76, phase: 2.6, flapSpeed: 3.9 },
+        { ox: -78, oy: 6, size: 54, phase: 0.8, flapSpeed: 6.2 },
+        { ox: -4, oy: -18, size: 78, phase: 0.0, flapSpeed: 5.8 },
+        { ox: -38, oy: 26, size: 68, phase: 2.1, flapSpeed: 6.0 },
+        { ox: 66, oy: 20, size: 62, phase: 3.6, flapSpeed: 6.4 },
       ],
     };
 
-    // Subtle ascending golden spirit motes along the stone staircase
-    const stairWisps = Array.from({ length: 12 }, (_, i) => ({
-      u: i / 12,
-      speed: 0.095 + (i % 3) * 0.028,
-      offset: ((i % 5) - 2) * 0.0045,
-      size: 2.4 + (i % 3) * 1.1,
-    }));
-
-    // Gentle hearth smoke from distant valley village
+    // Layer 4: Cottage chimney smoke puffs
     const chimneys: Array<[number, number]> = [
-      [0.185, 0.66],
-      [0.445, 0.61],
+      [0.248, 0.605],
+      [0.562, 0.585],
     ];
-    const smokes = Array.from({ length: 12 }, (_, i) => ({
+    const smokes = Array.from({ length: 14 }, (_, i) => ({
       chimney: i % chimneys.length,
-      age: (i / 12) * 3.4,
-      maxAge: 3.4 + (i % 2) * 0.6,
+      age: (i / 14) * 3.4,
+      maxAge: 3.4 + (i % 2) * 0.5,
       drift: (Math.random() - 0.5) * 0.008,
     }));
 
-    // Flowing water shimmer streaks along the turquoise river
-    const riverShimmers = Array.from({ length: 14 }, (_, i) => ({
-      u: i / 14,
+    // Layer 4b: Flowing turquoise river shimmers
+    const riverShimmers = Array.from({ length: 16 }, (_, i) => ({
+      u: i / 16,
       speed: 0.11 + (i % 3) * 0.035,
       side: ((i % 5) - 2) * 0.007,
       len: 13 + (i % 3) * 7,
     }));
 
-    // Serene hand-painted pink petals drifting gently across the landscape (matching reference density)
-    const petals = Array.from({ length: 16 }, (_, i) => {
-      const isFg = i >= 11;
+    // Layer 8: Hand-painted tumbling pink petals (5 distinct shapes from IMG_8205)
+    const petals = Array.from({ length: 18 }, (_, i) => {
+      const isFg = i >= 13;
       return {
-        imgIdx: i % 4,
+        imgIdx: i % 5,
         x: Math.random() * w0,
         y: Math.random() * h0,
-        vx: isFg ? 34 + Math.random() * 20 : 16 + Math.random() * 16,
-        vy: isFg ? 18 + Math.random() * 14 : 10 + Math.random() * 12,
-        size: isFg ? 24 + Math.random() * 10 : 15 + Math.random() * 7,
+        vx: isFg ? 36 + Math.random() * 20 : 17 + Math.random() * 16,
+        vy: isFg ? 19 + Math.random() * 14 : 11 + Math.random() * 12,
+        size: isFg ? 24 + Math.random() * 10 : 14 + Math.random() * 6,
         rot: Math.random() * Math.PI * 2,
-        vrot: (Math.random() - 0.5) * 2.1,
+        vrot: (Math.random() - 0.5) * 2.2,
         phase: Math.random() * Math.PI * 2,
-        depth: isFg ? 1.45 : 1.12,
+        depth: isFg ? 1.48 : 1.12,
         alpha: isFg ? 0.88 : 0.94,
       };
     });
 
-    // Subtle rising golden sparkles
-    const sparkles = Array.from({ length: 16 }, (_, i) => ({
+    // Subtle rising golden spirit motes
+    const sparkles = Array.from({ length: 18 }, (_, i) => ({
       x: Math.random() * w0,
       y: Math.random() * h0,
       vy: -9 - Math.random() * 12,
-      r: 1.6 + Math.random() * 2.0,
-      phase: i * 0.9,
+      r: 1.6 + Math.random() * 2.1,
+      phase: i * 0.85,
       depth: 1.05 + (i % 3) * 0.18,
     }));
 
     const startTime = performance.now();
     let last = startTime;
-    const flapCycle = [0, 1, 2, 1];
 
     const tick = (now: number) => {
       if (!this.running || !this.ctx) return;
@@ -207,25 +195,25 @@ export class LoadingScene {
       const h = window.innerHeight;
       const ctx = this.ctx;
 
-      // Gentle 2.5D orbital parallax + interactive finger drag parallax
-      const autoX = Math.sin(t * 0.36) * 0.55;
-      const autoY = Math.cos(t * 0.28) * 0.35;
-      this.camX += (autoX + this.targetCamX * 0.6 - this.camX) * Math.min(1, dt * 3.5);
-      this.camY += (autoY + this.targetCamY * 0.6 - this.camY) * Math.min(1, dt * 3.5);
+      // Smooth 2.5D orbital parallax + interactive finger drag parallax
+      const autoX = Math.sin(t * 0.36) * 0.6;
+      const autoY = Math.cos(t * 0.28) * 0.38;
+      this.camX += (autoX + this.targetCamX * 0.65 - this.camX) * Math.min(1, dt * 3.5);
+      this.camY += (autoY + this.targetCamY * 0.65 - this.camY) * Math.min(1, dt * 3.5);
       this.targetCamX *= 1 - dt * 0.75;
       this.targetCamY *= 1 - dt * 0.75;
 
-      const maxShiftX = Math.min(22, w * 0.024);
-      const maxShiftY = Math.min(10, h * 0.02);
+      const maxShiftX = Math.min(26, w * 0.028);
+      const maxShiftY = Math.min(12, h * 0.022);
 
-      const imgW = ready(this.bgImg) ? this.bgImg.naturalWidth : 1600;
-      const imgH = ready(this.bgImg) ? this.bgImg.naturalHeight : 900;
-      const breatheZoom = 1.035 + Math.sin(t * 0.24) * 0.012;
+      const imgW = 1600;
+      const imgH = 900;
+      const breatheZoom = 1.045 + Math.sin(t * 0.24) * 0.012;
       const coverScale = Math.max(w / imgW, h / imgH) * breatheZoom;
       const drawW = imgW * coverScale;
       const drawH = imgH * coverScale;
       const baseX0 = (w - drawW) * 0.5;
-      const baseY0 = (h - drawH) * 0.26;
+      const baseY0 = (h - drawH) * 0.34;
 
       const uv = (u: number, v: number, depth = 1.0): [number, number] => [
         baseX0 + u * drawW - this.camX * maxShiftX * depth,
@@ -235,64 +223,76 @@ export class LoadingScene {
       ctx.clearRect(0, 0, w, h);
 
       // ============================================================
-      // LAYER 1: SUNRISE VALLEY BACKDROP + SOFT GOLDEN SUNBEAMS
+      // LAYER 1 (0.28×): FAR SUNRISE SKY & DISTANT PEAKS (IMG_8201)
       // ============================================================
-      if (ready(this.bgImg)) {
-        const [bx0, by0] = uv(0, 0, 0.42);
-        ctx.drawImage(this.bgImg, bx0, by0, drawW, drawH);
+      if (ready(this.skyImg)) {
+        const [sx0, sy0] = uv(0, 0, 0.28);
+        ctx.drawImage(this.skyImg, sx0, sy0, drawW, drawH);
       } else {
-        ctx.fillStyle = '#e7d5a8';
+        ctx.fillStyle = '#f2deb0';
         ctx.fillRect(0, 0, w, h);
       }
 
-      const [sunX, sunY] = uv(0.41, 0.34, 0.42);
-      const [gateX, gateY] = uv(0.735, 0.28, 0.46);
-      const sunPulse = 0.82 + Math.sin(t * 1.6) * 0.18;
-
+      // Soft rotating golden volumetric sunbeams radiating from the horizon
+      const [sunX, sunY] = uv(0.49, 0.28, 0.32);
+      const sunPulse = 0.8 + Math.sin(t * 1.5) * 0.2;
       ctx.save();
       ctx.globalCompositeOperation = 'screen';
       ctx.translate(sunX, sunY);
-      ctx.rotate(t * 0.028);
+      ctx.rotate(t * 0.025);
       for (let i = 0; i < 6; i++) {
         ctx.rotate((Math.PI * 2) / 6);
-        const rayLen = Math.max(w, h) * 0.6;
+        const rayLen = Math.max(w, h) * 0.65;
         const rg = ctx.createLinearGradient(0, 0, 0, rayLen);
-        rg.addColorStop(0, `rgba(255, 244, 194, ${0.14 * sunPulse})`);
-        rg.addColorStop(0.55, `rgba(255, 228, 146, ${0.04 * sunPulse})`);
+        rg.addColorStop(0, `rgba(255, 244, 194, ${0.18 * sunPulse})`);
+        rg.addColorStop(0.55, `rgba(255, 228, 146, ${0.05 * sunPulse})`);
         rg.addColorStop(1, 'rgba(255, 228, 146, 0)');
         ctx.fillStyle = rg;
         ctx.beginPath();
         ctx.moveTo(-14, 0);
         ctx.lineTo(14, 0);
-        ctx.lineTo(68, rayLen);
-        ctx.lineTo(-68, rayLen);
+        ctx.lineTo(70, rayLen);
+        ctx.lineTo(-70, rayLen);
         ctx.closePath();
         ctx.fill();
       }
       ctx.restore();
 
-      ctx.save();
-      ctx.globalCompositeOperation = 'screen';
-      const gateGrad = ctx.createRadialGradient(gateX, gateY, 6, gateX, gateY, 105 * coverScale);
-      gateGrad.addColorStop(0, `rgba(255, 248, 210, ${0.42 * sunPulse})`);
-      gateGrad.addColorStop(0.5, `rgba(255, 222, 132, ${0.14 * sunPulse})`);
-      gateGrad.addColorStop(1, 'rgba(255, 222, 132, 0)');
-      ctx.fillStyle = gateGrad;
-      ctx.beginPath();
-      ctx.arc(gateX, gateY, 105 * coverScale, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
+      // ============================================================
+      // LAYER 2 (0.42×): CLOUDS DRIFTING *BEHIND* MIDGROUND PEAKS!
+      // ============================================================
+      for (const c of bgClouds) {
+        c.u += c.speed * dt;
+        if (c.u > 1.24) c.u = -0.24;
+        const img = this.cloudsImg[c.imgIdx];
+        if (!ready(img)) continue;
+        const [cx, cy] = uv(c.u, c.v, c.depth);
+        const cw = w * c.wRatio;
+        const ch = cw * (img.naturalHeight / img.naturalWidth);
+        ctx.save();
+        ctx.globalAlpha = c.alpha + Math.sin(t * 0.7 + c.phase) * 0.06;
+        ctx.drawImage(img, cx - cw * 0.5, cy - ch * 0.5, cw, ch);
+        ctx.restore();
+      }
 
       // ============================================================
-      // LAYER 2: FLOWING RIVER SHIMMERS, VILLAGE SMOKE & STAIR MOTES
+      // LAYER 3 (0.64×): SEPARATED MIDGROUND VALLEY & PINE PEAKS (IMG_8202)
+      // ============================================================
+      if (ready(this.midImg)) {
+        const [mx0, my0] = uv(0, 0, 0.64);
+        ctx.drawImage(this.midImg, mx0, my0, drawW, drawH);
+      }
+
+      // ============================================================
+      // LAYER 4 (0.68×): LIVING VILLAGE SMOKE & FLOWING RIVER SHIMMERS
       // ============================================================
       for (const sm of smokes) {
         sm.age += dt;
         if (sm.age >= sm.maxAge) sm.age = 0;
         const p = sm.age / sm.maxAge;
         const [cu, cv] = chimneys[sm.chimney];
-        const [sx, sy] = uv(cu + p * 0.022 + Math.sin(t * 1.4 + sm.age * 2) * 0.004 + sm.drift, cv - p * 0.072, 0.56);
-        ctx.fillStyle = `rgba(255, 250, 240, ${Math.sin(p * Math.PI) * 0.28})`;
+        const [sx, sy] = uv(cu + p * 0.02 + Math.sin(t * 1.4 + sm.age * 2) * 0.004 + sm.drift, cv - p * 0.075, 0.66);
+        ctx.fillStyle = `rgba(255, 250, 240, ${Math.sin(p * Math.PI) * 0.32})`;
         ctx.beginPath();
         ctx.arc(sx, sy, (4 + p * 14) * coverScale, 0, Math.PI * 2);
         ctx.fill();
@@ -301,8 +301,8 @@ export class LoadingScene {
       for (const rs of riverShimmers) {
         rs.u = (rs.u + rs.speed * dt) % 1;
         const [ru, rv] = sampleCurve(RIVER_CURVE, rs.u);
-        const [rx, ry] = uv(ru + rs.side, rv, 0.6);
-        const a = Math.sin(rs.u * Math.PI) * 0.56;
+        const [rx, ry] = uv(ru + rs.side, rv, 0.68);
+        const a = Math.sin(rs.u * Math.PI) * 0.58;
         ctx.strokeStyle = `rgba(238, 253, 255, ${a})`;
         ctx.lineWidth = 2.0 * coverScale;
         ctx.lineCap = 'round';
@@ -312,117 +312,99 @@ export class LoadingScene {
         ctx.stroke();
       }
 
-      ctx.save();
-      ctx.globalCompositeOperation = 'screen';
-      for (const sw of stairWisps) {
-        sw.u = (sw.u + sw.speed * dt) % 1;
-        const [su, sv] = sampleCurve(STAIR_CURVE, sw.u);
-        const [sx, sy] = uv(su + sw.offset + Math.sin(t * 2.6 + sw.u * 10) * 0.005, sv, 0.66);
-        const a = Math.sin(sw.u * Math.PI) * 0.72;
-        ctx.fillStyle = `rgba(255, 238, 168, ${a})`;
-        ctx.beginPath();
-        ctx.arc(sx, sy, sw.size * coverScale, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.restore();
-
       // ============================================================
-      // LAYER 3: VALLEY SWIRLING WATERCOLOR CLOUDS (MATCHING REFERENCE)
+      // LAYER 5 (0.80×): VALLEY-HUGGING SWIRLING WATERCOLOR CLOUDS
       // ============================================================
-      for (const vc of valleyClouds) {
-        const img = this.cloudsImg[vc.imgIdx];
+      for (const fc of fgClouds) {
+        const img = this.cloudsImg[fc.imgIdx];
         if (!ready(img)) continue;
-        const driftU = vc.baseU + Math.sin(t * vc.speed + vc.phase) * vc.ampU;
-        const driftV = vc.baseV + Math.cos(t * vc.speed * 0.7 + vc.phase) * 0.008;
-        const [cx, cy] = uv(driftU, driftV, vc.depth);
-        const cw = w * vc.wRatio;
+        const du = fc.baseU + Math.sin(t * fc.speed + fc.phase) * fc.ampU;
+        const dv = fc.baseV + Math.cos(t * fc.speed * 0.7 + fc.phase) * 0.008;
+        const [cx, cy] = uv(du, dv, fc.depth);
+        const cw = w * fc.wRatio;
         const ch = cw * (img.naturalHeight / img.naturalWidth);
         ctx.save();
-        ctx.globalAlpha = vc.alpha + Math.sin(t * 0.7 + vc.phase) * 0.06;
+        ctx.globalAlpha = fc.alpha + Math.sin(t * 0.65 + fc.phase) * 0.07;
         ctx.drawImage(img, cx - cw * 0.5, cy - ch * 0.5, cw, ch);
         ctx.restore();
       }
 
       // ============================================================
-      // LAYER 4: COHESIVE 3-CRANE FLOCK GLIDING ACROSS GOLDEN SKY
+      // LAYER 6 (0.90×): 4-CRANE FLOCK WITH TRUE 6-FRAME WING ANIMATION (IMG_8204)
       // ============================================================
       flock.x += flock.speed * dt;
-      if (flock.x > w + 140) flock.x = -140;
-      const flockScale = Math.min(1.05, Math.max(0.7, w / 920));
+      if (flock.x > w + 160) flock.x = -160;
+      const flockScale = Math.min(1.05, Math.max(0.68, w / 920));
       for (const m of flock.members) {
-        const fIdx = flapCycle[Math.floor((t * m.flapSpeed + m.phase) % 4)];
+        const fIdx = Math.floor((t * m.flapSpeed + m.phase) % 6);
         const img = this.cranesImg[fIdx];
         if (!ready(img)) continue;
-        const cx = flock.x + m.ox * flockScale - this.camX * maxShiftX * 0.86;
+        const cx = flock.x + m.ox * flockScale - this.camX * maxShiftX * 0.9;
         const cy =
-          h * 0.36 +
+          h * 0.37 +
           m.oy * flockScale +
-          Math.sin(t * 1.45 + m.phase) * 7 -
-          this.camY * maxShiftY * 0.86;
+          Math.sin(t * 1.5 + m.phase) * 7 -
+          this.camY * maxShiftY * 0.9;
         const cw = m.size * flockScale;
         const ch = cw * (img.naturalHeight / img.naturalWidth);
         ctx.drawImage(img, cx - cw * 0.5, cy - ch * 0.5, cw, ch);
       }
 
       // ============================================================
-      // LAYER 5: FLUSH BOTTOM-LEFT MOSSY STEPS & GLOWING STONE LANTERN
+      // LAYER 7 (1.14–1.34×): FOREGROUND STEPS+LANTERN, SWAYING PEACH & BAMBOO (IMG_8203)
       // ============================================================
       if (ready(this.fgSteps)) {
-        const stepsW = Math.min(410, w * 0.34);
+        const stepsW = Math.min(395, w * 0.32);
         const stepsH = stepsW * (this.fgSteps.naturalHeight / this.fgSteps.naturalWidth);
-        const stepsX = -stepsW * 0.05 - this.camX * maxShiftX * 1.12;
-        const stepsY = h - stepsH * 0.96 - this.camY * maxShiftY * 1.12;
+        const stepsX = -stepsW * 0.06 - this.camX * maxShiftX * 1.14;
+        const stepsY = h - stepsH * 0.92 - this.camY * maxShiftY * 1.14;
         ctx.drawImage(this.fgSteps, stepsX, stepsY, stepsW, stepsH);
 
-        // Warm flickering lantern glow locked to lantern window
-        const lanX = stepsX + stepsW * 0.775;
-        const lanY = stepsY + stepsH * 0.425;
-        const lf = 0.82 + Math.sin(t * 7.2) * 0.12 + Math.sin(t * 12.1) * 0.06;
+        // Warm flickering lantern candle glow locked right onto IMG_8203's lantern window
+        const lanX = stepsX + stepsW * 0.648;
+        const lanY = stepsY + stepsH * 0.42;
+        const lf = 0.82 + Math.sin(t * 7.2) * 0.12 + Math.sin(t * 12.4) * 0.06;
         ctx.save();
         ctx.globalCompositeOperation = 'screen';
-        const lg = ctx.createRadialGradient(lanX, lanY, 3, lanX, lanY, stepsW * 0.26);
-        lg.addColorStop(0, `rgba(255, 240, 162, ${0.78 * lf})`);
-        lg.addColorStop(0.45, `rgba(255, 202, 98, ${0.26 * lf})`);
+        const lg = ctx.createRadialGradient(lanX, lanY, 3, lanX, lanY, stepsW * 0.24);
+        lg.addColorStop(0, `rgba(255, 240, 160, ${0.8 * lf})`);
+        lg.addColorStop(0.45, `rgba(255, 202, 98, ${0.28 * lf})`);
         lg.addColorStop(1, 'rgba(255, 202, 98, 0)');
         ctx.fillStyle = lg;
         ctx.beginPath();
-        ctx.arc(lanX, lanY, stepsW * 0.26, 0, Math.PI * 2);
+        ctx.arc(lanX, lanY, stepsW * 0.24, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
       }
 
-      // ============================================================
-      // LAYER 6: SWAYING TOP-LEFT PEACH BRANCH & TALL BOTTOM-RIGHT BAMBOO
-      // ============================================================
-      const wind = Math.sin(t * 1.15) + Math.sin(t * 2.4) * 0.35;
+      const wind = Math.sin(t * 1.15) + Math.sin(t * 2.35) * 0.35;
 
       if (ready(this.fgPeach)) {
         ctx.save();
-        const pw = Math.min(370, w * 0.315);
+        const pw = Math.min(350, w * 0.31);
         const ph = pw * (this.fgPeach.naturalHeight / this.fgPeach.naturalWidth);
         const px = -pw * 0.04 - this.camX * maxShiftX * 1.28;
         const py = -ph * 0.06 - this.camY * maxShiftY * 1.28;
-        // Pivot at left branch stem for realistic natural breeze sway
-        ctx.translate(px, py + ph * 0.62);
+        ctx.translate(px, py + ph * 0.35);
         ctx.rotate(wind * 0.032);
-        ctx.drawImage(this.fgPeach, -pw * 0.02, -ph * 0.62, pw, ph);
+        ctx.drawImage(this.fgPeach, -pw * 0.02, -ph * 0.35, pw, ph);
         ctx.restore();
       }
 
       if (ready(this.fgBamboo)) {
         ctx.save();
-        const bh = Math.min(h * 0.68, 420);
+        const bh = Math.min(h * 0.72, 430);
         const bw = bh * (this.fgBamboo.naturalWidth / this.fgBamboo.naturalHeight);
-        const bx = w - bw * 0.42 - this.camX * maxShiftX * 1.32;
-        const by = h + bh * 0.04 - this.camY * maxShiftY * 1.32;
+        const bx = w - bw * 0.4 - this.camX * maxShiftX * 1.34;
+        const by = h + bh * 0.04 - this.camY * maxShiftY * 1.34;
         ctx.translate(bx, by);
-        ctx.rotate(-0.02 + wind * 0.038);
-        ctx.drawImage(this.fgBamboo, -bw * 0.46, -bh, bw, bh);
+        ctx.rotate(-0.02 + wind * 0.04);
+        ctx.drawImage(this.fgBamboo, -bw * 0.48, -bh, bw, bh);
         ctx.restore();
       }
 
       // ============================================================
-      // LAYER 7: HAND-PAINTED TUMBLING PETALS & SOFT GOLDEN SPARKLES
+      // LAYER 8 (1.48×): HAND-PAINTED TUMBLING PETALS & GOLDEN SPARKLES
       // ============================================================
       for (const s of sparkles) {
         s.y += s.vy * dt;
