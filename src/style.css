@@ -1618,8 +1618,8 @@ html, body {
 
 .loading-plaque {
   position: relative;
-  width: clamp(280px, min(42vw, 76vh), 445px);
-  aspect-ratio: 420 / 165;
+  width: clamp(290px, min(43vw, 80vh), 460px);
+  aspect-ratio: 420 / 175;
   margin: 0;
   padding: 0;
   display: block;

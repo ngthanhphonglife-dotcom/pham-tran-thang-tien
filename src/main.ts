@@ -81,15 +81,7 @@ function applyLanguage(): void {
     btn.classList.toggle('active', btn.dataset.lang === lang);
   });
 
-  // Loading Screen (Màn 1)
-  const titleEl = $('loading-title');
-  const rawTitle = t(UI_TEXT.gameTitleUpper);
-  const formattedWords = rawTitle
-    .split(/\s+/)
-    .map((word) => `<tspan class="cap">${word.charAt(0)}</tspan>${word.slice(1)}`)
-    .join(' ');
-  titleEl.innerHTML = formattedWords;
-  $('loading-sub-ribbon').textContent = t(UI_TEXT.titleSubRibbon);
+  // Loading Screen (Màn 1) — plaque uses hand-painted bilingual artwork (m1_ui_plaque_full.png)
   const enterBtn = $<HTMLButtonElement>('btn-loading-enter');
   if (!enterBtn.disabled) {
     $('loading-btn-label').textContent = t(UI_TEXT.tapToEnter);
