@@ -212,66 +212,112 @@
       </div>
     </section>
 
-    <!-- SCREEN 3: THANH KHE THON 2.5D WORLD HUD (PHASE 2) -->
+    <!-- SCREEN 3: MÀN 5 — THANH KHÊ THÔN & CỬU CHÂU TIÊN VỰC 2.5D WORLD HUD -->
     <section id="screen-hub" class="screen screen-hub">
-      <!-- Top Left: Player Status + Current Zone -->
+      <!-- Top Left: Carved-Wood Player Status + Zone Pill + Active Quest Tracker -->
       <div class="world-top-left">
-        <div class="hub-hud-left">
+        <div class="hub-hud-left wood-hud-card">
           <div class="hub-avatar" id="hub-avatar"></div>
           <div class="hub-info">
             <div class="hub-name-row">
               <strong id="hub-dao-hieu">Diệp Vân Sinh</strong>
-              <span id="hub-realm" class="role-tag">Phàm Nhân</span>
-            </div>
-            <div class="hub-res-row">
-              <span>✨ <b id="hub-qi">0</b></span>
-              <span>💎 <b id="hub-stones">20</b></span>
-              <span>⚡ <b id="hub-stamina">100</b></span>
+              <span id="hub-realm" class="wood-realm-tag">Phàm Nhân</span>
             </div>
             <div class="qi-progress-track">
               <div id="hub-qi-fill" class="qi-progress-fill" style="width:0%;"></div>
             </div>
+            <div class="hub-res-row">
+              <span class="res-chip" title="Linh Khí">
+                <svg class="hud-svg-ico ico-qi" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5L9.8 6.2L14.5 8L9.8 9.8L8 14.5L6.2 9.8L1.5 8L6.2 6.2Z" fill="currentColor"/></svg>
+                <b id="hub-qi">0</b>
+              </span>
+              <span class="res-chip" title="Linh Thạch">
+                <svg class="hud-svg-ico ico-stone" viewBox="0 0 16 16" aria-hidden="true"><polygon points="8,1.5 13.5,6.5 8,14.5 2.5,6.5" fill="currentColor"/></svg>
+                <b id="hub-stones">20</b>
+              </span>
+              <span class="res-chip" title="Thể Lực">
+                <svg class="hud-svg-ico ico-stam" viewBox="0 0 16 16" aria-hidden="true"><path d="M9.4 1.5L3.2 9H7.6L6.6 14.5L12.8 7H8.4Z" fill="currentColor"/></svg>
+                <b id="hub-stamina">100/100</b>
+              </span>
+            </div>
           </div>
         </div>
 
-        <div id="zone-pill" class="zone-pill">
-          <span id="zone-icon">🏡</span>
-          <span id="zone-name">Sân Nhà &amp; Hạt Giống</span>
+        <div class="world-sub-pills">
+          <div id="zone-pill" class="wood-zone-pill">
+            <span class="pill-jade-gem" aria-hidden="true"></span>
+            <span id="zone-name">Sân Nhà &amp; Hạt Giống</span>
+          </div>
+          <button type="button" id="quest-tracker-pill" class="wood-quest-tracker">
+            <span class="tracker-dot" aria-hidden="true"></span>
+            <span id="quest-tracker-text">Khởi Đầu Tiên Duyên (0/1)</span>
+          </button>
         </div>
       </div>
 
-      <!-- Top Right (below utility bar): Live Minimap -->
-      <div class="minimap-wrap">
-        <canvas id="village-minimap" class="minimap-canvas" width="144" height="96"></canvas>
-        <div class="minimap-foot">
-          <span id="lbl-minimap-title">Thanh Khê Thôn</span>
-          <button type="button" id="btn-home-tp" class="mini-tp-btn" title="Về Sân Nhà">🏡</button>
+      <!-- Top Right (below utility bar): Painted Minimap + 4-Button Carved-Wood RPG Bar -->
+      <div class="world-top-right">
+        <div class="minimap-wrap wood-minimap">
+          <div class="minimap-head">
+            <span id="lbl-minimap-title">Thanh Khê Thôn</span>
+            <button type="button" id="btn-home-tp" class="mini-tp-btn" title="Về điểm xuất phát" aria-label="Về điểm xuất phát">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 7.5L8 2.5L14 7.5V13.5H9.8V9.8H6.2V13.5H2Z" fill="currentColor"/></svg>
+            </button>
+          </div>
+          <canvas id="village-minimap" class="minimap-canvas" width="160" height="90"></canvas>
+        </div>
+
+        <div class="rpg-menu-bar" role="toolbar" aria-label="Hệ thống Tu Tiên">
+          <button type="button" id="btn-open-quests" class="rpg-dock-btn">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3H15V17H5V3ZM7.5 6.5H12.5M7.5 10H12.5M7.5 13.5H10.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            <span id="lbl-dock-quests">Nhiệm Vụ</span>
+            <span id="badge-quests" class="dock-badge" style="display:none;">1</span>
+          </button>
+          <button type="button" id="btn-open-gear" class="rpg-dock-btn">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.5L15.5 5.2V10.4C15.5 13.9 13.1 16.7 10 17.8C6.9 16.7 4.5 13.9 4.5 10.4V5.2L10 2.5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+            <span id="lbl-dock-gear">Trang Bị</span>
+          </button>
+          <button type="button" id="btn-open-craft" class="rpg-dock-btn">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 3H12.5M8.5 3V7.2L4.6 14.3C4.1 15.2 4.7 16.5 5.8 16.5H14.2C15.3 16.5 15.9 15.2 15.4 14.3L11.5 7.2V3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span id="lbl-dock-craft">Chế Tạo</span>
+          </button>
+          <button type="button" id="btn-open-worldmap" class="rpg-dock-btn rpg-dock-tp">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="6.8" fill="none" stroke="currentColor" stroke-width="1.7"/><polygon points="10,4.5 12,10 10,15.5 8,10" fill="currentColor"/></svg>
+            <span id="lbl-dock-worldmap">Truyền Tống</span>
+          </button>
         </div>
       </div>
 
-      <!-- Bottom Left: Virtual 360° Joystick -->
+      <!-- Bottom Left: Carved Jade & Gold Translucent 360° Joystick -->
       <div class="joystick-zone">
-        <div id="joystick-base" class="joystick-base" aria-label="Điều khiển di chuyển">
+        <div id="joystick-base" class="joystick-base wood-joystick" aria-label="Điều khiển di chuyển">
           <div class="joystick-ring"></div>
           <div id="joystick-knob" class="joystick-knob"></div>
         </div>
       </div>
 
-      <!-- Bottom Right: Action Buttons Cluster -->
-      <div class="action-cluster">
-        <button type="button" id="btn-interact" class="act-btn act-interact disabled" aria-label="Tương tác">
-          <span id="interact-icon" class="act-ico">💬</span>
-          <span id="interact-label" class="act-lbl">Tương tác</span>
+      <!-- Bottom Right: Hand-Styled Gold & Jade Action Buttons (0% Emoji) -->
+      <div class="action-cluster wood-action-cluster">
+        <button type="button" id="btn-interact" class="wood-act-pill disabled" aria-label="Tương tác">
+          <span class="pill-gem" aria-hidden="true"></span>
+          <span id="interact-label" class="act-pill-lbl">Tương tác</span>
+          <span class="pill-gem" aria-hidden="true"></span>
         </button>
+
         <div class="act-sub-row">
-          <button type="button" id="btn-meditate" class="act-btn act-small" aria-label="Thiền Định">
-            <span class="act-ico">🧘</span>
-            <span id="meditate-label" class="act-lbl">Thiền</span>
+          <button type="button" id="btn-meditate" class="wood-act-orb orb-meditate" aria-label="Tĩnh Tâm">
+            <svg class="orb-svg" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 4.5C10 7.5 9.5 10.5 12 13.5C14.5 10.5 14 7.5 12 4.5ZM6.5 9.5C5.8 12.2 7.2 14.5 10.5 15.2C9.2 12.8 8.3 10.8 6.5 9.5ZM17.5 9.5C15.7 10.8 14.8 12.8 13.5 15.2C16.8 14.5 18.2 12.2 17.5 9.5ZM4.8 15.8C7.2 17.6 10 18.4 12 18.4C14 18.4 16.8 17.6 19.2 15.8C16.8 16.1 14.5 16.2 12 16.2C9.5 16.2 7.2 16.1 4.8 15.8Z" fill="currentColor"/>
+            </svg>
+            <span id="meditate-label" class="orb-lbl">Tĩnh Tâm</span>
           </button>
-          <button type="button" id="btn-dash" class="act-btn act-small act-dash" aria-label="Khinh Công">
+
+          <button type="button" id="btn-dash" class="wood-act-orb orb-dash" aria-label="Khinh Công">
             <span id="dash-cd-fill" class="dash-cd-fill"></span>
-            <span class="act-ico">💨</span>
-            <span id="dash-label" class="act-lbl">Khinh công</span>
+            <svg class="orb-svg" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 9.5H15.2C16.8 9.5 18 8.3 18 6.8C18 5.3 16.8 4.2 15.3 4.2C14.1 4.2 13.1 4.9 12.8 6M3 13.5H18.5C20.2 13.5 21.4 14.7 21.4 16.2C21.4 17.7 20.2 18.8 18.7 18.8C17.4 18.8 16.4 18 16.1 16.9M6 17H12.2" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/>
+            </svg>
+            <span id="dash-label" class="orb-lbl">Khinh Công</span>
           </button>
         </div>
       </div>
@@ -282,7 +328,7 @@
       <div class="modal-card interact-card wood-modal-card">
         <img class="modal-panel-art" src="./art/ui_modal_panel.png" alt="" aria-hidden="true">
         <div class="modal-head">
-          <h3 id="interact-modal-title">🌱 Hạt Giống Kỳ Lạ</h3>
+          <h3 id="interact-modal-title">Hạt Giống Kỳ Lạ</h3>
           <button type="button" id="btn-close-interact" class="wood-close-btn" aria-label="Đóng">✕</button>
         </div>
         <div class="modal-body">
@@ -292,6 +338,85 @@
             <button type="button" id="btn-interact-do" class="wood-action-btn gold">Thực hiện</button>
             <button type="button" id="btn-interact-cancel" class="wood-action-btn">Rời đi</button>
           </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RPG MODAL 1: QUESTS (NHIỆM VỤ) -->
+    <div id="modal-quests" class="modal" role="dialog" aria-modal="true" aria-label="Nhiệm vụ">
+      <div class="modal-card wood-modal-card rpg-wide-modal">
+        <img class="modal-panel-art" src="./art/ui_modal_panel.png" alt="" aria-hidden="true">
+        <div class="modal-head">
+          <h3 id="lbl-quests-title">NHIỆM VỤ TU TIÊN</h3>
+          <button type="button" id="btn-close-quests" class="wood-close-btn" aria-label="Đóng">✕</button>
+        </div>
+        <div class="modal-body rpg-modal-body">
+          <div class="rpg-tabs" id="quest-tabs">
+            <button type="button" class="rpg-tab-btn active" data-qtab="main" id="lbl-qtab-main">Chính Tuyến</button>
+            <button type="button" class="rpg-tab-btn" data-qtab="daily" id="lbl-qtab-daily">Thường Ngày</button>
+          </div>
+          <div id="quest-list" class="rpg-scroll-list"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RPG MODAL 2: GEAR & INVENTORY (TÚI CÀN KHÔN & TRANG BỊ) -->
+    <div id="modal-gear" class="modal" role="dialog" aria-modal="true" aria-label="Trang bị và Túi đồ">
+      <div class="modal-card wood-modal-card rpg-wide-modal">
+        <img class="modal-panel-art" src="./art/ui_modal_panel.png" alt="" aria-hidden="true">
+        <div class="modal-head">
+          <h3 id="lbl-gear-title">TRANG BỊ &amp; TÚI CÀN KHÔN</h3>
+          <button type="button" id="btn-close-gear" class="wood-close-btn" aria-label="Đóng">✕</button>
+        </div>
+        <div class="modal-body rpg-modal-body">
+          <div class="gear-split">
+            <div class="gear-left-col">
+              <div class="gear-slots-grid" id="gear-slots-grid"></div>
+              <div class="gear-bonus-bar" id="gear-bonus-bar"></div>
+            </div>
+            <div class="gear-right-col">
+              <div class="rpg-subhead" id="lbl-bag-subhead">Túi Càn Khôn (Nguyên Liệu · Đan Dược · Pháp Khí)</div>
+              <div id="bag-items-list" class="rpg-scroll-list"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RPG MODAL 3: CRAFTING (CHẾ TẠO — LUYỆN ĐAN & RÈN PHÁP KHÍ) -->
+    <div id="modal-craft" class="modal" role="dialog" aria-modal="true" aria-label="Chế tạo">
+      <div class="modal-card wood-modal-card rpg-wide-modal">
+        <img class="modal-panel-art" src="./art/ui_modal_panel.png" alt="" aria-hidden="true">
+        <div class="modal-head">
+          <h3 id="lbl-craft-title">LÒ LUYỆN ĐAN &amp; RÈN KHÍ</h3>
+          <button type="button" id="btn-close-craft" class="wood-close-btn" aria-label="Đóng">✕</button>
+        </div>
+        <div class="modal-body rpg-modal-body">
+          <div class="rpg-tabs" id="craft-tabs">
+            <button type="button" class="rpg-tab-btn active" data-ctab="alchemy" id="lbl-ctab-alchemy">Luyện Đan</button>
+            <button type="button" class="rpg-tab-btn" data-ctab="forge" id="lbl-ctab-forge">Rèn Trang Bị</button>
+          </div>
+          <div id="craft-list" class="rpg-scroll-list"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RPG MODAL 4: WORLD MAP TELEPORTATION ARRAY (BẢN ĐỒ TRUYỀN TỐNG TRẬN) -->
+    <div id="modal-worldmap" class="modal" role="dialog" aria-modal="true" aria-label="Bản đồ Truyền Tống Trận">
+      <div class="worldmap-scroll-card">
+        <img class="worldmap-bg-art" src="./art/m5_world_map.jpg" alt="" aria-hidden="true">
+        <div class="worldmap-header">
+          <h3 id="lbl-worldmap-title">BẢN ĐỒ TRUYỀN TỐNG TRẬN</h3>
+        </div>
+        <button type="button" id="btn-close-worldmap" class="wood-close-btn worldmap-close-btn" aria-label="Đóng">✕</button>
+        <div id="worldmap-pins" class="worldmap-pins"></div>
+        <div id="worldmap-info-bar" class="worldmap-info-bar">
+          <div class="wm-info-copy">
+            <strong id="wm-sel-name">Thanh Khê Thôn</strong>
+            <span id="wm-sel-req" class="wm-req-tag">Phàm Nhân</span>
+            <p id="wm-sel-desc"></p>
+          </div>
+          <button type="button" id="btn-wm-teleport" class="wood-action-btn gold">Truyền Tống</button>
         </div>
       </div>
     </div>
@@ -331,7 +456,7 @@
             </div>
           </div>
           <div class="modal-foot">
-            <span class="ver-note">Phàm Trần Thăng Tiên · v1.8.0</span>
+            <span class="ver-note">Phàm Trần Thăng Tiên · v1.9.0</span>
             <button type="button" id="btn-reset-save" class="wood-action-btn danger">Xóa dữ liệu</button>
           </div>
         </div>

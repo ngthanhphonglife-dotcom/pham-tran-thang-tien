@@ -1,24 +1,24 @@
-import { BiText } from './data';
+import type { BiText } from './data';
+import type { RegionId } from './rpgSystems';
 
 export interface ZoneDef {
-  id: 'san_nha' | 'bo_suoi' | 'y_quan' | 'tra_quan' | 'phuong_thi' | 'rung_truc';
+  id: string;
   name: BiText;
   shortName: BiText;
-  icon: string;
   color: string;
   x: number;
   y: number;
   w: number;
   h: number;
-  subtitle: BiText;
+  ambience?: 'valley' | 'bamboo';
 }
 
 export interface InteractableDef {
   id: string;
-  zoneId: ZoneDef['id'];
+  zoneId: string;
+  kind: 'landmark' | 'teleport' | 'gather';
   name: BiText;
   actionLabel: BiText;
-  icon: string;
   x: number;
   y: number;
   radius: number;
@@ -29,6 +29,12 @@ export interface InteractableDef {
   stoneGain: number;
   staminaCost: number;
   hint: BiText;
+  dropItemId?: string;
+  dropQty?: number;
+  respawnSec?: number;
+  nodeColor?: number;
+  npcSprite?: string;
+  questHook?: 'tend_seed' | 'daily_fish' | 'daily_tea' | 'gather_any';
 }
 
 export interface RectBox {
@@ -38,271 +44,561 @@ export interface RectBox {
   h: number;
 }
 
-export const WORLD_W = 2400;
-export const WORLD_H = 1600;
-export const PLAYER_START = { x: 460, y: 520 };
-
-export const ZONES: ZoneDef[] = [
-  {
-    id: 'san_nha',
-    name: { vi: 'Sân Nhà & Hạt Giống', en: 'Courtyard & Spirit Seed' },
-    shortName: { vi: 'Sân Nhà', en: 'Courtyard' },
-    icon: '🏡',
-    color: '#7ab88f',
-    x: 60,
-    y: 80,
-    w: 820,
-    h: 660,
-    subtitle: {
-      vi: 'Nơi bắt đầu tiên duyên với chậu Hạt Giống Kỳ Lạ',
-      en: 'Where your immortal journey begins beside the Mysterious Seed',
-    },
-  },
-  {
-    id: 'bo_suoi',
-    name: { vi: 'Bờ Suối Thanh Khê', en: 'Thanh Khê Stream' },
-    shortName: { vi: 'Bờ Suối', en: 'Stream' },
-    icon: '🌊',
-    color: '#5fa8c9',
-    x: 880,
-    y: 60,
-    w: 320,
-    h: 1480,
-    subtitle: {
-      vi: 'Dòng suối trong vắt chảy qua hai cây cầu gỗ',
-      en: 'Crystal-clear stream crossed by two wooden bridges',
-    },
-  },
-  {
-    id: 'y_quan',
-    name: { vi: 'Y Quán Đầu Làng', en: 'Village Apothecary' },
-    shortName: { vi: 'Y Quán', en: 'Apothecary' },
-    icon: '🌿',
-    color: '#d88476',
-    x: 1200,
-    y: 80,
-    w: 620,
-    h: 660,
-    subtitle: {
-      vi: 'Hương thảo mộc thoang thoảng từ lò luyện đan',
-      en: 'Fragrant medicinal herbs drifting from the alchemy cauldron',
-    },
-  },
-  {
-    id: 'tra_quan',
-    name: { vi: 'Trà Quán Ven Đường', en: 'Roadside Tea Pavilion' },
-    shortName: { vi: 'Trà Quán', en: 'Tea House' },
-    icon: '🍵',
-    color: '#d9a95c',
-    x: 1820,
-    y: 80,
-    w: 520,
-    h: 660,
-    subtitle: {
-      vi: 'Nơi dừng chân thưởng trà, đánh cờ và gảy cổ cầm',
-      en: 'A peaceful stop for lotus tea, Go matches, and guqin music',
-    },
-  },
-  {
-    id: 'phuong_thi',
-    name: { vi: 'Sương Lam Phường Thị', en: 'Sương Lam Market' },
-    shortName: { vi: 'Phường Thị', en: 'Market' },
-    icon: '🏮',
-    color: '#c9885b',
-    x: 60,
-    y: 780,
-    w: 820,
-    h: 740,
-    subtitle: {
-      vi: 'Khu chợ nhỏ nhộn nhịp với các sạp linh dược & pháp khí',
-      en: 'Bustling village market with herb stalls and talismans',
-    },
-  },
-  {
-    id: 'rung_truc',
-    name: { vi: 'Rừng Trúc Thanh Khê', en: 'Emerald Bamboo Grove' },
-    shortName: { vi: 'Rừng Trúc', en: 'Bamboo Grove' },
-    icon: '🎋',
-    color: '#4c8a62',
-    x: 1200,
-    y: 780,
-    w: 1140,
-    h: 740,
-    subtitle: {
-      vi: 'Rừng trúc xanh rì gió thổi, thích hợp luyện kiếm & tĩnh tâm',
-      en: 'Whispering bamboo grove ideal for sword training & focus',
-    },
-  },
-];
-
-export const INTERACTABLES: InteractableDef[] = [
-  {
-    id: 'hat_giong',
-    zoneId: 'san_nha',
-    name: { vi: 'Hạt Giống Kỳ Lạ', en: 'Mysterious Seed' },
-    actionLabel: { vi: 'Chăm Hạt Giống', en: 'Tend Seed' },
-    icon: '🌱',
-    x: 590,
-    y: 445,
-    radius: 105,
-    speaker: { vi: 'Hạt Giống Kỳ Lạ', en: 'Mysterious Seed' },
-    dialogue: {
-      vi: 'Chậu đất ấm lên khe khẽ, mầm xanh phát ra ánh sáng ngọc dịu nhẹ. Truyền một tia linh khí sẽ giúp mầm linh thảo lớn nhanh hơn!',
-      en: 'The clay pot warms gently as the jade sprout glows softly. Infusing a wisp of Spirit Qi helps it grow faster!',
-    },
-    actionBtnText: { vi: 'Tưới Linh Khí (+6 Linh khí)', en: 'Infuse Qi (+6 Spirit Qi)' },
-    qiGain: 6,
-    stoneGain: 0,
-    staminaCost: 2,
-    hint: {
-      vi: 'Phase 3 sẽ mở hệ thống trồng Linh Thảo & thu hoạch theo thời gian thực.',
-      en: 'Phase 3 unlocks real-time Spirit Herb farming & harvesting.',
-    },
-  },
-  {
-    id: 'bo_suoi_cau_ca',
-    zoneId: 'bo_suoi',
-    name: { vi: 'Bến Câu Bờ Suối', en: 'Riverside Fishing Pier' },
-    actionLabel: { vi: 'Thả Câu Tĩnh Tâm', en: 'Go Fishing' },
-    icon: '🎣',
-    x: 915,
-    y: 830,
-    radius: 110,
-    speaker: { vi: 'Bờ Suối Thanh Khê', en: 'Thanh Khê Stream' },
-    dialogue: {
-      vi: 'Nước suối trong veo thấy cả đàn cá chép vằn lượn lờ dưới tán sen. Ngồi đây thả câu giúp tâm tĩnh, linh khí tự nhiên quy tụ.',
-      en: 'Koi glide beneath lotus pads in the clear stream. Casting a line calms the mind and draws in natural Qi.',
-    },
-    actionBtnText: {
-      vi: 'Thả Câu (+5 Linh khí · +2 Linh thạch)',
-      en: 'Cast Line (+5 Qi · +2 Stones)',
-    },
-    qiGain: 5,
-    stoneGain: 2,
-    staminaCost: 3,
-    hint: {
-      vi: 'Phase 4 sẽ mở mini-game Câu Cá canh lực & sưu tầm cá hiếm.',
-      en: 'Phase 4 unlocks the timing-based Fishing mini-game & rare catches.',
-    },
-  },
-  {
-    id: 'lao_duoc_su',
-    zoneId: 'y_quan',
-    name: { vi: 'Lão Dược Sư', en: 'Elder Herbalist' },
-    actionLabel: { vi: 'Gặp Lão Dược Sư', en: 'Visit Herbalist' },
-    icon: '🌿',
-    x: 1500,
-    y: 485,
-    radius: 115,
-    speaker: { vi: 'Lão Dược Sư', en: 'Elder Herbalist' },
-    dialogue: {
-      vi: '“Chào tiểu hữu! Hương thảo mộc hôm nay thơm lắm. Phụ ta phân loại vài bó Thanh Tâm Thảo, ta tặng chút linh thạch và chỉ điểm cách điều tức nhé.”',
-      en: '“Welcome, young friend! Help me sort a few bundles of Clear-Heart Herbs and I will share Spirit Stones and breathing tips.”',
-    },
-    actionBtnText: {
-      vi: 'Phụ Phân Loại Thuốc (+4 Linh khí · +3 Linh thạch)',
-      en: 'Sort Herbs (+4 Qi · +3 Stones)',
-    },
-    qiGain: 4,
-    stoneGain: 3,
-    staminaCost: 3,
-    hint: {
-      vi: 'Phase 3 & 4 sẽ mở Luyện Đan và mini-game Chẩn Bệnh cứu dân làng.',
-      en: 'Phases 3 & 4 unlock Pill Alchemy and the Villager Diagnosis mini-game.',
-    },
-  },
-  {
-    id: 'tra_chu',
-    zoneId: 'tra_quan',
-    name: { vi: 'Trà Chủ Thanh Khê', en: 'Tea Pavilion Master' },
-    actionLabel: { vi: 'Uống Trà · Đánh Cờ', en: 'Sip Tea & Play Go' },
-    icon: '🍵',
-    x: 2050,
-    y: 475,
-    radius: 115,
-    speaker: { vi: 'Trà Chủ Thanh Khê', en: 'Tea Pavilion Master' },
-    dialogue: {
-      vi: '“Mời tiểu hữu ngồi xuống dùng chén trà sen mới pha! Vừa nghe tiếng cổ cầm vừa ngẫm thế cờ, tinh thần sẽ phấn chấn hẳn lên.”',
-      en: '“Sit and enjoy freshly brewed lotus tea! Listening to the guqin over a calm Go match restores your spirit.”',
-    },
-    actionBtnText: {
-      vi: 'Thưởng Trà (+8 Linh khí · Hồi Thể lực)',
-      en: 'Sip Tea (+8 Qi · Restore Stamina)',
-    },
-    qiGain: 8,
-    stoneGain: 0,
-    staminaCost: -15,
-    hint: {
-      vi: 'Phase 4 sẽ mở mini-game Đánh Cờ & Gảy Cổ Cầm gặp kỳ ngộ.',
-      en: 'Phase 4 unlocks Guqin & Go mini-games with hidden encounters.',
-    },
-  },
-  {
-    id: 'chu_sap_cho',
-    zoneId: 'phuong_thi',
-    name: { vi: 'Chủ Sạp Sương Lam', en: 'Sương Lam Merchant' },
-    actionLabel: { vi: 'Xem Phường Thị', en: 'Browse Market' },
-    icon: '🏮',
-    x: 470,
-    y: 1155,
-    radius: 120,
-    speaker: { vi: 'Chủ Sạp Sương Lam', en: 'Sương Lam Merchant' },
-    dialogue: {
-      vi: '“Sương Lam Phường Thị cái gì cũng có: hạt giống linh thảo, phù lục hộ thân, trà quý! Tiểu hữu cứ dạo một vòng cho biết giá cả nhé.”',
-      en: '“Sương Lam Market has everything: spirit seeds, protective talismans, and fine tea! Take a look around.”',
-    },
-    actionBtnText: { vi: 'Trao Đổi Vặt (+4 Linh thạch)', en: 'Trade Goods (+4 Spirit Stones)' },
-    qiGain: 2,
-    stoneGain: 4,
-    staminaCost: 2,
-    hint: {
-      vi: 'Phase 3 sẽ mở cửa hàng mua bán Linh Thảo, Đan Dược và Pháp Khí.',
-      en: 'Phase 3 opens the full shop for Spirit Herbs, Pills, and Artifacts.',
-    },
-  },
-  {
-    id: 'bia_kiem_y',
-    zoneId: 'rung_truc',
-    name: { vi: 'Bia Kiếm Ý Rừng Trúc', en: 'Bamboo Sword Stele' },
-    actionLabel: { vi: 'Lĩnh Ngộ Kiếm Ý', en: 'Study Sword Stele' },
-    icon: '⚔️',
-    x: 1860,
-    y: 1170,
-    radius: 120,
-    speaker: { vi: 'Bia Kiếm Ý Cổ', en: 'Ancient Sword Stele' },
-    dialogue: {
-      vi: 'Tấm bia đá phủ rêu giữa rừng trúc khắc những nét kiếm thanh thoát. Đứng lặng nghe gió trúc rì rào, trong lòng bỗng dậy lên một luồng kiếm khí nhẹ.',
-      en: 'Mossy sword runes gleam on the ancient stone stele. Standing quietly amid rustling bamboo awakens a gentle surge of sword intent.',
-    },
-    actionBtnText: { vi: 'Luyện Công (+10 Linh khí)', en: 'Train Sword (+10 Spirit Qi)' },
-    qiGain: 10,
-    stoneGain: 0,
-    staminaCost: 4,
-    hint: {
-      vi: 'Phase 5 sẽ mở Tỷ Thí Võ Đài (Công–Thủ–Phá) và đường lên Vân Mộc Tông.',
-      en: 'Phase 5 unlocks Turn-Based Duels (Strike–Guard–Break) & Vân Mộc Sect.',
-    },
-  },
-];
-
-export const COLLIDERS: RectBox[] = [
-  { x: 970, y: 0, w: 140, h: 465 },
-  { x: 970, y: 575, w: 140, h: 490 },
-  { x: 970, y: 1175, w: 140, h: 425 },
-  { x: 240, y: 205, w: 230, h: 155 },
-  { x: 1365, y: 205, w: 265, h: 165 },
-  { x: 1945, y: 230, w: 220, h: 125 },
-  { x: 195, y: 955, w: 160, h: 95 },
-  { x: 405, y: 955, w: 160, h: 95 },
-  { x: 615, y: 955, w: 160, h: 95 },
-  { x: 1815, y: 1055, w: 90, h: 75 },
-];
-
-export function getZoneAt(x: number, y: number): ZoneDef {
-  for (const z of ZONES) {
-    if (x >= z.x && x <= z.x + z.w && y >= z.y && y <= z.y + z.h) {
-      return z;
-    }
-  }
-  return ZONES[0];
+export interface RegionWorldConfig {
+  id: RegionId;
+  mapArt: string;
+  worldW: number;
+  worldH: number;
+  playerStart: { x: number; y: number };
+  teleportPos: { x: number; y: number };
+  zones: ZoneDef[];
+  interactables: InteractableDef[];
+  colliders: RectBox[];
+  bridges: RectBox[];
+  lanterns: Array<{ x: number; y: number; r: number }>;
+  koiPath?: Array<{ x: number; y: number }>;
+  seedPotPos?: { x: number; y: number };
+  petalsColor: number;
 }
+
+export const WORLD_W = 2400;
+export const WORLD_H = 1350;
+export const PLAYER_START = { x: 528, y: 472 };
+
+// Helper: convert normalized [0..1] UV on 2400x1350 artwork to world pixels
+const ux = (u: number) => Math.round(u * WORLD_W);
+const vy = (v: number) => Math.round(v * WORLD_H);
+
+export const REGION_WORLDS: Record<'thanh_khe_thon' | 'van_moc_son_coc', RegionWorldConfig> = {
+  thanh_khe_thon: {
+    id: 'thanh_khe_thon',
+    mapArt: './art/m5_map_thanh_khe.jpg',
+    worldW: WORLD_W,
+    worldH: WORLD_H,
+    playerStart: { x: ux(0.22), y: vy(0.36) },
+    teleportPos: { x: ux(0.285), y: vy(0.475) },
+    petalsColor: 0xf7b2c4,
+    seedPotPos: { x: ux(0.145), y: vy(0.415) },
+    lanterns: [
+      { x: ux(0.125), y: vy(0.29), r: 58 },
+      { x: ux(0.222), y: vy(0.225), r: 54 },
+      { x: ux(0.555), y: vy(0.215), r: 54 },
+      { x: ux(0.635), y: vy(0.275), r: 56 },
+      { x: ux(0.168), y: vy(0.69), r: 54 },
+      { x: ux(0.252), y: vy(0.69), r: 54 },
+    ],
+    koiPath: [
+      { x: ux(0.44), y: vy(0.15) },
+      { x: ux(0.39), y: vy(0.33) },
+      { x: ux(0.42), y: vy(0.54) },
+      { x: ux(0.51), y: vy(0.69) },
+      { x: ux(0.57), y: vy(0.92) },
+    ],
+    zones: [
+      {
+        id: 'san_nha',
+        name: { vi: 'Sân Nhà & Hạt Giống', en: 'Courtyard & Spirit Seed' },
+        shortName: { vi: 'Sân Nhà', en: 'Courtyard' },
+        color: '#7ab88f',
+        x: 0, y: 0, w: ux(0.35), h: vy(0.56),
+      },
+      {
+        id: 'bo_suoi',
+        name: { vi: 'Bờ Suối Thanh Khê', en: 'Thanh Khê Stream' },
+        shortName: { vi: 'Bờ Suối', en: 'Stream' },
+        color: '#5fa8c9',
+        x: ux(0.35), y: 0, w: ux(0.22), h: vy(1.0),
+      },
+      {
+        id: 'y_quan',
+        name: { vi: 'Y Quán Đầu Làng', en: 'Village Apothecary' },
+        shortName: { vi: 'Y Quán', en: 'Apothecary' },
+        color: '#d88476',
+        x: ux(0.52), y: 0, w: ux(0.26), h: vy(0.52),
+      },
+      {
+        id: 'tra_quan',
+        name: { vi: 'Trà Quán Ven Đường', en: 'Roadside Tea Pavilion' },
+        shortName: { vi: 'Trà Quán', en: 'Tea House' },
+        color: '#d9a95c',
+        x: ux(0.76), y: 0, w: ux(0.24), h: vy(0.55),
+      },
+      {
+        id: 'phuong_thi',
+        name: { vi: 'Sương Lam Phường Thị', en: 'Sương Lam Market' },
+        shortName: { vi: 'Phường Thị', en: 'Market' },
+        color: '#c9885b',
+        x: 0, y: vy(0.56), w: ux(0.42), h: vy(0.44),
+      },
+      {
+        id: 'rung_truc',
+        name: { vi: 'Rừng Trúc Thanh Khê', en: 'Emerald Bamboo Grove' },
+        shortName: { vi: 'Rừng Trúc', en: 'Bamboo Grove' },
+        color: '#4c8a62',
+        ambience: 'bamboo',
+        x: ux(0.57), y: vy(0.52), w: ux(0.43), h: vy(0.48),
+      },
+    ],
+    bridges: [
+      { x: ux(0.32), y: vy(0.365), w: ux(0.18), h: vy(0.115) }, // Upper wooden bridge
+      { x: ux(0.44), y: vy(0.715), w: ux(0.21), h: vy(0.13) },  // Lower wooden bridge
+      { x: ux(0.35), y: vy(0.57), w: ux(0.11), h: vy(0.11) },   // Fishing pier walkway
+    ],
+    colliders: [
+      // Outer upper hillside border (terraced hills backdrop)
+      { x: 0, y: 0, w: WORLD_W, h: vy(0.16) },
+      // Home cottage roof/walls (keeps courtyard front walkable)
+      { x: ux(0.03), y: vy(0.14), w: ux(0.19), h: vy(0.15) },
+      // Apothecary house body
+      { x: ux(0.54), y: vy(0.14), w: ux(0.17), h: vy(0.14) },
+      // Tea pavilion roof/base
+      { x: ux(0.82), y: vy(0.15), w: ux(0.14), h: vy(0.18) },
+      // Stream water channel segments (bridges override these cleanly!)
+      { x: ux(0.365), y: vy(0.15), w: ux(0.105), h: vy(0.23) },
+      { x: ux(0.385), y: vy(0.47), w: ux(0.12), h: vy(0.25) },
+      { x: ux(0.485), y: vy(0.84), w: ux(0.14), h: vy(0.16) },
+    ],
+    interactables: [
+      {
+        id: 'hat_giong',
+        zoneId: 'san_nha',
+        kind: 'landmark',
+        questHook: 'tend_seed',
+        name: { vi: 'Hạt Giống Kỳ Lạ', en: 'Mysterious Seed' },
+        actionLabel: { vi: 'Chăm Hạt Giống', en: 'Tend Seed' },
+        x: ux(0.145),
+        y: vy(0.415),
+        radius: 120,
+        speaker: { vi: 'Hạt Giống Kỳ Lạ', en: 'Mysterious Seed' },
+        dialogue: {
+          vi: 'Chậu đất ấm lên khe khẽ, mầm xanh phát hào quang ngọc dịu nhẹ. Truyền một tia linh khí sẽ giúp mầm linh thảo nảy lá mới!',
+          en: 'The clay pot warms gently as the jade sprout glows. Infusing Spirit Qi nurtures fresh medicinal leaves!',
+        },
+        actionBtnText: { vi: 'Tưới Linh Khí (+8 Linh khí · +1 Thanh Tâm Thảo)', en: 'Infuse Qi (+8 Qi · +1 Herb)' },
+        qiGain: 8,
+        stoneGain: 0,
+        staminaCost: 2,
+        dropItemId: 'thanh_tam_thao',
+        dropQty: 1,
+        hint: { vi: 'Mỗi lần chăm sóc tặng thêm Thanh Tâm Thảo để luyện đan.', en: 'Each tending yields Clear-Heart Herb for alchemy.' },
+      },
+      {
+        id: 'truyen_tong_tk',
+        zoneId: 'san_nha',
+        kind: 'teleport',
+        name: { vi: 'Truyền Tống Trận Cổ', en: 'Ancient Teleport Array' },
+        actionLabel: { vi: 'Mở Truyền Tống', en: 'World Teleport' },
+        x: ux(0.285),
+        y: vy(0.475),
+        radius: 125,
+        speaker: { vi: 'Truyền Tống Trận Cổ', en: 'Ancient Teleportation Array' },
+        dialogue: {
+          vi: 'Trận pháp cổ nối liền Cửu Châu Tiên Vực. Đạt cảnh giới Luyện Khí Kỳ trở lên có thể truyền tống sang Vân Mộc Sơn Cốc và các tiên cảnh cao hơn!',
+          en: 'Ancient array linking the Nine Realms. Reach Qi Condensation to teleport to Cloudwood Valley and beyond!',
+        },
+        actionBtnText: { vi: 'Mở Bản Đồ Thế Giới', en: 'Open World Map' },
+        qiGain: 0,
+        stoneGain: 0,
+        staminaCost: 0,
+        hint: { vi: 'Hoàn thành nhiệm vụ & đột phá cảnh giới để mở khóa vùng đất mới.', en: 'Complete quests & break through realms to unlock new lands.' },
+      },
+      {
+        id: 'bo_suoi_cau_ca',
+        zoneId: 'bo_suoi',
+        kind: 'landmark',
+        questHook: 'daily_fish',
+        name: { vi: 'Bến Câu Bờ Suối', en: 'Riverside Fishing Pier' },
+        actionLabel: { vi: 'Thả Câu Tĩnh Tâm', en: 'Go Fishing' },
+        x: ux(0.405),
+        y: vy(0.625),
+        radius: 125,
+        speaker: { vi: 'Bờ Suối Thanh Khê', en: 'Thanh Khê Stream' },
+        dialogue: {
+          vi: 'Nước suối trong veo thấy đàn cá chép vằn lượn lờ dưới tán sen hồng. Ngồi thả câu vừa tĩnh tâm vừa thu hoạch Cá Chép Suối luyện Hồi Nguyên Đan!',
+          en: 'Koi glide beneath lotus pads. Casting a line calms the mind and catches Stream Koi for Vitality Pills!',
+        },
+        actionBtnText: { vi: 'Thả Câu (+6 Linh khí · +2 Linh thạch · +1 Cá)', en: 'Cast Line (+6 Qi · +2 Stones · +1 Koi)' },
+        qiGain: 6,
+        stoneGain: 2,
+        staminaCost: 3,
+        dropItemId: 'ca_chep_suoi',
+        dropQty: 1,
+        hint: { vi: 'Cá Chép Suối dùng chế tạo Hồi Nguyên Đan & Ngọc Bội Thanh Khê.', en: 'Used to brew Vitality Pills & craft Thanh Khê Jade.' },
+      },
+      {
+        id: 'lao_duoc_su',
+        zoneId: 'y_quan',
+        kind: 'landmark',
+        name: { vi: 'Lão Dược Sư', en: 'Elder Herbalist' },
+        actionLabel: { vi: 'Gặp Lão Dược Sư', en: 'Visit Herbalist' },
+        x: ux(0.585),
+        y: vy(0.355),
+        radius: 125,
+        npcSprite: './art/npc_duoc_su.png',
+        speaker: { vi: 'Lão Dược Sư', en: 'Elder Herbalist' },
+        dialogue: {
+          vi: '“Chào tiểu hữu! Phụ ta phân loại bó Thanh Tâm Thảo này, ta tặng chút linh thạch và chỉ mẹo luyện Tụ Khí Đan trong xưởng Chế Tạo nhé!”',
+          en: '“Welcome! Help sort these Clear-Heart Herbs and I will share Spirit Stones and elixir tips!”',
+        },
+        actionBtnText: { vi: 'Phụ Phân Loại Thuốc (+6 Linh khí · +4 Linh thạch)', en: 'Sort Herbs (+6 Qi · +4 Stones)' },
+        qiGain: 6,
+        stoneGain: 4,
+        staminaCost: 3,
+        dropItemId: 'thanh_tam_thao',
+        dropQty: 1,
+        hint: { vi: 'Mở nút Chế Tạo góc trên phải để luyện Tụ Khí Đan từ thảo dược.', en: 'Open Crafting in the top-right to brew Qi Gathering Pills.' },
+      },
+      {
+        id: 'tra_chu',
+        zoneId: 'tra_quan',
+        kind: 'landmark',
+        questHook: 'daily_tea',
+        name: { vi: 'Trà Chủ Thanh Khê', en: 'Tea Pavilion Master' },
+        actionLabel: { vi: 'Thưởng Trà · Hồi Sức', en: 'Sip Tea & Rest' },
+        x: ux(0.87),
+        y: vy(0.43),
+        radius: 130,
+        npcSprite: './art/npc_tra_chu.png',
+        speaker: { vi: 'Trà Chủ Thanh Khê', en: 'Tea Pavilion Master' },
+        dialogue: {
+          vi: '“Mời tiểu hữu dừng chân thưởng chén trà sen ấm nóng ngắm ruộng bậc thang! Uống xong thể lực dồi dào, tâm trí sảng khoái ngay.”',
+          en: '“Pause for warm lotus tea overlooking the terraced fields! It refreshes both body and mind.”',
+        },
+        actionBtnText: { vi: 'Thưởng Trà (+8 Linh khí · Hồi +25 Thể lực)', en: 'Sip Tea (+8 Qi · +25 Stamina)' },
+        qiGain: 8,
+        stoneGain: 0,
+        staminaCost: -25,
+        hint: { vi: 'Bất cứ khi nào cạn thể lực, hãy ghé Trà Quán nghỉ chân miễn phí!', en: 'Visit anytime to restore Stamina for free!' },
+      },
+      {
+        id: 'chu_sap_cho',
+        zoneId: 'phuong_thi',
+        kind: 'landmark',
+        name: { vi: 'Chủ Sạp Sương Lam', en: 'Sương Lam Merchant' },
+        actionLabel: { vi: 'Ghé Phường Thị', en: 'Visit Market' },
+        x: ux(0.215),
+        y: vy(0.76),
+        radius: 135,
+        npcSprite: './art/npc_chu_sap.png',
+        speaker: { vi: 'Chủ Sạp Sương Lam', en: 'Sương Lam Merchant' },
+        dialogue: {
+          vi: '“Phường Thị hôm nay có nhiều mảnh Đá Linh Thạch mới gánh từ chân đồi về! Tiểu hữu giúp ta bày hàng sẽ được thưởng Linh Thạch & khoáng đá.”',
+          en: '“Fresh Raw Spirit Ore just arrived from the hills! Lend a hand for Spirit Stones and ore.”',
+        },
+        actionBtnText: { vi: 'Phụ Sạp Chợ (+3 Linh khí · +5 Linh thạch · +1 Đá)', en: 'Help Stall (+3 Qi · +5 Stones · +1 Ore)' },
+        qiGain: 3,
+        stoneGain: 5,
+        staminaCost: 3,
+        dropItemId: 'da_linh_thach',
+        dropQty: 1,
+        hint: { vi: 'Dùng Linh Thạch & nguyên liệu để rèn Trang Bị theo Cảnh giới.', en: 'Use Spirit Stones & ore to forge Realm-tiered gear.' },
+      },
+      {
+        id: 'bia_kiem_co',
+        zoneId: 'rung_truc',
+        kind: 'landmark',
+        name: { vi: 'Chiếu Thiền & Bia Cổ', en: 'Bamboo Meditation Mat' },
+        actionLabel: { vi: 'Luyện Công Rừng Trúc', en: 'Bamboo Training' },
+        x: ux(0.84),
+        y: vy(0.835),
+        radius: 130,
+        speaker: { vi: 'Rừng Trúc Thanh Khê', en: 'Emerald Bamboo Grove' },
+        dialogue: {
+          vi: 'Gió thổi qua rừng trúc xào xạc đầy linh khí. Ngồi luyện chiêu thức trên chiếu cói cạnh bia đá cổ giúp tăng mạnh Linh Khí và nhặt Trúc Thanh Tâm!',
+          en: 'Qi-rich winds whisper through the bamboo. Practicing beside the ancient stele yields Spirit Qi and Jade Bamboo!',
+        },
+        actionBtnText: { vi: 'Luyện Công (+10 Linh khí · +1 Trúc Thanh Tâm)', en: 'Train (+10 Qi · +1 Bamboo)' },
+        qiGain: 10,
+        stoneGain: 1,
+        staminaCost: 4,
+        dropItemId: 'truc_thanh_tam',
+        dropQty: 1,
+        hint: { vi: 'Trúc Thanh Tâm dùng rèn Quạt Trúc, Đạo Bào và Hài Khinh Công.', en: 'Used to craft Bamboo Fan, Dao Robe & Wind Boots.' },
+      },
+
+      // Live Respawning Gatherable Resource Nodes
+      {
+        id: 'gather_tk_herb1',
+        zoneId: 'san_nha',
+        kind: 'gather',
+        questHook: 'gather_any',
+        name: { vi: 'Bụi Thanh Tâm Thảo', en: 'Clear-Heart Herb Patch' },
+        actionLabel: { vi: 'Hái Thanh Tâm Thảo', en: 'Harvest Herb' },
+        x: ux(0.085),
+        y: vy(0.43),
+        radius: 95,
+        dropItemId: 'thanh_tam_thao',
+        dropQty: 2,
+        respawnSec: 22,
+        nodeColor: 0x56d996,
+        speaker: { vi: 'Bụi Thanh Tâm Thảo', en: 'Clear-Heart Herb Patch' },
+        dialogue: { vi: 'Lá thảo mộc xanh biếc đọng sương sớm.', en: 'Dewy green herbs glowing gently.' },
+        actionBtnText: { vi: 'Hái ngay', en: 'Harvest' },
+        qiGain: 3,
+        stoneGain: 0,
+        staminaCost: 1,
+        hint: { vi: 'Hồi sinh sau 22 giây.', en: 'Respawns in 22s.' },
+      },
+      {
+        id: 'gather_tk_herb2',
+        zoneId: 'y_quan',
+        kind: 'gather',
+        questHook: 'gather_any',
+        name: { vi: 'Vườn Dược Thảo', en: 'Apothecary Herb Bed' },
+        actionLabel: { vi: 'Hái Linh Thảo', en: 'Harvest Herb' },
+        x: ux(0.685),
+        y: vy(0.365),
+        radius: 95,
+        dropItemId: 'thanh_tam_thao',
+        dropQty: 2,
+        respawnSec: 24,
+        nodeColor: 0x6ae6a5,
+        speaker: { vi: 'Vườn Dược Thảo', en: 'Apothecary Herb Bed' },
+        dialogue: { vi: 'Khóm thảo dược thơm ngát bên sân Y Quán.', en: 'Fragrant herbs beside the Apothecary.' },
+        actionBtnText: { vi: 'Hái ngay', en: 'Harvest' },
+        qiGain: 3,
+        stoneGain: 0,
+        staminaCost: 1,
+        hint: { vi: 'Hồi sinh sau 24 giây.', en: 'Respawns in 24s.' },
+      },
+      {
+        id: 'gather_tk_ore1',
+        zoneId: 'y_quan',
+        kind: 'gather',
+        questHook: 'gather_any',
+        name: { vi: 'Mỏ Đá Linh Thạch', en: 'Spirit Stone Outcrop' },
+        actionLabel: { vi: 'Khai Đá Linh Thạch', en: 'Mine Spirit Ore' },
+        x: ux(0.715),
+        y: vy(0.51),
+        radius: 95,
+        dropItemId: 'da_linh_thach',
+        dropQty: 2,
+        respawnSec: 26,
+        nodeColor: 0x72cff2,
+        speaker: { vi: 'Mỏ Đá Linh Thạch', en: 'Spirit Stone Outcrop' },
+        dialogue: { vi: 'Mạch đá lấp lánh ánh lam nhạt bên lối bậc thang.', en: 'Faint azure ore beside the hillside steps.' },
+        actionBtnText: { vi: 'Khai thác', en: 'Mine' },
+        qiGain: 3,
+        stoneGain: 2,
+        staminaCost: 2,
+        hint: { vi: 'Hồi sinh sau 26 giây.', en: 'Respawns in 26s.' },
+      },
+      {
+        id: 'gather_tk_bamboo1',
+        zoneId: 'rung_truc',
+        kind: 'gather',
+        questHook: 'gather_any',
+        name: { vi: 'Khóm Trúc Thanh Tâm', en: 'Jade Bamboo Cluster' },
+        actionLabel: { vi: 'Chặt Trúc Thanh Tâm', en: 'Gather Bamboo' },
+        x: ux(0.725),
+        y: vy(0.685),
+        radius: 95,
+        dropItemId: 'truc_thanh_tam',
+        dropQty: 2,
+        respawnSec: 24,
+        nodeColor: 0x4fc47c,
+        speaker: { vi: 'Khóm Trúc Thanh Tâm', en: 'Jade Bamboo Cluster' },
+        dialogue: { vi: 'Thân trúc thẳng tắp óng ánh sương mai.', en: 'Tall resilient emerald bamboo stalks.' },
+        actionBtnText: { vi: 'Thu thập', en: 'Gather' },
+        qiGain: 4,
+        stoneGain: 0,
+        staminaCost: 1,
+        hint: { vi: 'Hồi sinh sau 24 giây.', en: 'Respawns in 24s.' },
+      },
+    ],
+  },
+
+  van_moc_son_coc: {
+    id: 'van_moc_son_coc',
+    mapArt: './art/m5_map_van_moc.jpg',
+    worldW: WORLD_W,
+    worldH: WORLD_H,
+    playerStart: { x: ux(0.15), y: vy(0.48) },
+    teleportPos: { x: ux(0.15), y: vy(0.48) },
+    petalsColor: 0xaef2c0,
+    lanterns: [
+      { x: ux(0.842), y: vy(0.205), r: 58 },
+      { x: ux(0.902), y: vy(0.22), r: 54 },
+      { x: ux(0.792), y: vy(0.38), r: 58 },
+      { x: ux(0.912), y: vy(0.435), r: 58 },
+    ],
+    zones: [
+      {
+        id: 'vm_truyen_tong',
+        name: { vi: 'Đài Truyền Tống Vân Mộc', en: 'Cloudwood Teleport Plaza' },
+        shortName: { vi: 'Đài Trận Pháp', en: 'Teleport Plaza' },
+        color: '#46c79c',
+        x: 0, y: vy(0.34), w: ux(0.34), h: vy(0.38),
+      },
+      {
+        id: 'vm_ruong_sam',
+        name: { vi: 'Ruộng Linh Thảo Mây', en: 'Cloud Herb Terraces' },
+        shortName: { vi: 'Ruộng Dược', en: 'Herb Terraces' },
+        color: '#a87de0',
+        x: 0, y: 0, w: ux(0.52), h: vy(0.34),
+      },
+      {
+        id: 'vm_tu_linh',
+        name: { vi: 'Tụ Linh Trận Cổ', en: 'Ancient Spirit Array' },
+        shortName: { vi: 'Tụ Linh Trận', en: 'Spirit Array' },
+        color: '#e6c265',
+        x: ux(0.15), y: vy(0.62), w: ux(0.40), h: vy(0.38),
+      },
+      {
+        id: 'vm_mo_khoang',
+        name: { vi: 'Mỏ Bích Ngọc & Huyền Thiết', en: 'Jade & Iron Mines' },
+        shortName: { vi: 'Mỏ Linh Khoáng', en: 'Spirit Mines' },
+        color: '#43b8c9',
+        x: ux(0.56), y: 0, w: ux(0.44), h: vy(0.52),
+      },
+      {
+        id: 'vm_luyen_vo',
+        name: { vi: 'Bãi Thí Luyện Sơn Cốc', en: 'Valley Martial Grounds' },
+        shortName: { vi: 'Bãi Thí Luyện', en: 'Trial Grounds' },
+        color: '#c9885b',
+        ambience: 'bamboo',
+        x: ux(0.58), y: vy(0.52), w: ux(0.42), h: vy(0.48),
+      },
+    ],
+    bridges: [
+      { x: ux(0.43), y: vy(0.27), w: ux(0.22), h: vy(0.15) }, // Central stone arch bridge
+    ],
+    colliders: [
+      { x: 0, y: 0, w: WORLD_W, h: vy(0.16) },
+      // Central river chasm (arch bridge overrides!)
+      { x: ux(0.46), y: vy(0.39), w: ux(0.15), h: vy(0.61) },
+    ],
+    interactables: [
+      {
+        id: 'truyen_tong_vm',
+        zoneId: 'vm_truyen_tong',
+        kind: 'teleport',
+        name: { vi: 'Truyền Tống Trận Vân Mộc', en: 'Cloudwood Teleport Array' },
+        actionLabel: { vi: 'Mở Truyền Tống', en: 'World Teleport' },
+        x: ux(0.15),
+        y: vy(0.48),
+        radius: 130,
+        speaker: { vi: 'Truyền Tống Trận Vân Mộc', en: 'Cloudwood Teleport Array' },
+        dialogue: {
+          vi: 'Trận pháp linh thạch sáng rực giữa sơn cốc mây mù. Có thể quay về Thanh Khê Thôn bất cứ lúc nào!',
+          en: 'Spirit crystal array glowing in the misty valley. Return to Thanh Khê Village anytime!',
+        },
+        actionBtnText: { vi: 'Mở Bản Đồ Thế Giới', en: 'Open World Map' },
+        qiGain: 0,
+        stoneGain: 0,
+        staminaCost: 0,
+        hint: { vi: 'Dịch chuyển nhanh giữa các vùng đất đã mở khóa.', en: 'Fast-travel between unlocked regions.' },
+      },
+      {
+        id: 'tu_linh_tran',
+        zoneId: 'vm_tu_linh',
+        kind: 'landmark',
+        name: { vi: 'Tụ Linh Trận Cổ', en: 'Ancient Spirit Array' },
+        actionLabel: { vi: 'Hấp Thu Tụ Linh Trận', en: 'Channel Qi Array' },
+        x: ux(0.355),
+        y: vy(0.755),
+        radius: 135,
+        speaker: { vi: 'Tụ Linh Trận Cổ', en: 'Ancient Spirit Array' },
+        dialogue: {
+          vi: 'Những trụ đá khắc cổ văn tỏa sương linh khí dày đặc gấp đôi sơn thôn! Ngồi dẫn khí tại đây giúp đột phá cực nhanh.',
+          en: 'Runed stone pillars radiate dense spiritual mist! Channeling Qi here accelerates breakthroughs dramatically.',
+        },
+        actionBtnText: { vi: 'Hấp Thu Linh Khí (+22 Linh khí · +3 Linh thạch)', en: 'Channel Qi (+22 Qi · +3 Stones)' },
+        qiGain: 22,
+        stoneGain: 3,
+        staminaCost: 4,
+        hint: { vi: 'Kết hợp mặc Ngọc Bội Linh Phẩm để nhận thêm linh khí.', en: 'Equip Spirit-tier Jade Pendant for bonus Qi.' },
+      },
+      {
+        id: 'bai_luyen_vo',
+        zoneId: 'vm_luyen_vo',
+        kind: 'landmark',
+        name: { vi: 'Bãi Thí Luyện Vân Mộc', en: 'Valley Martial Dummies' },
+        actionLabel: { vi: 'Thí Luyện Võ Đạo', en: 'Martial Sparring' },
+        x: ux(0.83),
+        y: vy(0.73),
+        radius: 140,
+        speaker: { vi: 'Bãi Thí Luyện Sơn Cốc', en: 'Valley Martial Grounds' },
+        dialogue: {
+          vi: 'Khu luyện võ với hình nhân gỗ và giá binh khí giữa rừng trúc núi cao. Rèn chiêu thức tại đây thu được nhiều Linh Khí & Linh Thạch!',
+          en: 'Highland training grounds with wooden dummies. Practicing forms yields abundant Spirit Qi & Stones!',
+        },
+        actionBtnText: { vi: 'Thí Luyện (+20 Linh khí · +6 Linh thạch)', en: 'Spar (+20 Qi · +6 Stones)' },
+        qiGain: 20,
+        stoneGain: 6,
+        staminaCost: 5,
+        hint: { vi: 'Hồi thể lực bằng Hồi Nguyên Đan hoặc ghé Trà Quán Thanh Khê.', en: 'Restore Stamina via Vitality Pills or Tea House.' },
+      },
+      // Tier-2 Respawning Gatherables!
+      {
+        id: 'gather_vm_ginseng',
+        zoneId: 'vm_ruong_sam',
+        kind: 'gather',
+        questHook: 'gather_any',
+        name: { vi: 'Khóm Tử Kim Sâm', en: 'Violet Gold Ginseng' },
+        actionLabel: { vi: 'Hái Tử Kim Sâm', en: 'Harvest Ginseng' },
+        x: ux(0.28),
+        y: vy(0.295),
+        radius: 110,
+        dropItemId: 'tu_kim_sam',
+        dropQty: 2,
+        respawnSec: 25,
+        nodeColor: 0xd987f2,
+        speaker: { vi: 'Khóm Tử Kim Sâm', en: 'Violet Gold Ginseng' },
+        dialogue: { vi: 'Linh thảo bậc Luyện Khí tỏa hương thơm dịu.', en: 'Rare spirit ginseng glowing softly.' },
+        actionBtnText: { vi: 'Hái ngay', en: 'Harvest' },
+        qiGain: 8,
+        stoneGain: 1,
+        staminaCost: 2,
+        hint: { vi: 'Dùng chế tạo Trúc Cơ Linh Đan & Vân Vũ Thanh Bào.', en: 'Used for Foundation Elixir & Cloudmist Robe.' },
+      },
+      {
+        id: 'gather_vm_jade',
+        zoneId: 'vm_mo_khoang',
+        kind: 'gather',
+        questHook: 'gather_any',
+        name: { vi: 'Mạch Bích Ngọc Khoáng', en: 'Emerald Crystal Vein' },
+        actionLabel: { vi: 'Khai Bích Ngọc', en: 'Mine Jade Crystal' },
+        x: ux(0.695),
+        y: vy(0.355),
+        radius: 110,
+        dropItemId: 'bich_ngoc_khoang',
+        dropQty: 2,
+        respawnSec: 26,
+        nodeColor: 0x3ef0b4,
+        speaker: { vi: 'Mạch Bích Ngọc Khoáng', en: 'Emerald Crystal Vein' },
+        dialogue: { vi: 'Tinh thể ngọc bích phát sáng rực rỡ ven vách đá.', en: 'Luminous emerald spirit crystals.' },
+        actionBtnText: { vi: 'Khai khoáng', en: 'Mine' },
+        qiGain: 8,
+        stoneGain: 3,
+        staminaCost: 2,
+        hint: { vi: 'Nguyên liệu cốt lõi rèn Trang Bị Linh Phẩm.', en: 'Key material for Spirit-tier equipment.' },
+      },
+      {
+        id: 'gather_vm_iron',
+        zoneId: 'vm_mo_khoang',
+        kind: 'gather',
+        questHook: 'gather_any',
+        name: { vi: 'Quặng Huyền Thiết Thô', en: 'Mystic Iron Mine' },
+        actionLabel: { vi: 'Khai Huyền Thiết', en: 'Mine Dark Iron' },
+        x: ux(0.84),
+        y: vy(0.30),
+        radius: 115,
+        dropItemId: 'huyen_thiet',
+        dropQty: 2,
+        respawnSec: 28,
+        nodeColor: 0x8ea9cc,
+        speaker: { vi: 'Quặng Huyền Thiết Thô', en: 'Mystic Iron Mine' },
+        dialogue: { vi: 'Quặng sắt đen nặng tay cạnh cửa hầm mỏ.', en: 'Dense black iron beside the mine shaft.' },
+        actionBtnText: { vi: 'Khai khoáng', en: 'Mine' },
+        qiGain: 7,
+        stoneGain: 3,
+        staminaCost: 2,
+        hint: { vi: 'Rèn Thanh Sương Linh Kiếm & Hài Đạp Trúc.', en: 'Forges Azure Frost Sword & Bamboo Boots.' },
+      },
+    ],
+  },
+};
+
+export const ZONES = REGION_WORLDS.thanh_khe_thon.zones;
+export const INTERACTABLES = REGION_WORLDS.thanh_khe_thon.interactables;

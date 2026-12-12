@@ -3,13 +3,31 @@ import { CHARACTERS, CharacterDef, REALMS, bi, fmt } from './game/data';
 import { audioEngine, hapticLight, hapticSuccess, playTone, type HeroAudioId } from './game/audio';
 import { SceneMode, WorldStage } from './game/titleStage';
 import { VirtualJoystick } from './game/joystick';
-import { INTERACTABLES, InteractableDef, WORLD_H, WORLD_W, ZONES } from './game/villageData';
+import { InteractableDef } from './game/villageData';
 import { VillageHudState } from './game/villageWorld';
 import { LoadingScene } from './game/loadingScene';
 import { TitleScene } from './game/titleScene';
 import { SelectScene } from './game/selectScene';
 import { PrologueScene } from './game/prologueScene';
 import { Lang, UI_TEXT, getLang, setLang, t } from './game/i18n';
+import {
+  EQUIP_CATALOG,
+  EquipSlot,
+  ITEMS,
+  QUESTS,
+  QuestActionKey,
+  RECIPES,
+  RegionId,
+  RpgState,
+  SLOT_NAMES,
+  TIER_NAMES,
+  WORLD_REGIONS,
+  computeGearBonuses,
+  countClaimableQuests,
+  createDefaultRpgState,
+  ensureRpgState,
+  getActiveTrackedQuest,
+} from './game/rpgSystems';
 
 interface PlayerProfile {
   characterId: CharacterDef['id'];
@@ -23,6 +41,7 @@ interface PlayerProfile {
   haptics: boolean;
   posX?: number;
   posY?: number;
+  rpg?: RpgState;
 }
 
 const PROFILE_KEY = 'pttt_phase1_profile';
@@ -45,17 +64,42 @@ let prologueTyping = false;
 let joystick: VirtualJoystick;
 let activeInteractable: InteractableDef | null = null;
 let lastZoneId = '';
-let lastNearbyId = '';
+let lastNearbyKey = '';
+let lastAmbience: 'valley' | 'bamboo' = 'valley';
 let posSaveAccum = 0;
+
+// Active RPG modal tab/selection state
+let activeQuestTab: 'main' | 'daily' = 'main';
+let activeCraftTab: 'alchemy' | 'forge' = 'alchemy';
+let selectedWorldRegion: RegionId = 'thanh_khe_thon';
+
+// Minimap painted artwork cache
+const minimapImgs: Record<'thanh_khe_thon' | 'van_moc_son_coc', HTMLImageElement> = {
+  thanh_khe_thon: Object.assign(new Image(), { src: './art/m5_map_thanh_khe.jpg' }),
+  van_moc_son_coc: Object.assign(new Image(), { src: './art/m5_map_van_moc.jpg' }),
+};
 
 function loadProfile(): PlayerProfile | null {
   try {
     const raw = localStorage.getItem(PROFILE_KEY);
     if (!raw) return null;
-    return JSON.parse(raw) as PlayerProfile;
+    const parsed = JSON.parse(raw) as PlayerProfile;
+    parsed.rpg = ensureRpgState(parsed.rpg);
+    return parsed;
   } catch {
     return null;
   }
+}
+
+function getRpg(): RpgState {
+  if (!profile) return createDefaultRpgState();
+  if (!profile.rpg) profile.rpg = createDefaultRpgState();
+  return profile.rpg;
+}
+
+function getMaxStamina(): number {
+  const b = computeGearBonuses(getRpg());
+  return 100 + b.maxStaminaBonus;
 }
 
 function saveProfile(): void {
@@ -68,6 +112,7 @@ function saveProfile(): void {
     const pos = v.getPosition();
     profile.posX = pos.x;
     profile.posY = pos.y;
+    getRpg().regionId = v.getRegionId();
   }
   try {
     localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
@@ -84,26 +129,54 @@ function okHaptic(): void {
   if (hapticsEnabled) hapticSuccess();
 }
 
+function addItemToBag(itemId: string, qty: number): void {
+  if (qty <= 0) return;
+  const rpg = getRpg();
+  rpg.inventory[itemId] = (rpg.inventory[itemId] || 0) + qty;
+}
+
+function recordQuestAction(action: QuestActionKey, amount = 1): void {
+  if (!profile) return;
+  const rpg = getRpg();
+  let updated = false;
+  for (const q of QUESTS) {
+    if (rpg.claimedQuests.includes(q.id)) continue;
+    if (q.action === action) {
+      const prev = rpg.questProgress[q.id] || 0;
+      const next = Math.min(q.target, prev + amount);
+      if (next !== prev) {
+        rpg.questProgress[q.id] = next;
+        updated = true;
+      }
+    }
+  }
+  if (updated) {
+    renderQuestTracker();
+    if ($('modal-quests').classList.contains('open')) renderQuestsModal();
+  }
+}
+
+function applyGearToWorld(): void {
+  const b = computeGearBonuses(getRpg());
+  stage?.getVillage()?.setSpeedMultiplier(1 + b.speedBonus / 100);
+}
+
 function applyLanguage(): void {
   const lang = getLang();
   document.documentElement.lang = lang;
 
-  // Highlight active lang buttons everywhere
   document.querySelectorAll<HTMLButtonElement>('.lang-btn').forEach((btn) => {
     btn.classList.toggle('active', btn.dataset.lang === lang);
   });
 
-  // Loading Screen (Màn 1) — plaque uses hand-painted bilingual artwork (m1_ui_plaque_full.png)
   const enterBtn = $<HTMLButtonElement>('btn-loading-enter');
   if (!enterBtn.disabled) {
     $('loading-btn-label').textContent = t(UI_TEXT.tapToEnter);
   }
 
-  // Title Screen (Màn 2) — plaque uses m1_ui_plaque_full.png; buttons are bilingual
   $('lbl-continue').textContent = t(UI_TEXT.btnContinue);
   $('lbl-start-new').textContent = t(UI_TEXT.btnStartNew);
 
-  // Character Select (Màn 3)
   $('lbl-select-header').textContent = t(UI_TEXT.selectHeader);
   $('lbl-back-title').textContent = t(UI_TEXT.btnBackTitle);
   $('lbl-stat-linh').textContent = t(UI_TEXT.statLinh);
@@ -114,16 +187,29 @@ function applyLanguage(): void {
   $<HTMLInputElement>('input-dao-hieu').placeholder = t(UI_TEXT.daoHieuPlaceholder);
   $('lbl-enter-world').textContent = t(UI_TEXT.btnEnterWorld);
 
-  // Prologue
   $('lbl-skip-prologue').textContent = t(UI_TEXT.btnSkipPrologue);
   const proHint = document.querySelector<HTMLElement>('.prologue-hint');
   if (proHint) proHint.textContent = t(UI_TEXT.prologueHint);
   prologueScene?.setLang(getLang());
 
-  // HUD & Modals
-  $('lbl-minimap-title').textContent = t(UI_TEXT.minimapTitle);
+  // Màn 5 HUD & 4 RPG Modals
   $('dash-label').textContent = t(UI_TEXT.dashLabel);
   $('btn-interact-cancel').textContent = t(UI_TEXT.btnLeave);
+  $('lbl-dock-quests').textContent = t(UI_TEXT.dockQuests);
+  $('lbl-dock-gear').textContent = t(UI_TEXT.dockGear);
+  $('lbl-dock-craft').textContent = t(UI_TEXT.dockCraft);
+  $('lbl-dock-worldmap').textContent = t(UI_TEXT.dockWorldMap);
+  $('lbl-quests-title').textContent = t(UI_TEXT.questsTitle);
+  $('lbl-qtab-main').textContent = t(UI_TEXT.qtabMain);
+  $('lbl-qtab-daily').textContent = t(UI_TEXT.qtabDaily);
+  $('lbl-gear-title').textContent = t(UI_TEXT.gearTitle);
+  $('lbl-bag-subhead').textContent = t(UI_TEXT.bagSubhead);
+  $('lbl-craft-title').textContent = t(UI_TEXT.craftTitle);
+  $('lbl-ctab-alchemy').textContent = t(UI_TEXT.ctabAlchemy);
+  $('lbl-ctab-forge').textContent = t(UI_TEXT.ctabForge);
+  $('lbl-worldmap-title').textContent = t(UI_TEXT.worldMapTitle);
+
+  // Settings & Rotate
   $('lbl-settings-title').textContent = t(UI_TEXT.settingsTitle);
   $('lbl-setting-lang').textContent = t(UI_TEXT.settingLang);
   $('lbl-setting-music').textContent = t(UI_TEXT.settingMusic);
@@ -136,9 +222,8 @@ function applyLanguage(): void {
   $('lbl-rotate-desc').textContent = t(UI_TEXT.rotateDesc);
   $('btn-dismiss-rotate').textContent = t(UI_TEXT.btnDismissRotate);
 
-  // Refresh dynamic screen contents
   lastZoneId = '';
-  lastNearbyId = '';
+  lastNearbyKey = '';
   renderTitleScreen();
   if (activeScreen === 'select') selectCharacter(selectedIdx, false);
   if (activeScreen === 'prologue') renderPrologue(true);
@@ -146,9 +231,11 @@ function applyLanguage(): void {
     renderHub();
     stage?.getVillage()?.refreshLanguage();
   }
-  if (activeInteractable) {
-    openInteractModal(activeInteractable, false);
-  }
+  if (activeInteractable) openInteractModal(activeInteractable, false);
+  if ($('modal-quests').classList.contains('open')) renderQuestsModal();
+  if ($('modal-gear').classList.contains('open')) renderGearModal();
+  if ($('modal-craft').classList.contains('open')) renderCraftModal();
+  if ($('modal-worldmap').classList.contains('open')) renderWorldMapModal();
 }
 
 function showScreen(screen: SceneMode): void {
@@ -165,6 +252,7 @@ function showScreen(screen: SceneMode): void {
   } else if (screen === 'prologue') {
     audioEngine.setSceneAudio('prologue', prologueStep === 1 ? 'bamboo' : 'valley');
   } else if (screen === 'hub') {
+    lastAmbience = 'valley';
     audioEngine.setSceneAudio('village', 'valley');
   }
 
@@ -200,8 +288,11 @@ function showScreen(screen: SceneMode): void {
 
   if (screen === 'hub' && profile) {
     const char = CHARACTERS.find((c) => c.id === profile!.characterId) || CHARACTERS[0];
-    stage.enterVillage(profile.characterId, char.sprite, profile.daoHieu, profile.posX, profile.posY);
+    const rpg = getRpg();
+    stage.enterVillage(profile.characterId, char.sprite, profile.daoHieu, rpg.regionId, profile.posX, profile.posY);
     stage.getVillage()?.refreshLanguage();
+    applyGearToWorld();
+    if (profile.realm >= 1) recordQuestAction('reach_realm_1', 1);
     renderHub();
   }
 }
@@ -278,7 +369,6 @@ function renderPrologue(instantText = false): void {
   $('lbl-next-prologue').textContent =
     step >= lines.length - 1 ? t(UI_TEXT.btnEnterVillage) : t(UI_TEXT.btnNext);
 
-  // Sync 3 jade progress dots
   const dots = document.querySelectorAll<HTMLElement>('#prologue-dots .prologue-dot');
   dots.forEach((dot, i) => {
     dot.classList.toggle('active', i === step);
@@ -321,7 +411,6 @@ function advancePrologue(): void {
   const cur = profile;
   if (!cur) return;
 
-  // First tap while typing completes the current dialogue line immediately
   if (prologueTyping) {
     if (prologueTypeTimer !== null) {
       window.clearInterval(prologueTypeTimer);
@@ -351,93 +440,134 @@ function advancePrologue(): void {
   }
 }
 
+function renderQuestTracker(): void {
+  const rpg = getRpg();
+  const claimable = countClaimableQuests(rpg);
+  const badge = $('badge-quests');
+  badge.style.display = claimable > 0 ? 'inline-flex' : 'none';
+  badge.textContent = String(claimable);
+
+  const trackerBtn = $('quest-tracker-pill');
+  const q = getActiveTrackedQuest(rpg);
+  if (!q) {
+    $('quest-tracker-text').textContent = t(UI_TEXT.allQuestsDone);
+    trackerBtn.classList.remove('claimable');
+    return;
+  }
+  const prog = Math.min(q.target, rpg.questProgress[q.id] || 0);
+  const ready = prog >= q.target;
+  trackerBtn.classList.toggle('claimable', ready);
+  $('quest-tracker-text').textContent = ready
+    ? `${bi(q.title)} — ${t(UI_TEXT.btnClaim)}!`
+    : `${bi(q.title)} (${prog}/${q.target})`;
+}
+
 function renderHub(): void {
   if (!profile) return;
   const char = CHARACTERS.find((c) => c.id === profile!.characterId) || CHARACTERS[0];
   const avatar = $('hub-avatar');
-  avatar.innerHTML = char.sprite ? `<img src="${char.sprite}" alt="${char.name}">` : `<span>${char.emblem}</span>`;
+  avatar.innerHTML = `<img src="${char.portrait}" alt="${char.name}">`;
   $('hub-dao-hieu').textContent = profile.daoHieu;
   const curRealm = REALMS[profile.realm] || REALMS[0];
   $('hub-realm').textContent = bi(curRealm.name);
   $('hub-qi').textContent = fmt(profile.qi);
   $('hub-stones').textContent = fmt(profile.stones);
-  $('hub-stamina').textContent = `${profile.stamina}/100`;
+  const maxStam = getMaxStamina();
+  profile.stamina = Math.min(maxStam, profile.stamina);
+  $('hub-stamina').textContent = `${profile.stamina}/${maxStam}`;
   const pct = Math.min(100, Math.round((profile.qi / curRealm.need) * 100));
   $('hub-qi-fill').style.width = `${pct}%`;
+
+  const regId = stage?.getVillage()?.getRegionId() || getRpg().regionId;
+  const regDef = WORLD_REGIONS.find((r) => r.id === regId) || WORLD_REGIONS[0];
+  $('lbl-minimap-title').textContent = bi(regDef.name);
+
+  renderQuestTracker();
 }
 
 function addRewards(qi: number, stones: number, staminaDelta: number, floatMsg?: string): void {
   if (!profile) return;
+  const maxStam = getMaxStamina();
   profile.qi += qi;
   profile.stones += stones;
-  profile.stamina = Math.max(0, Math.min(100, profile.stamina + staminaDelta));
+  profile.stamina = Math.max(0, Math.min(maxStam, profile.stamina + staminaDelta));
 
   const v = stage.getVillage();
   if (floatMsg && v) {
     v.spawnWorldFloat(floatMsg, 0xfff3c4);
   }
 
-  const curRealm = REALMS[profile.realm];
-  if (curRealm && profile.qi >= curRealm.need && profile.realm < REALMS.length - 1) {
+  let broke = false;
+  while (profile.realm < REALMS.length - 1 && profile.qi >= REALMS[profile.realm].need) {
     profile.realm += 1;
+    broke = true;
     const nextRealm = REALMS[profile.realm];
+    if (profile.realm >= 1) recordQuestAction('reach_realm_1', 1);
+    v?.spawnWorldFloat(UI_TEXT.breakthroughFloat(bi(nextRealm.name)), 0x9ef5c8, -142);
+  }
+  if (broke) {
     audioEngine.playUiJadeConfirm();
     okHaptic();
-    v?.spawnWorldFloat(UI_TEXT.breakthroughFloat(bi(nextRealm.name)), 0x9ef5c8, -134);
+    v?.triggerInteractEffect(0x7df5c3);
   }
 
   saveProfile();
   renderHub();
 }
 
-function drawMinimap(px: number, py: number): void {
+function drawMinimap(state: VillageHudState): void {
   const canvas = $<HTMLCanvasElement>('village-minimap');
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
   const w = canvas.width;
   const h = canvas.height;
-  const sx = w / WORLD_W;
-  const sy = h / WORLD_H;
+  const sx = w / state.worldW;
+  const sy = h / state.worldH;
 
   ctx.clearRect(0, 0, w, h);
-  ctx.fillStyle = '#b9cf8e';
-  ctx.fillRect(0, 0, w, h);
-
-  for (const z of ZONES) {
-    ctx.fillStyle = z.color;
-    ctx.globalAlpha = 0.48;
-    ctx.fillRect(z.x * sx, z.y * sy, z.w * sx, z.h * sy);
+  const mapImg = state.regionId === 'van_moc_son_coc' ? minimapImgs.van_moc_son_coc : minimapImgs.thanh_khe_thon;
+  if (mapImg.complete && mapImg.naturalWidth > 0) {
+    ctx.drawImage(mapImg, 0, 0, w, h);
+  } else {
+    ctx.fillStyle = '#a8c284';
+    ctx.fillRect(0, 0, w, h);
   }
-  ctx.globalAlpha = 1;
 
-  ctx.fillStyle = '#5fa8c9';
-  ctx.fillRect(970 * sx, 0, 140 * sx, h);
+  // Subtle vignette edge
+  ctx.strokeStyle = 'rgba(54, 26, 10, 0.45)';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(1, 1, w - 2, h - 2);
 
-  ctx.fillStyle = '#e9dcc0';
-  ctx.fillRect(380 * sx, 495 * sy, 1740 * sx, 58 * sy);
-  ctx.fillRect(380 * sx, 1095 * sy, 1540 * sx, 56 * sy);
-  ctx.fillRect(435 * sx, 515 * sy, 56 * sx, 625 * sy);
-  ctx.fillRect(1475 * sx, 515 * sy, 56 * sx, 625 * sy);
-
-  ctx.fillStyle = '#a97244';
-  ctx.fillRect(946 * sx, 472 * sy, 188 * sx, 100 * sy);
-  ctx.fillRect(946 * sx, 1072 * sy, 188 * sx, 100 * sy);
-
-  for (const item of INTERACTABLES) {
-    ctx.fillStyle = '#f7d278';
-    ctx.strokeStyle = '#462d1c';
-    ctx.lineWidth = 1.2;
+  // Landmarks, Teleport Array & Ready Gatherables
+  for (const item of state.interactables) {
+    if (item.kind === 'gather' && !state.gatherReadyMap[item.id]) continue;
     ctx.beginPath();
-    ctx.arc(item.x * sx, item.y * sy, 3.1, 0, Math.PI * 2);
+    if (item.kind === 'teleport') {
+      ctx.fillStyle = '#56f0be';
+      ctx.strokeStyle = '#143d2c';
+      ctx.lineWidth = 1.5;
+      ctx.arc(item.x * sx, item.y * sy, 4.2, 0, Math.PI * 2);
+    } else if (item.kind === 'gather') {
+      ctx.fillStyle = '#9ef5c8';
+      ctx.strokeStyle = '#1b4a34';
+      ctx.lineWidth = 1;
+      ctx.arc(item.x * sx, item.y * sy, 2.4, 0, Math.PI * 2);
+    } else {
+      ctx.fillStyle = '#f9d475';
+      ctx.strokeStyle = '#3f200c';
+      ctx.lineWidth = 1.2;
+      ctx.arc(item.x * sx, item.y * sy, 3.0, 0, Math.PI * 2);
+    }
     ctx.fill();
     ctx.stroke();
   }
 
-  ctx.fillStyle = '#e04f3d';
-  ctx.strokeStyle = '#fffaf0';
+  // Player crimson-gold pin
+  ctx.fillStyle = '#e84838';
+  ctx.strokeStyle = '#fff9e6';
   ctx.lineWidth = 1.8;
   ctx.beginPath();
-  ctx.arc(px * sx, py * sy, 4.2, 0, Math.PI * 2);
+  ctx.arc(state.x * sx, state.y * sy, 4.2, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
 }
@@ -445,21 +575,26 @@ function drawMinimap(px: number, py: number): void {
 function handleVillageHud(state: VillageHudState): void {
   if (state.zone.id !== lastZoneId) {
     lastZoneId = state.zone.id;
-    $('zone-icon').textContent = state.zone.icon;
     $('zone-name').textContent = bi(state.zone.name);
+    const nextAmb = state.zone.ambience === 'bamboo' ? 'bamboo' : 'valley';
+    if (nextAmb !== lastAmbience) {
+      lastAmbience = nextAmb;
+      audioEngine.setSceneAudio('village', nextAmb);
+    }
   }
 
-  const nearbyId = state.nearby ? state.nearby.id : '';
-  if (nearbyId !== lastNearbyId) {
-    lastNearbyId = nearbyId;
+  const nearbyKey = state.nearby ? `${state.nearby.id}:${state.nearbyCooldownSec}` : '';
+  if (nearbyKey !== lastNearbyKey) {
+    lastNearbyKey = nearbyKey;
     const btn = $('btn-interact');
     if (state.nearby) {
-      btn.classList.remove('disabled');
-      $('interact-icon').textContent = state.nearby.icon;
-      $('interact-label').textContent = bi(state.nearby.actionLabel);
+      const cooling = state.nearby.kind === 'gather' && state.nearbyCooldownSec > 0;
+      btn.classList.toggle('disabled', cooling);
+      $('interact-label').textContent = cooling
+        ? `${bi(state.nearby.name)} (${state.nearbyCooldownSec}s)`
+        : bi(state.nearby.actionLabel);
     } else {
       btn.classList.add('disabled');
-      $('interact-icon').textContent = '💬';
       $('interact-label').textContent = t(UI_TEXT.interactDefault);
     }
   }
@@ -468,7 +603,7 @@ function handleVillageHud(state: VillageHudState): void {
   $('meditate-label').textContent = state.meditating ? t(UI_TEXT.meditateActive) : t(UI_TEXT.meditateIdle);
   $('dash-cd-fill').style.height = `${Math.round(state.dashCooldownRatio * 100)}%`;
 
-  drawMinimap(state.x, state.y);
+  drawMinimap(state);
 
   posSaveAccum += 1;
   if (posSaveAccum > 180) {
@@ -480,9 +615,9 @@ function handleVillageHud(state: VillageHudState): void {
 function openInteractModal(item: InteractableDef, withSound = true): void {
   activeInteractable = item;
   joystick?.reset();
-  $('interact-modal-title').textContent = `${item.icon} ${bi(item.speaker)}`;
+  $('interact-modal-title').textContent = bi(item.speaker);
   $('interact-modal-text').textContent = bi(item.dialogue);
-  $('interact-modal-hint').textContent = `💡 ${bi(item.hint)}`;
+  $('interact-modal-hint').textContent = bi(item.hint);
   $('btn-interact-do').textContent = bi(item.actionBtnText);
   $('modal-interact').classList.add('open');
   if (withSound) {
@@ -496,6 +631,347 @@ function closeInteractModal(): void {
   $('modal-interact').classList.remove('open');
 }
 
+/* =========================================================
+   4 INTERACTIVE CARVED-WOOD RPG MODALS
+   ========================================================= */
+
+function renderQuestsModal(): void {
+  const rpg = getRpg();
+  const list = $('quest-list');
+  list.innerHTML = '';
+
+  document.querySelectorAll<HTMLButtonElement>('#quest-tabs .rpg-tab-btn').forEach((b) => {
+    b.classList.toggle('active', b.dataset.qtab === activeQuestTab);
+  });
+
+  const filtered = QUESTS.filter((q) => q.category === activeQuestTab);
+  for (const q of filtered) {
+    const claimed = rpg.claimedQuests.includes(q.id);
+    const prog = Math.min(q.target, rpg.questProgress[q.id] || 0);
+    const canClaim = !claimed && prog >= q.target;
+
+    const rewardParts = [`+${q.rewardQi} ${t(UI_TEXT.qiLabel)}`, `+${q.rewardStones} ${t(UI_TEXT.stoneLabel)}`];
+    if (q.rewardItem && ITEMS[q.rewardItem.itemId]) {
+      rewardParts.push(`+${q.rewardItem.qty} ${bi(ITEMS[q.rewardItem.itemId].name)}`);
+    }
+
+    const row = document.createElement('div');
+    row.className = 'rpg-card-row';
+    row.innerHTML = `
+      <div class="rpg-card-copy">
+        <div class="rpg-card-title">${bi(q.title)} <span>(${prog}/${q.target})</span></div>
+        <p class="rpg-card-desc">${bi(q.desc)}</p>
+        <div class="rpg-card-meta">${rewardParts.join(' · ')}</div>
+      </div>
+    `;
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = canClaim ? 'wood-action-btn gold' : 'wood-action-btn';
+    btn.disabled = !canClaim;
+    btn.style.opacity = canClaim ? '1' : '0.58';
+    btn.textContent = claimed ? t(UI_TEXT.lblClaimed) : canClaim ? t(UI_TEXT.btnClaim) : t(UI_TEXT.lblInProgress);
+
+    if (canClaim) {
+      btn.addEventListener('click', () => {
+        if (q.category === 'main') {
+          rpg.claimedQuests.push(q.id);
+        } else {
+          // Repeatable daily resets progress after claiming!
+          rpg.questProgress[q.id] = 0;
+        }
+        if (q.rewardItem) addItemToBag(q.rewardItem.itemId, q.rewardItem.qty);
+        audioEngine.playUiJadeConfirm();
+        okHaptic();
+        addRewards(q.rewardQi, q.rewardStones, 0, `+${q.rewardQi} ${t(UI_TEXT.qiLabel)} · +${q.rewardStones} ${t(UI_TEXT.stoneLabel)}`);
+        renderQuestsModal();
+      });
+    }
+
+    row.appendChild(btn);
+    list.appendChild(row);
+  }
+}
+
+function renderGearModal(): void {
+  const rpg = getRpg();
+  const slotsGrid = $('gear-slots-grid');
+  slotsGrid.innerHTML = '';
+
+  const slots: EquipSlot[] = ['weapon', 'robe', 'jade', 'boots'];
+  for (const s of slots) {
+    const eqId = rpg.equipped[s];
+    const eq = eqId ? EQUIP_CATALOG[eqId] : null;
+    const box = document.createElement('div');
+    box.className = 'gear-slot-box' + (eq ? ' filled' : '');
+    box.innerHTML = `
+      <span class="gear-slot-lbl">${bi(SLOT_NAMES[s])}</span>
+      <span class="gear-slot-val">${eq ? bi(eq.name) : '—'}</span>
+    `;
+    slotsGrid.appendChild(box);
+  }
+
+  const b = computeGearBonuses(rpg);
+  $('gear-bonus-bar').innerHTML = `
+    <span>+${b.qiBonus} ${t(UI_TEXT.qiLabel)}</span>
+    <span>+${b.gatherBonus} ${getLang() === 'en' ? 'Yield' : 'Thu thập'}</span>
+    <span>+${b.maxStaminaBonus} ${t(UI_TEXT.staminaLabel)}</span>
+    <span>+${b.speedBonus}% ${getLang() === 'en' ? 'Speed' : 'Tốc độ'}</span>
+  `;
+
+  const bag = $('bag-items-list');
+  bag.innerHTML = '';
+  let count = 0;
+
+  // 1. Owned Equipment pieces
+  for (const eqId of rpg.ownedEquips) {
+    const eq = EQUIP_CATALOG[eqId];
+    if (!eq) continue;
+    count++;
+    const isEquipped = rpg.equipped[eq.slot] === eq.id;
+    const row = document.createElement('div');
+    row.className = 'rpg-card-row';
+    row.innerHTML = `
+      <div class="rpg-card-copy">
+        <div class="rpg-card-title">
+          <span class="tier-pill t${eq.tier}">${bi(TIER_NAMES[eq.tier])}</span>
+          ${bi(eq.name)}
+        </div>
+        <p class="rpg-card-desc">${bi(eq.desc)}</p>
+      </div>
+    `;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = isEquipped ? 'wood-action-btn' : 'wood-action-btn gold';
+    btn.disabled = isEquipped;
+    btn.style.opacity = isEquipped ? '0.68' : '1';
+    btn.textContent = isEquipped ? t(UI_TEXT.lblEquipped) : t(UI_TEXT.btnEquip);
+    if (!isEquipped) {
+      btn.addEventListener('click', () => {
+        rpg.equipped[eq.slot] = eq.id;
+        applyGearToWorld();
+        recordQuestAction('equip_any', 1);
+        audioEngine.playUiJadeConfirm();
+        okHaptic();
+        saveProfile();
+        renderHub();
+        renderGearModal();
+      });
+    }
+    row.appendChild(btn);
+    bag.appendChild(row);
+  }
+
+  // 2. Pills & Materials in inventory
+  for (const [itemId, qty] of Object.entries(rpg.inventory)) {
+    if (qty <= 0) continue;
+    const def = ITEMS[itemId];
+    if (!def) continue;
+    count++;
+    const row = document.createElement('div');
+    row.className = 'rpg-card-row';
+    row.innerHTML = `
+      <div class="rpg-card-copy">
+        <div class="rpg-card-title">
+          <span class="item-dot" style="background:${def.color};"></span>
+          ${bi(def.name)} <span>×${qty}</span>
+        </div>
+        <p class="rpg-card-desc">${bi(def.desc)}</p>
+      </div>
+    `;
+    if (def.kind === 'pill') {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'wood-action-btn gold';
+      btn.textContent = t(UI_TEXT.btnUsePill);
+      btn.addEventListener('click', () => {
+        if ((rpg.inventory[itemId] || 0) <= 0) return;
+        rpg.inventory[itemId] -= 1;
+        recordQuestAction('use_pill', 1);
+        audioEngine.playUiJadeConfirm();
+        okHaptic();
+        const parts: string[] = [];
+        if (def.qiUse) parts.push(`+${def.qiUse} ${t(UI_TEXT.qiLabel)}`);
+        if (def.staminaUse) parts.push(`+${def.staminaUse} ${t(UI_TEXT.staminaLabel)}`);
+        addRewards(def.qiUse || 0, 0, def.staminaUse || 0, parts.join(' · '));
+        renderGearModal();
+      });
+      row.appendChild(btn);
+    }
+    bag.appendChild(row);
+  }
+
+  if (count === 0) {
+    bag.innerHTML = `<p class="rpg-card-desc" style="padding:10px;text-align:center;">${t(UI_TEXT.emptyBag)}</p>`;
+  }
+}
+
+function renderCraftModal(): void {
+  if (!profile) return;
+  const rpg = getRpg();
+  const list = $('craft-list');
+  list.innerHTML = '';
+
+  document.querySelectorAll<HTMLButtonElement>('#craft-tabs .rpg-tab-btn').forEach((b) => {
+    b.classList.toggle('active', b.dataset.ctab === activeCraftTab);
+  });
+
+  const filtered = RECIPES.filter((r) => r.tab === activeCraftTab);
+  for (const rec of filtered) {
+    const realmOk = profile.realm >= rec.realmReq;
+    const alreadyOwned = rec.resultType === 'equip' && rpg.ownedEquips.includes(rec.resultId);
+    const stonesOk = profile.stones >= rec.stoneCost;
+    const ingOk = rec.ingredients.every((ing) => (rpg.inventory[ing.itemId] || 0) >= ing.qty);
+    const canCraft = realmOk && !alreadyOwned && stonesOk && ingOk;
+
+    const title =
+      rec.resultType === 'equip'
+        ? bi(EQUIP_CATALOG[rec.resultId].name)
+        : bi(ITEMS[rec.resultId].name);
+    const tier =
+      rec.resultType === 'equip'
+        ? EQUIP_CATALOG[rec.resultId].tier
+        : ITEMS[rec.resultId].tier;
+
+    const ingHtml = rec.ingredients
+      .map((ing) => {
+        const have = rpg.inventory[ing.itemId] || 0;
+        const ok = have >= ing.qty;
+        const col = ok ? '#1d7557' : '#a6382b';
+        return `<span style="color:${col};">${bi(ITEMS[ing.itemId].name)} ${have}/${ing.qty}</span>`;
+      })
+      .join(' · ');
+    const stoneCol = stonesOk ? '#1d7557' : '#a6382b';
+
+    const row = document.createElement('div');
+    row.className = 'rpg-card-row';
+    row.innerHTML = `
+      <div class="rpg-card-copy">
+        <div class="rpg-card-title">
+          <span class="tier-pill t${tier}">${bi(TIER_NAMES[tier])}</span>
+          ${title}
+        </div>
+        <p class="rpg-card-desc">${bi(rec.desc)}</p>
+        <div class="rpg-card-meta">
+          ${ingHtml} · <span style="color:${stoneCol};">${rec.stoneCost} ${t(UI_TEXT.stoneLabel)}</span>
+        </div>
+      </div>
+    `;
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = canCraft ? 'wood-action-btn gold' : 'wood-action-btn';
+    btn.disabled = !canCraft;
+    btn.style.opacity = canCraft ? '1' : '0.56';
+    if (alreadyOwned) {
+      btn.textContent = t(UI_TEXT.lblOwned);
+    } else if (!realmOk) {
+      btn.textContent = UI_TEXT.lblLockedRealm(bi(REALMS[rec.realmReq].name));
+    } else {
+      btn.textContent = t(UI_TEXT.btnCraftDo);
+    }
+
+    if (canCraft) {
+      btn.addEventListener('click', () => {
+        if (!profile) return;
+        profile.stones -= rec.stoneCost;
+        for (const ing of rec.ingredients) {
+          rpg.inventory[ing.itemId] = Math.max(0, (rpg.inventory[ing.itemId] || 0) - ing.qty);
+        }
+        if (rec.resultType === 'equip') {
+          rpg.ownedEquips.push(rec.resultId);
+          const eq = EQUIP_CATALOG[rec.resultId];
+          // Auto-equip if slot empty or new gear is higher tier
+          const curId = rpg.equipped[eq.slot];
+          if (!curId || EQUIP_CATALOG[curId].tier < eq.tier) {
+            rpg.equipped[eq.slot] = eq.id;
+            applyGearToWorld();
+            recordQuestAction('equip_any', 1);
+          }
+          recordQuestAction('craft_equip', 1);
+        } else {
+          addItemToBag(rec.resultId, rec.resultQty);
+          recordQuestAction('craft_pill', 1);
+        }
+        audioEngine.playUiJadeConfirm();
+        okHaptic();
+        stage.getVillage()?.spawnWorldFloat(`+${title}`, 0x9ef5c8);
+        saveProfile();
+        renderHub();
+        renderCraftModal();
+      });
+    }
+
+    row.appendChild(btn);
+    list.appendChild(row);
+  }
+}
+
+function renderWorldMapModal(): void {
+  if (!profile) return;
+  const rpg = getRpg();
+  const pinsWrap = $('worldmap-pins');
+  pinsWrap.innerHTML = '';
+
+  for (const reg of WORLD_REGIONS) {
+    const unlocked = profile.realm >= reg.realmReq;
+    const isCurrent = rpg.regionId === reg.id;
+    const isSel = selectedWorldRegion === reg.id;
+
+    const pin = document.createElement('button');
+    pin.type = 'button';
+    pin.className = 'wm-pin-btn' + (isSel ? ' selected' : '') + (!unlocked ? ' locked' : '');
+    pin.style.left = `${reg.mapPin.xPct}%`;
+    pin.style.top = `${reg.mapPin.yPct}%`;
+    const subLabel = isCurrent
+      ? t(UI_TEXT.lblHere)
+      : unlocked
+        ? bi(REALMS[reg.realmReq].name)
+        : UI_TEXT.lblLockedRealm(bi(REALMS[reg.realmReq].name));
+    pin.innerHTML = `<span>${bi(reg.name)}</span><span class="wm-pin-sub">${subLabel}</span>`;
+    pin.addEventListener('click', () => {
+      selectedWorldRegion = reg.id;
+      audioEngine.playUiWoodClick();
+      tapHaptic();
+      renderWorldMapModal();
+    });
+    pinsWrap.appendChild(pin);
+  }
+
+  const sel = WORLD_REGIONS.find((r) => r.id === selectedWorldRegion) || WORLD_REGIONS[0];
+  const unlocked = profile.realm >= sel.realmReq;
+  const isCurrent = rpg.regionId === sel.id;
+  $('wm-sel-name').textContent = bi(sel.name);
+  $('wm-sel-req').textContent = bi(REALMS[sel.realmReq].name);
+  $('wm-sel-desc').textContent = `${bi(sel.desc)} (${bi(sel.activities)})`;
+
+  const tpBtn = $<HTMLButtonElement>('btn-wm-teleport');
+  if (isCurrent) {
+    tpBtn.textContent = t(UI_TEXT.lblHere);
+    tpBtn.disabled = true;
+    tpBtn.style.opacity = '0.58';
+  } else if (!sel.playable) {
+    tpBtn.textContent = t(UI_TEXT.lblComingSoon);
+    tpBtn.disabled = true;
+    tpBtn.style.opacity = '0.62';
+  } else if (!unlocked) {
+    tpBtn.textContent = UI_TEXT.lblLockedRealm(bi(REALMS[sel.realmReq].name));
+    tpBtn.disabled = true;
+    tpBtn.style.opacity = '0.58';
+  } else {
+    tpBtn.textContent = t(UI_TEXT.btnTeleport);
+    tpBtn.disabled = false;
+    tpBtn.style.opacity = '1';
+  }
+}
+
+function closeAllRpgModals(): void {
+  $('modal-quests').classList.remove('open');
+  $('modal-gear').classList.remove('open');
+  $('modal-craft').classList.remove('open');
+  $('modal-worldmap').classList.remove('open');
+}
+
 function syncAudioUI(): void {
   const allMuted = !musicEnabled && !soundEnabled;
   $('btn-sound').classList.toggle('muted', allMuted);
@@ -507,11 +983,9 @@ function syncAudioUI(): void {
 }
 
 async function boot(): Promise<void> {
-  // Initialize studio audio engine (iOS unlock listeners + preload Dawn BGM & Valley ambience)
   audioEngine.init(musicEnabled, soundEnabled);
   audioEngine.setSceneAudio('dawn', 'valley');
 
-  // Wire VI / EN language buttons immediately (synced across Màn 1, Màn 2 & all screens!)
   document.querySelectorAll<HTMLButtonElement>('.lang-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
       const next = (btn.dataset.lang === 'en' ? 'en' : 'vi') as Lang;
@@ -550,7 +1024,6 @@ async function boot(): Promise<void> {
     loadingScene.setProgress(clamped);
     $('loading-fill').style.width = `${clamped}%`;
 
-    // 4-frame blooming golden lotus progression with ascending pentatonic shimmer!
     const lotusStage = clamped < 28 ? 1 : clamped < 58 ? 2 : clamped < 86 ? 3 : 4;
     if (lotusStage !== lastLotusStage) {
       lastLotusStage = lotusStage;
@@ -588,13 +1061,7 @@ async function boot(): Promise<void> {
       requestAnimationFrame(step);
     });
 
-  stage = new WorldStage(() => {
-    if (activeScreen === 'select') {
-      const c = CHARACTERS[selectedIdx];
-      audioEngine.playHeroSfx(c.id as HeroAudioId, 'celebrate');
-      tapHaptic();
-    }
-  });
+  stage = new WorldStage();
 
   const smoothWait = loadTick();
   await stage.mount($('pixi-host'), (pct) => {
@@ -606,7 +1073,8 @@ async function boot(): Promise<void> {
   const village = stage.getVillage();
   village?.setCallbacks(handleVillageHud, (qiAmt) => {
     if (!profile) return;
-    const gain = qiAmt + profile.realm;
+    const bonuses = computeGearBonuses(getRpg());
+    const gain = qiAmt + profile.realm + bonuses.qiBonus;
     audioEngine.playQiPickup();
     addRewards(gain, 0, 1, `+${gain} ${t(UI_TEXT.qiLabel)}`);
   });
@@ -660,6 +1128,7 @@ async function boot(): Promise<void> {
       localStorage.removeItem(PROFILE_KEY);
       profile = null;
       $('modal-settings').classList.remove('open');
+      closeAllRpgModals();
       showScreen('title');
     }
   });
@@ -699,6 +1168,7 @@ async function boot(): Promise<void> {
       music: musicEnabled,
       sound: soundEnabled,
       haptics: hapticsEnabled,
+      rpg: createDefaultRpgState(),
     };
     saveProfile();
     prologueStep = 0;
@@ -719,12 +1189,49 @@ async function boot(): Promise<void> {
     showScreen('hub');
   });
 
+  // Màn 5: Context-smart Interact / Gather / Teleport Button
   $('btn-interact').addEventListener('click', () => {
-    const near = stage.getVillage()?.getNearbyInteractable();
-    if (!near) {
+    const v = stage.getVillage();
+    const near = v?.getNearbyInteractable();
+    if (!near || !profile) {
       playTone(soundEnabled, 320, 0.06, 'sine', 0.03);
       return;
     }
+
+    if (near.kind === 'teleport') {
+      joystick.reset();
+      selectedWorldRegion = getRpg().regionId;
+      renderWorldMapModal();
+      $('modal-worldmap').classList.add('open');
+      audioEngine.playPrologueScroll();
+      tapHaptic();
+      return;
+    }
+
+    if (near.kind === 'gather') {
+      if (v!.getGatherCooldown(near.id) > 0) {
+        playTone(soundEnabled, 280, 0.06, 'sine', 0.03);
+        return;
+      }
+      if (near.staminaCost > 0 && profile.stamina < near.staminaCost) {
+        v!.spawnWorldFloat(t(UI_TEXT.lowStamina), 0xf5b5a8);
+        playTone(soundEnabled, 260, 0.1, 'sawtooth', 0.04);
+        return;
+      }
+      v!.consumeGatherNode(near.id);
+      const bonuses = computeGearBonuses(getRpg());
+      const qty = (near.dropQty || 1) + bonuses.gatherBonus;
+      const qiTotal = near.qiGain + bonuses.qiBonus;
+      if (near.dropItemId) addItemToBag(near.dropItemId, qty);
+      recordQuestAction('gather_any', 1);
+      recordQuestAction('daily_gather', 1);
+      audioEngine.playQiPickup();
+      okHaptic();
+      const itemLabel = near.dropItemId && ITEMS[near.dropItemId] ? `+${qty} ${bi(ITEMS[near.dropItemId].name)}` : '';
+      addRewards(qiTotal, near.stoneGain, -near.staminaCost, `${itemLabel} · +${qiTotal} ${t(UI_TEXT.qiLabel)}`);
+      return;
+    }
+
     openInteractModal(near);
   });
 
@@ -745,17 +1252,115 @@ async function boot(): Promise<void> {
       closeInteractModal();
       return;
     }
+    const bonuses = computeGearBonuses(getRpg());
+    const qiGain = item.qiGain > 0 ? item.qiGain + bonuses.qiBonus : 0;
     const parts: string[] = [];
-    if (item.qiGain > 0) parts.push(`+${item.qiGain} ${t(UI_TEXT.qiLabel)}`);
+    if (qiGain > 0) parts.push(`+${qiGain} ${t(UI_TEXT.qiLabel)}`);
     if (item.stoneGain > 0) parts.push(`+${item.stoneGain} ${t(UI_TEXT.stoneLabel)}`);
+    if (item.dropItemId && ITEMS[item.dropItemId]) {
+      const qty = (item.dropQty || 1) + (bonuses.gatherBonus > 0 ? 1 : 0);
+      addItemToBag(item.dropItemId, qty);
+      parts.push(`+${qty} ${bi(ITEMS[item.dropItemId].name)}`);
+    }
     if (item.staminaCost < 0) parts.push(`+${-item.staminaCost} ${t(UI_TEXT.staminaLabel)}`);
+
+    if (item.questHook) recordQuestAction(item.questHook, 1);
+
     audioEngine.playUiJadeConfirm();
     okHaptic();
     const char = CHARACTERS.find((c) => c.id === profile!.characterId);
     const accentNum = char ? parseInt(char.accent.replace('#', ''), 16) : 0xf7d278;
     stage.getVillage()?.triggerInteractEffect(accentNum);
-    addRewards(item.qiGain, item.stoneGain, -item.staminaCost, parts.join(' · '));
+    addRewards(qiGain, item.stoneGain, -item.staminaCost, parts.join(' · '));
     closeInteractModal();
+  });
+
+  // 4 RPG Modal Openers & Closers
+  const openQuests = () => {
+    joystick.reset();
+    closeAllRpgModals();
+    renderQuestsModal();
+    $('modal-quests').classList.add('open');
+    audioEngine.playUiWoodClick();
+    tapHaptic();
+  };
+  $('btn-open-quests').addEventListener('click', openQuests);
+  $('quest-tracker-pill').addEventListener('click', openQuests);
+  $('btn-close-quests').addEventListener('click', () => {
+    audioEngine.playUiWoodClick();
+    $('modal-quests').classList.remove('open');
+  });
+  document.querySelectorAll<HTMLButtonElement>('#quest-tabs .rpg-tab-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      activeQuestTab = btn.dataset.qtab === 'daily' ? 'daily' : 'main';
+      audioEngine.playUiWoodClick();
+      renderQuestsModal();
+    });
+  });
+
+  $('btn-open-gear').addEventListener('click', () => {
+    joystick.reset();
+    closeAllRpgModals();
+    renderGearModal();
+    $('modal-gear').classList.add('open');
+    audioEngine.playUiWoodClick();
+    tapHaptic();
+  });
+  $('btn-close-gear').addEventListener('click', () => {
+    audioEngine.playUiWoodClick();
+    $('modal-gear').classList.remove('open');
+  });
+
+  $('btn-open-craft').addEventListener('click', () => {
+    joystick.reset();
+    closeAllRpgModals();
+    renderCraftModal();
+    $('modal-craft').classList.add('open');
+    audioEngine.playUiWoodClick();
+    tapHaptic();
+  });
+  $('btn-close-craft').addEventListener('click', () => {
+    audioEngine.playUiWoodClick();
+    $('modal-craft').classList.remove('open');
+  });
+  document.querySelectorAll<HTMLButtonElement>('#craft-tabs .rpg-tab-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      activeCraftTab = btn.dataset.ctab === 'forge' ? 'forge' : 'alchemy';
+      audioEngine.playUiWoodClick();
+      renderCraftModal();
+    });
+  });
+
+  $('btn-open-worldmap').addEventListener('click', () => {
+    joystick.reset();
+    closeAllRpgModals();
+    selectedWorldRegion = getRpg().regionId;
+    renderWorldMapModal();
+    $('modal-worldmap').classList.add('open');
+    audioEngine.playPrologueScroll();
+    tapHaptic();
+  });
+  $('btn-close-worldmap').addEventListener('click', () => {
+    audioEngine.playUiWoodClick();
+    $('modal-worldmap').classList.remove('open');
+  });
+  $('btn-wm-teleport').addEventListener('click', () => {
+    if (!profile) return;
+    const target = WORLD_REGIONS.find((r) => r.id === selectedWorldRegion);
+    if (!target || !target.playable || profile.realm < target.realmReq) return;
+    const rpg = getRpg();
+    if (rpg.regionId === target.id) return;
+    rpg.regionId = target.id;
+    stage.teleportRegion(target.id as 'thanh_khe_thon' | 'van_moc_son_coc');
+    if (target.id === 'van_moc_son_coc') recordQuestAction('visit_van_moc', 1);
+    $('modal-worldmap').classList.remove('open');
+    audioEngine.playUiJadeConfirm();
+    okHaptic();
+    lastZoneId = '';
+    lastNearbyKey = '';
+    saveProfile();
+    renderHub();
+    stage.getVillage()?.spawnWorldFloat(bi(target.name), 0x9ef5c8, -142);
   });
 
   $('btn-meditate').addEventListener('click', () => {
@@ -784,6 +1389,7 @@ async function boot(): Promise<void> {
 
   $('btn-hub-title').addEventListener('click', () => {
     $('modal-settings').classList.remove('open');
+    closeAllRpgModals();
     audioEngine.playUiWoodClick();
     showScreen('select');
   });

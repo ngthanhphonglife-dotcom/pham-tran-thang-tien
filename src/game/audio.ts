@@ -138,7 +138,7 @@ class GameAudioEngine {
     const ctx = this.ensureContext();
     if (!ctx) return;
 
-    if (ctx.state === 'suspended') {
+    if (ctx.state !== 'running') {
       ctx.resume().then(() => {
         this.onUnlocked(ctx);
       }).catch(() => {});
@@ -363,7 +363,7 @@ class GameAudioEngine {
     if (!this.sfxEnabled) return null;
     const ctx = this.ensureContext();
     if (!ctx || !this.sfxBus) return null;
-    if (ctx.state === 'suspended') {
+    if (ctx.state !== 'running') {
       ctx.resume().catch(() => {});
     }
     return { ctx, out: this.sfxBus, now: ctx.currentTime };
