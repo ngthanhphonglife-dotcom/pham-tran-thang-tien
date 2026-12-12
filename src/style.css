@@ -1373,3 +1373,33 @@ html, body {
   width: 56px;
   height: 52px;
 }
+
+/* v0.9.0 Màn 1 Pulsing Tap-to-Enter Button */
+@keyframes pulseEnter {
+  0%, 100% { transform: scale(1); box-shadow: 0 4px 0 #3d2415, 0 0 14px rgba(252, 224, 140, 0.45); }
+  50% { transform: scale(1.03); box-shadow: 0 4px 0 #3d2415, 0 0 24px rgba(252, 224, 140, 0.85); }
+}
+
+.loading-enter-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 4px;
+  padding: 9px 26px;
+  border-radius: 999px;
+  border: 2.5px solid #3d2415;
+  outline: 2px solid rgba(252, 226, 159, 0.72);
+  background: linear-gradient(180deg, #fce297 0%, #dda238 100%);
+  color: #3a2112;
+  font-family: var(--font-body);
+  font-size: 0.92rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  pointer-events: auto;
+  animation: pulseEnter 2.2s ease-in-out infinite;
+}
+
+.loading-enter-btn:active {
+  transform: scale(0.97);
+}

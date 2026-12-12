@@ -88,6 +88,7 @@ export const UI_TEXT = {
   loadStatus2: { vi: 'Đang triệu hồi tứ đại nhân vật chibi...', en: 'Summoning the four chibi heroes...' },
   loadStatus3: { vi: 'Đang dựng bản đồ 2.5D & linh khí...', en: 'Weaving 2.5D world & spirit energy...' },
   loadStatus4: { vi: 'Hoàn tất tụ linh — chuẩn bị nhập đạo!', en: 'Spirit gathered — ready to ascend!' },
+  tapToEnter: { vi: '✨ Chạm để bước vào Thanh Khê Thôn', en: '✨ Tap to Enter Thanh Khê Village' },
   qiLabel: { vi: 'Linh khí', en: 'Spirit Qi' },
   stoneLabel: { vi: 'Linh thạch', en: 'Spirit Stones' },
   staminaLabel: { vi: 'Thể lực', en: 'Stamina' },

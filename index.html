@@ -15,9 +15,8 @@
     <!-- Fullscreen PixiJS 8 Canvas Backdrop & Character Stage -->
     <div id="pixi-host" class="pixi-host"></div>
 
-    <!-- SCREEN 0: LOADING SCREEN (6-LAYER LIVING ART + 6-FRAME CHIBI WALKER + VI/EN) -->
+    <!-- SCREEN 0: MÀN 1 — 7-LAYER LIVING ANIMATED LOADING SCREEN (VI / EN) -->
     <section id="screen-loading" class="screen screen-loading active">
-      <div class="loading-backdrop" style="background-image:url('./art/loading_bg.jpg');"></div>
       <canvas id="loading-fx-canvas" class="loading-fx-canvas"></canvas>
       <div class="loading-vignette"></div>
 
@@ -30,16 +29,12 @@
       <div class="loading-plaque">
         <!-- Ornate top jade-gold crest & carved scroll side medallions (0% Chinese) -->
         <svg class="plaque-crest-svg" viewBox="0 0 320 112" preserveAspectRatio="none" aria-hidden="true">
-          <!-- Left & Right Jade Cloud Medallions -->
           <path d="M18 32 C4 38 4 74 18 80 L28 74 L28 38 Z" fill="#4f997e" stroke="#e8c36e" stroke-width="2.5"/>
           <path d="M302 32 C316 38 316 74 302 80 L292 74 L292 38 Z" fill="#4f997e" stroke="#e8c36e" stroke-width="2.5"/>
-          <!-- Carved Scroll Rollers -->
           <rect x="20" y="16" width="13" height="80" rx="6" fill="#c99546" stroke="#3c2212" stroke-width="2.5"/>
           <rect x="287" y="16" width="13" height="80" rx="6" fill="#c99546" stroke="#3c2212" stroke-width="2.5"/>
-          <!-- Main Carved Wood Plaque Body -->
           <rect x="30" y="18" width="260" height="76" rx="12" fill="url(#woodGrad)" stroke="#ecc570" stroke-width="3"/>
           <rect x="36" y="24" width="248" height="64" rx="8" fill="none" stroke="rgba(255,232,174,0.4)" stroke-width="1.2"/>
-          <!-- Top Crown Filigree + Jade Diamond -->
           <path d="M132 18 Q160 -2 188 18 Z" fill="#c99546" stroke="#3c2212" stroke-width="2"/>
           <polygon points="160,4 170,15 160,26 150,15" fill="#59b592" stroke="#fce29f" stroke-width="2"/>
           <defs>
@@ -53,31 +48,36 @@
       </div>
 
       <div class="loading-bottom">
-        <div class="loading-meta">
-          <span id="loading-status">Đang mở họa quyển Thanh Khê Thôn...</span>
-          <span id="loading-pct">0%</span>
-        </div>
-        <div class="loading-track">
-          <span class="scroll-cap left"></span>
-          <span class="scroll-cap right"></span>
-          <div id="loading-fill" class="loading-fill" style="width:6%;">
-            <canvas id="loading-walker" class="loading-walker" width="72" height="68"></canvas>
-            <svg class="lotus-orb-svg" viewBox="0 0 40 32" aria-hidden="true">
-              <g filter="url(#lotusGlow)">
-                <path d="M20 4 C24 11 26 18 20 26 C14 18 16 11 20 4 Z" fill="#fff4bd" stroke="#b97b22" stroke-width="1.3"/>
-                <path d="M20 26 C11 24 7 17 11 11 C15 14 17 19 20 26 Z" fill="#fde082" stroke="#b97b22" stroke-width="1.3"/>
-                <path d="M20 26 C29 24 33 17 29 11 C25 14 23 19 20 26 Z" fill="#fde082" stroke="#b97b22" stroke-width="1.3"/>
-                <path d="M20 26 C9 27 3 23 5 17 C10 19 14 22 20 26 Z" fill="#f5c65c" stroke="#9e6619" stroke-width="1.2"/>
-                <path d="M20 26 C31 27 37 23 35 17 C30 19 26 22 20 26 Z" fill="#f5c65c" stroke="#9e6619" stroke-width="1.2"/>
-              </g>
-              <defs>
-                <filter id="lotusGlow" x="-30%" y="-30%" width="160%" height="160%">
-                  <feDropShadow dx="0" dy="0" stdDeviation="2.5" flood-color="#ffe78a" flood-opacity="0.95"/>
-                </filter>
-              </defs>
-            </svg>
+        <div id="loading-bar-wrap">
+          <div class="loading-meta">
+            <span id="loading-status">Đang mở họa quyển Thanh Khê Thôn...</span>
+            <span id="loading-pct">0%</span>
+          </div>
+          <div class="loading-track">
+            <span class="scroll-cap left"></span>
+            <span class="scroll-cap right"></span>
+            <div id="loading-fill" class="loading-fill" style="width:6%;">
+              <canvas id="loading-walker" class="loading-walker" width="72" height="68"></canvas>
+              <svg class="lotus-orb-svg" viewBox="0 0 40 32" aria-hidden="true">
+                <g filter="url(#lotusGlow)">
+                  <path d="M20 4 C24 11 26 18 20 26 C14 18 16 11 20 4 Z" fill="#fff4bd" stroke="#b97b22" stroke-width="1.3"/>
+                  <path d="M20 26 C11 24 7 17 11 11 C15 14 17 19 20 26 Z" fill="#fde082" stroke="#b97b22" stroke-width="1.3"/>
+                  <path d="M20 26 C29 24 33 17 29 11 C25 14 23 19 20 26 Z" fill="#fde082" stroke="#b97b22" stroke-width="1.3"/>
+                  <path d="M20 26 C9 27 3 23 5 17 C10 19 14 22 20 26 Z" fill="#f5c65c" stroke="#9e6619" stroke-width="1.2"/>
+                  <path d="M20 26 C31 27 37 23 35 17 C30 19 26 22 20 26 Z" fill="#f5c65c" stroke="#9e6619" stroke-width="1.2"/>
+                </g>
+                <defs>
+                  <filter id="lotusGlow" x="-30%" y="-30%" width="160%" height="160%">
+                    <feDropShadow dx="0" dy="0" stdDeviation="2.5" flood-color="#ffe78a" flood-opacity="0.95"/>
+                  </filter>
+                </defs>
+              </svg>
+            </div>
           </div>
         </div>
+        <button type="button" id="btn-loading-enter" class="loading-enter-btn" style="display:none;">
+          ✨ Chạm để bước vào Thanh Khê Thôn
+        </button>
         <p id="loading-tip" class="loading-tip"></p>
       </div>
     </section>
@@ -88,7 +88,7 @@
         <button type="button" class="lang-btn" data-lang="vi">VI</button>
         <button type="button" class="lang-btn" data-lang="en">EN</button>
       </div>
-      <span class="phase-badge">Phase 2 · v0.8.1</span>
+      <span class="phase-badge">Màn 1 · v0.9.0</span>
       <button type="button" id="btn-sound" class="icon-btn" aria-label="Âm thanh">🔊</button>
       <button type="button" id="btn-settings" class="icon-btn" aria-label="Cài đặt">⚙️</button>
     </div>
@@ -285,7 +285,7 @@
           </div>
         </div>
         <div class="modal-foot">
-          <span class="ver-note">Phàm Trần Thăng Tiên · v0.8.1</span>
+          <span class="ver-note">Phàm Trần Thăng Tiên · v0.9.0</span>
           <button type="button" id="btn-reset-save" class="mini-btn danger">Xóa dữ liệu</button>
         </div>
       </div>

@@ -85,6 +85,7 @@ function applyLanguage(): void {
   // Loading Screen
   $('loading-title').innerHTML = t(UI_TEXT.gameTitleUpper);
   $('loading-tip').textContent = bi(LOADING_TIPS[tipIndex]);
+  $('btn-loading-enter').textContent = t(UI_TEXT.tapToEnter);
 
   // Title Screen
   $('title-eyebrow').textContent = t(UI_TEXT.titleEyebrow);
@@ -472,7 +473,6 @@ async function boot(): Promise<void> {
   });
   mountDone = true;
   await smoothWait;
-  window.setTimeout(() => loadingScene.stop(), 650);
 
   const village = stage.getVillage();
   village?.setCallbacks(handleVillageHud, (qiAmt) => {
@@ -636,13 +636,27 @@ async function boot(): Promise<void> {
     $('rotate-overlay').classList.add('dismissed');
   });
 
+  // Prepare Title underneath while keeping Màn 1 alive until user taps Enter!
   showScreen('title');
-  window.setTimeout(() => {
-    const loadEl = $('screen-loading');
-    loadEl.classList.add('fade-out');
-    $('top-utility').style.display = 'flex';
-    window.setTimeout(() => loadEl.classList.remove('active'), 360);
-  }, 450);
+  $('loading-bar-wrap').style.display = 'none';
+  const enterBtn = $('btn-loading-enter');
+  enterBtn.style.display = 'inline-flex';
+  enterBtn.addEventListener(
+    'click',
+    () => {
+      playTone(soundEnabled, 659.25, 0.12, 'triangle', 0.06);
+      window.setTimeout(() => playTone(soundEnabled, 880, 0.18, 'sine', 0.06), 90);
+      okHaptic();
+      const loadEl = $('screen-loading');
+      loadEl.classList.add('fade-out');
+      $('top-utility').style.display = 'flex';
+      window.setTimeout(() => {
+        loadEl.classList.remove('active');
+        loadingScene.stop();
+      }, 580);
+    },
+    { once: true }
+  );
 }
 
 void boot();
