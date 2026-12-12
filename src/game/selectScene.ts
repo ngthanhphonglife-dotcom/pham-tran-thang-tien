@@ -13,7 +13,7 @@
  * - Natural ambient life: breathing sunrise glow, distant cottage smoke & drifting peach petals
  */
 
-import { drawLive2DBackdrop, drawLive2DHero, type Live2DMeshState } from './live2dMesh';
+import { drawLive2DHero, type Live2DMeshState } from './live2dMesh';
 
 export type HeroId = 'diep_van_sinh' | 'to_mien' | 'lam_thanh_dao' | 'tham_mac';
 
@@ -298,9 +298,9 @@ export class SelectScene {
 
       ctx.clearRect(0, 0, w, h);
 
-      // 1. LOTUS PEDESTAL BACKDROP WITH 60FPS LIVE2D SWAYING PEACH BLOSSOMS & BAMBOO (pedestal & courtyard 100% locked!)
+      // 1. STATIC LOCKED LOTUS PEDESTAL BACKDROP (m3_bg.jpg)
       if (ready(this.bgImg)) {
-        drawLive2DBackdrop(ctx, this.bgImg, x0, y0, drawW, drawH, t, 'm2_m3');
+        ctx.drawImage(this.bgImg, x0, y0, drawW, drawH);
       } else {
         ctx.fillStyle = '#f2deb0';
         ctx.fillRect(0, 0, w, h);

@@ -1,7 +1,6 @@
 /**
- * Màn 2 — Title Screen Living Scene (60fps Live2D Heroes + Swaying Peach & Bamboo)
- * - Backdrop: m2_bg.jpg with localized 60fps Live2D wind-swaying peach blossoms & bamboo stalks
- *   (mountains, stone courtyard, cottages & balustrade remain 100% rock-solid static locked)
+ * Màn 2 — Title Screen Living Scene (Static Locked Backdrop + 60fps Live2D Heroes)
+ * - Backdrop: m2_bg.jpg locked 100% crisp and static (zero warping, zero overhead)
  * - All 4 Chibi Heroes upgraded to TRUE 60FPS Live2D Elastic Mesh Rig (`drawLive2DHero`) with
  *   independent blinking, winks, rosy "hihi" laughs, continuous palm-fan waving, billowing hair
  *   ribbons, golden guqin shimmers, rocking herb basket, and sweeping ponytail physics:
@@ -12,7 +11,7 @@
  * - Tapping any hero triggers their 60fps joyful celebration + sparkles!
  */
 
-import { drawLive2DBackdrop, drawLive2DHero, type Live2DMeshState } from './live2dMesh';
+import { drawLive2DHero, type Live2DMeshState } from './live2dMesh';
 import type { HeroId } from './selectScene';
 
 function loadImage(src: string): HTMLImageElement {
@@ -298,9 +297,9 @@ export class TitleScene {
 
       ctx.clearRect(0, 0, w, h);
 
-      // 1. SCENIC BACKDROP WITH 60FPS LIVE2D SWAYING PEACH BLOSSOMS & BAMBOO
+      // 1. STATIC LOCKED SCENIC BACKGROUND (m2_bg.jpg)
       if (ready(this.bgImg)) {
-        drawLive2DBackdrop(ctx, this.bgImg, x0, y0, drawW, drawH, t, 'm2_m3');
+        ctx.drawImage(this.bgImg, x0, y0, drawW, drawH);
       } else {
         ctx.fillStyle = '#f2deb0';
         ctx.fillRect(0, 0, w, h);

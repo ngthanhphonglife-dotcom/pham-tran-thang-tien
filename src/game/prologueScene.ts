@@ -8,7 +8,7 @@
  *   acting expressively to each story frame (curious -> thoughtful/wink -> joyful "hihi" ready to set out!)
  */
 
-import { drawLive2DBackdrop, drawLive2DHero, type FoliageWindPreset, type Live2DMeshState } from './live2dMesh';
+import { drawLive2DHero, type Live2DMeshState } from './live2dMesh';
 import type { HeroId } from './selectScene';
 import type { Lang } from './i18n';
 
@@ -274,14 +274,13 @@ export class PrologueScene {
       const fadeP = Math.max(0, Math.min(1, this.fadeElapsed / this.fadeDur));
       const ease = fadeP * fadeP * (3 - 2 * fadeP);
 
-      const scenePresets: ReadonlyArray<FoliageWindPreset> = ['m4_morning', 'm4_bamboo', 'm4_gate'];
       const drawSceneBg = (idx: number, alpha: number) => {
         if (alpha <= 0.01) return;
         const img = this.sceneImgs[idx];
         ctx.save();
         ctx.globalAlpha = alpha;
         if (ready(img)) {
-          drawLive2DBackdrop(ctx, img, x0, y0, drawW, drawH, t, scenePresets[idx] || 'm4_morning');
+          ctx.drawImage(img, x0, y0, drawW, drawH);
         } else {
           ctx.fillStyle = '#f2deb0';
           ctx.fillRect(0, 0, w, h);
