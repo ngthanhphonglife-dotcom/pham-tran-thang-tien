@@ -83,8 +83,7 @@ function applyLanguage(): void {
   });
 
   // Loading Screen
-  $('loading-title').textContent = t(UI_TEXT.gameTitleUpper);
-  $('loading-sub').textContent = t(UI_TEXT.loadingSub);
+  $('loading-title').innerHTML = t(UI_TEXT.gameTitleUpper);
   $('loading-tip').textContent = bi(LOADING_TIPS[tipIndex]);
 
   // Title Screen

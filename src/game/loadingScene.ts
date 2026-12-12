@@ -151,41 +151,53 @@ export class LoadingScene {
         ctx.fill();
       }
 
-      // 3. Flapping white cranes gliding across sky
+      // 3. Graceful curved watercolor white cranes gliding across distant peaks
       for (const cr of cranes) {
         cr.x += cr.speed * dt;
-        const cy = cr.y + Math.sin(t * 1.4 + cr.phase) * 9;
+        const cy = cr.y + Math.sin(t * 1.4 + cr.phase) * 7;
         if (cr.x > w + 45) cr.x = -45;
-        const flap = Math.sin(t * 6.5 + cr.phase) * 0.46;
+        const flap = Math.sin(t * 5.8 + cr.phase) * 6;
         ctx.save();
         ctx.translate(cr.x, cy);
         ctx.scale(cr.scale, cr.scale);
-        ctx.fillStyle = 'rgba(255, 250, 240, 0.92)';
-        ctx.strokeStyle = 'rgba(92, 67, 48, 0.75)';
-        ctx.lineWidth = 1.2;
-        // Left wing
-        ctx.save();
-        ctx.rotate(flap);
+        ctx.strokeStyle = 'rgba(255, 251, 242, 0.88)';
+        ctx.lineWidth = 2.2;
+        ctx.lineCap = 'round';
         ctx.beginPath();
-        ctx.moveTo(0, 0);
-        ctx.lineTo(-15, -7);
-        ctx.lineTo(-6, 3);
-        ctx.closePath();
-        ctx.fill();
+        // Delicate curved gull/crane silhouette
+        ctx.moveTo(-14, -2 + flap);
+        ctx.quadraticCurveTo(-7, -9 - flap * 0.35, 0, -1);
+        ctx.quadraticCurveTo(7, -9 - flap * 0.35, 14, -2 + flap);
         ctx.stroke();
         ctx.restore();
-        // Right wing
-        ctx.save();
-        ctx.rotate(-flap);
+      }
+
+      // 3b. Back-view chibi Diệp Vân Sinh standing on the mossy stone steps gazing up at Tiên Môn
+      if (this.animReady) {
+        const fw = Math.floor(this.animImg.width / 6);
+        const fh = Math.floor(this.animImg.height / 4);
+        const hx = w * 0.295;
+        const hy = h * 0.725;
+        const hh = Math.min(112, h * 0.27);
+        const hw = hh * (fw / fh);
+        const breathe = Math.sin(t * 2.0) * 1.6;
+        // Soft ground shadow on stone step
+        ctx.fillStyle = 'rgba(38, 28, 18, 0.28)';
         ctx.beginPath();
-        ctx.moveTo(0, 0);
-        ctx.lineTo(15, -7);
-        ctx.lineTo(6, 3);
-        ctx.closePath();
+        ctx.ellipse(hx, hy - 3, hw * 0.28, 5, 0, 0, Math.PI * 2);
         ctx.fill();
-        ctx.stroke();
-        ctx.restore();
-        ctx.restore();
+        // Row 2 = Back view (gazing up toward the Immortal Gate)
+        ctx.drawImage(
+          this.animImg,
+          0,
+          2 * fh,
+          fw,
+          fh,
+          hx - hw * 0.5,
+          hy - hh + breathe,
+          hw,
+          hh
+        );
       }
 
       // 4. Flickering warm glow on foreground mossy stone lantern (left)
