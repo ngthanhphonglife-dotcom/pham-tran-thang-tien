@@ -2,13 +2,12 @@
  * Màn 3 — Character Select Living Scene (60fps) matching m3_select_master_concept 1:1
  * - Static locked background: m3_bg.jpg (Thanh Khê Village sunlit lotus pedestal courtyard)
  * - Rotating 3D-perspective lotus rune circle + rising golden spirit pillar on the pedestal
- * - Selected hero stands large on the lotus pedestal with full 4-row hand-painted animation sheets
- *   (200 frames total: 48f Diệp Vân Sinh, 56f Tô Miên, 48f Lâm Thanh Dao, 48f Thẩm Thanh Y):
- *   - Row 0: Cheerful idle, blink, smile & wave
- *   - Row 1: Signature talent move 1 (fanning palm fan / plucking guqin / lifting glowing herb / drawing wooden sword)
- *   - Row 2: Signature talent move 2 (showcasing Mysterious Seed sprout / golden guqin melody / sprinkling herb dust / airborne sword dance)
- *   - Row 3: Joyful "hihi" laugh & celebration
- *   - Synchronized per-hero VFX (emerald sprouts, golden notes ♪ ♫, luminous herb dust, crescent sword-qi slashes)
+ * - Selected hero stands large on the lotus pedestal with ultra-HD 2x6 (12-pose) hand-painted sheets
+ *   (48 ultra-crisp 360x360 frames total across all 4 heroes, 1:1 native Retina clarity):
+ *   - Row 0 (6 poses): Calm smile, natural blink, friendly wave/tilt & relaxed charm
+ *   - Row 1 (6 poses): Full signature talent showcase (palm fan & Mysterious Seed / guqin golden melody /
+ *     glowing spirit herbs & sparkles / sword-qi slash & airborne leap) + joyful "hihi" celebration
+ *   - Silky 150ms cross-fade between poses + subtle living breath + tap-to-perform interactive burst
  * - Natural ambient life: breathing sunrise glow, distant cottage smoke & drifting peach petals
  */
 
@@ -75,10 +74,10 @@ export class SelectScene {
     diep_van_sinh: {
       id: 'diep_van_sinh',
       img: loadImage('./art/m2_hero_vansinh.png'),
-      animSheet: loadImage('./art/m3_anim_vansinh.png'),
-      animCols: 12,
-      animRows: 4,
-      hFrac: 0.525,
+      animSheet: loadImage('./art/m3_hd_vansinh.png'),
+      animCols: 6,
+      animRows: 2,
+      hFrac: 0.54,
       ringPrimary: 'rgba(130, 245, 165, ',
       ringSecondary: 'rgba(255, 226, 132, ',
       auraRgb: 'rgba(140, 255, 170, ',
@@ -87,10 +86,10 @@ export class SelectScene {
     to_mien: {
       id: 'to_mien',
       img: loadImage('./art/m2_hero_tomien.png'),
-      animSheet: loadImage('./art/m3_anim_tomien.png'),
-      animCols: 14,
-      animRows: 4,
-      hFrac: 0.545,
+      animSheet: loadImage('./art/m3_hd_tomien.png'),
+      animCols: 6,
+      animRows: 2,
+      hFrac: 0.56,
       ringPrimary: 'rgba(135, 225, 255, ',
       ringSecondary: 'rgba(255, 238, 168, ',
       auraRgb: 'rgba(155, 232, 255, ',
@@ -99,10 +98,10 @@ export class SelectScene {
     lam_thanh_dao: {
       id: 'lam_thanh_dao',
       img: loadImage('./art/m2_hero_thanhdao.png'),
-      animSheet: loadImage('./art/m3_anim_thanhdao.png'),
-      animCols: 12,
-      animRows: 4,
-      hFrac: 0.505,
+      animSheet: loadImage('./art/m3_hd_thanhdao.png'),
+      animCols: 6,
+      animRows: 2,
+      hFrac: 0.515,
       ringPrimary: 'rgba(255, 185, 206, ',
       ringSecondary: 'rgba(155, 245, 182, ',
       auraRgb: 'rgba(170, 255, 195, ',
@@ -111,10 +110,10 @@ export class SelectScene {
     tham_mac: {
       id: 'tham_mac',
       img: loadImage('./art/m2_hero_thanhy.png'),
-      animSheet: loadImage('./art/m3_anim_thanhy.png'),
-      animCols: 12,
-      animRows: 4,
-      hFrac: 0.545,
+      animSheet: loadImage('./art/m3_hd_thanhy.png'),
+      animCols: 6,
+      animRows: 2,
+      hFrac: 0.555,
       ringPrimary: 'rgba(145, 195, 255, ',
       ringSecondary: 'rgba(232, 246, 255, ',
       auraRgb: 'rgba(165, 212, 255, ',
@@ -125,13 +124,15 @@ export class SelectScene {
   private currentHero: HeroId = 'diep_van_sinh';
   private bounce = 0;
   private switchBurst = 0;
+
+  // Smooth 12-pose (2 rows x 6 cols) expressive showcase state machine
   private animRow = 1;
-  private animTime = 0;
-  private animQueue: number[] = [2, 3, 0];
-  private readonly idleCycle = [0, 0, 1, 0, 2, 3];
-  private idleCycleIdx = 0;
-  private tapActionIdx = 0;
-  private rowVfxFired = false;
+  private animCol = 0;
+  private prevRow = 1;
+  private prevCol = 0;
+  private poseElapsed = 0;
+  private fadeElapsed = 1; // >= FADE_DUR means fully settled
+  private readonly fadeDur = 0.15;
 
   private heroHitbox = { x: 0, y: 0, w: 0, h: 0 };
   private vfxList: FloatingVfx[] = [];
@@ -162,28 +163,28 @@ export class SelectScene {
       this.slashes = [];
     }
     if (withBurst || changed) {
-      this.bounce = 0.85;
+      this.bounce = 0.55;
       this.switchBurst = 1.0;
       this.animRow = 1;
-      this.animTime = 0;
-      this.animQueue = [2, 3, 0];
-      this.idleCycleIdx = 0;
-      this.tapActionIdx = 0;
-      this.rowVfxFired = false;
+      this.animCol = 0;
+      this.prevRow = 1;
+      this.prevCol = 0;
+      this.poseElapsed = 0;
+      this.fadeElapsed = this.fadeDur;
       this.spawnSignatureBurst(heroId, false);
     }
   }
 
   triggerHeroAction(): void {
-    this.bounce = 1.0;
-    this.switchBurst = Math.max(this.switchBurst, 0.72);
-    const nextRow = (this.tapActionIdx % 3) + 1;
-    this.tapActionIdx += 1;
-    this.animRow = nextRow;
-    this.animTime = 0;
-    this.animQueue = nextRow === 3 ? [0] : [3, 0];
-    this.rowVfxFired = false;
-    this.spawnSignatureBurst(this.currentHero, nextRow === 1 || nextRow === 2);
+    this.bounce = 0.72;
+    this.switchBurst = Math.max(this.switchBurst, 0.75);
+    this.prevRow = this.animRow;
+    this.prevCol = this.animCol;
+    this.animRow = 1;
+    this.animCol = (this.animCol + 1) % 6;
+    this.poseElapsed = 0;
+    this.fadeElapsed = 0;
+    this.spawnSignatureBurst(this.currentHero, this.animCol >= 1 && this.animCol <= 4);
   }
 
   private spawnSignatureBurst(heroId: HeroId, includeSlash = true): void {
@@ -387,80 +388,83 @@ export class SelectScene {
       }
       ctx.restore();
 
-      // 3. SELECTED HERO ON THE LOTUS PEDESTAL (4-row 48/56-frame hand-painted animation sheets)
+      // 3. SELECTED HERO ON THE LOTUS PEDESTAL (Ultra-HD 2x6 360x360 hand-painted showcase)
       if (this.bounce > 0) {
-        this.bounce = Math.max(0, this.bounce - dt * 2.3);
+        this.bounce = Math.max(0, this.bounce - dt * 2.5);
       }
 
       const targetH = drawH * spec.hFrac;
       if (ready(spec.animSheet)) {
-        const fps = this.animRow === 0 ? 5.5 : 6.5;
-        const rowDur = spec.animCols / fps;
-        this.animTime += dt;
-
-        // Trigger synchronized mid-action VFX (sword-qi slash, guqin notes, sprout/herb sparkles)
-        if (!this.rowVfxFired && (this.animRow === 1 || this.animRow === 2) && this.animTime >= rowDur * 0.32) {
-          this.rowVfxFired = true;
-          if (this.currentHero === 'tham_mac') {
-            this.slashes.push({ life: 0, maxLife: 0.44, dir: this.animRow === 1 ? 1 : -1 });
-            if (this.animRow === 2) {
-              this.slashes.push({ life: -0.14, maxLife: 0.42, dir: 1 });
-            }
-          } else if (this.currentHero === 'to_mien') {
-            for (let k = 0; k < 4; k++) {
-              this.vfxList.push({
-                x: pedX + (Math.random() - 0.3) * 44,
-                y: pedY - targetH * (0.42 + Math.random() * 0.16),
-                vx: 14 + Math.random() * 18,
-                vy: -30 - Math.random() * 18,
-                life: 0,
-                maxLife: 1.35 + Math.random() * 0.35,
-                size: 14 + Math.random() * 5,
-                kind: 'note',
-                symbol: k % 2 === 0 ? '♫' : '♪',
-                color: 'rgba(255, 244, 178, ',
-                phase: Math.random() * Math.PI * 2,
-              });
-            }
-          } else if (this.animRow === 2) {
-            for (let k = 0; k < 5; k++) {
-              this.vfxList.push({
-                x: pedX + (Math.random() - 0.5) * 64,
-                y: pedY - targetH * (0.36 + Math.random() * 0.22),
-                vx: (Math.random() - 0.5) * 28,
-                vy: -26 - Math.random() * 20,
-                life: 0,
-                maxLife: 1.2 + Math.random() * 0.35,
-                size: 5 + Math.random() * 3.5,
-                kind: 'leaf',
-                color: k % 2 === 0 ? spec.ringPrimary : spec.ringSecondary,
-                phase: Math.random() * Math.PI * 2,
-              });
-            }
-          }
+        const holdDur = this.animRow === 0 ? 0.85 : 0.72;
+        this.poseElapsed += dt;
+        if (this.fadeElapsed < this.fadeDur) {
+          this.fadeElapsed = Math.min(this.fadeDur, this.fadeElapsed + dt);
         }
 
-        if (this.animTime >= rowDur) {
-          this.animTime = this.animTime % rowDur;
-          const queued = this.animQueue.shift();
-          if (queued !== undefined) {
-            this.animRow = queued;
+        if (this.poseElapsed >= holdDur) {
+          this.poseElapsed -= holdDur;
+          this.prevRow = this.animRow;
+          this.prevCol = this.animCol;
+          this.fadeElapsed = 0;
+
+          if (this.animCol + 1 < spec.animCols) {
+            this.animCol += 1;
           } else {
-            this.animRow = this.idleCycle[this.idleCycleIdx % this.idleCycle.length];
-            this.idleCycleIdx += 1;
+            this.animCol = 0;
+            this.animRow = this.animRow === 1 ? 0 : 1;
           }
-          this.rowVfxFired = false;
+
+          // Trigger subtle synchronized VFX on signature talent frames in Row 1
+          if (this.animRow === 1) {
+            if (this.currentHero === 'tham_mac' && (this.animCol === 1 || this.animCol === 2 || this.animCol === 4)) {
+              this.slashes.push({ life: 0, maxLife: 0.42, dir: this.animCol === 2 ? -1 : 1 });
+            } else if (this.currentHero === 'to_mien' && this.animCol >= 1 && this.animCol <= 4) {
+              for (let k = 0; k < 3; k++) {
+                this.vfxList.push({
+                  x: pedX + (Math.random() - 0.3) * 44,
+                  y: pedY - targetH * (0.42 + Math.random() * 0.16),
+                  vx: 14 + Math.random() * 18,
+                  vy: -28 - Math.random() * 16,
+                  life: 0,
+                  maxLife: 1.35 + Math.random() * 0.35,
+                  size: 14 + Math.random() * 5,
+                  kind: 'note',
+                  symbol: k % 2 === 0 ? '♫' : '♪',
+                  color: 'rgba(255, 244, 178, ',
+                  phase: Math.random() * Math.PI * 2,
+                });
+              }
+            } else if ((this.currentHero === 'diep_van_sinh' || this.currentHero === 'lam_thanh_dao') && this.animCol >= 1 && this.animCol <= 3) {
+              for (let k = 0; k < 4; k++) {
+                this.vfxList.push({
+                  x: pedX + (Math.random() - 0.5) * 64,
+                  y: pedY - targetH * (0.38 + Math.random() * 0.2),
+                  vx: (Math.random() - 0.5) * 26,
+                  vy: -24 - Math.random() * 18,
+                  life: 0,
+                  maxLife: 1.2 + Math.random() * 0.35,
+                  size: 5 + Math.random() * 3.5,
+                  kind: 'leaf',
+                  color: k % 2 === 0 ? spec.ringPrimary : spec.ringSecondary,
+                  phase: Math.random() * Math.PI * 2,
+                });
+              }
+            }
+          }
         }
 
-        const col = ((Math.floor(this.animTime * fps) % spec.animCols) + spec.animCols) % spec.animCols;
-        const row = ((this.animRow % spec.animRows) + spec.animRows) % spec.animRows;
         const cw = spec.animSheet.naturalWidth / spec.animCols;
         const ch = spec.animSheet.naturalHeight / spec.animRows;
 
-        // Each 128x144 atlas cell holds a ~112px tall hero with feet anchored 8px above cell bottom
-        const targetCellH = targetH * (144 / 112);
+        // Each 360x360 atlas cell holds a ~296px tall hero with feet anchored 18px above cell bottom
+        const targetCellH = targetH * (360 / 296);
         const targetCellW = targetCellH * (cw / ch);
-        const footPad = targetCellH * (8 / 144);
+        const footPad = targetCellH * (18 / 360);
+
+        const breath = Math.sin(t * 2.2);
+        const popScale = this.bounce > 0 ? Math.sin(this.bounce * Math.PI) * 0.032 : 0;
+        const sx = 1 - breath * 0.006 + popScale;
+        const sy = 1 + breath * 0.011 + popScale;
 
         // Ground shadow anchored on lotus pedestal
         ctx.save();
@@ -470,21 +474,36 @@ export class SelectScene {
         ctx.fill();
         ctx.restore();
 
-        ctx.save();
-        ctx.imageSmoothingEnabled = true;
-        ctx.imageSmoothingQuality = 'high';
-        ctx.drawImage(
-          spec.animSheet,
-          col * cw,
-          row * ch,
-          cw,
-          ch,
-          pedX - targetCellW * 0.5,
-          pedY + 4 + footPad - targetCellH,
-          targetCellW,
-          targetCellH,
-        );
-        ctx.restore();
+        const drawPose = (rIdx: number, cIdx: number, alpha: number) => {
+          if (alpha <= 0.01) return;
+          const rr = ((rIdx % spec.animRows) + spec.animRows) % spec.animRows;
+          const cc = ((cIdx % spec.animCols) + spec.animCols) % spec.animCols;
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.translate(pedX, pedY + 4 + footPad);
+          ctx.scale(sx, sy);
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = 'high';
+          ctx.drawImage(
+            spec.animSheet,
+            cc * cw,
+            rr * ch,
+            cw,
+            ch,
+            -targetCellW * 0.5,
+            -targetCellH,
+            targetCellW,
+            targetCellH,
+          );
+          ctx.restore();
+        };
+
+        const fadeP = Math.max(0, Math.min(1, this.fadeElapsed / this.fadeDur));
+        const ease = fadeP * fadeP * (3 - 2 * fadeP);
+        if (ease < 0.999 && (this.prevRow !== this.animRow || this.prevCol !== this.animCol)) {
+          drawPose(this.prevRow, this.prevCol, 1 - ease);
+        }
+        drawPose(this.animRow, this.animCol, ease);
 
         this.heroHitbox = {
           x: pedX - targetH * 0.34,
