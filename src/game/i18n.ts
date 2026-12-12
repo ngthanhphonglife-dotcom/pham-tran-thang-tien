@@ -55,7 +55,7 @@ export const UI_TEXT = {
   daoHieuLabel: { vi: 'Đạo hiệu:', en: 'Dao Name:' },
   daoHieuPlaceholder: { vi: 'Nhập đạo hiệu...', en: 'Enter your name...' },
   btnEnterWorld: { vi: 'NHẬP ĐẠO →', en: 'BEGIN PATH →' },
-  btnSkipPrologue: { vi: 'Bỏ qua ⏭', en: 'Skip ⏭' },
+  btnSkipPrologue: { vi: 'Bỏ qua', en: 'Skip' },
   prologueHint: { vi: 'Chạm hộp thoại để tiếp tục', en: 'Tap dialogue box to continue' },
   btnNext: { vi: 'Tiếp theo →', en: 'Next →' },
   btnEnterVillage: { vi: 'Vào Thanh Khê Thôn →', en: 'Enter Thanh Khê Village →' },

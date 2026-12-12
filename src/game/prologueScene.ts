@@ -429,18 +429,97 @@ export class PrologueScene {
           ctx.fill();
         }
       } else {
-        // Scene 3: Village Archway bilingual signboard + 3 flying 6-frame cranes + hearth smoke + dawn glow
-        const [signX, signY] = uv(0.495, 0.348);
+        // Scene 3: Pixel-centered carved walnut & antique-gold archway plaque synchronized with game UI
+        const [boardL, boardT] = uv(0.433, 0.315);
+        const [boardR, boardB] = uv(0.566, 0.368);
+        const bw = boardR - boardL;
+        const bh = boardB - boardT;
+        const signX = (boardL + boardR) * 0.5;
+        const signY = (boardT + boardB) * 0.5 + bh * 0.03;
+
         ctx.save();
         ctx.globalAlpha = ease;
-        ctx.font = `800 ${Math.round(drawH * 0.024)}px "Noto Serif", Georgia, serif`;
+
+        // Recessed carved dark-walnut lacquer panel nested cleanly inside the archway's oak frame
+        const rad = Math.max(2, bh * 0.14);
+        const drawRoundRect = (rx: number, ry: number, rw: number, rh: number, r: number) => {
+          ctx.beginPath();
+          ctx.moveTo(rx + r, ry);
+          ctx.lineTo(rx + rw - r, ry);
+          ctx.quadraticCurveTo(rx + rw, ry, rx + rw, ry + r);
+          ctx.lineTo(rx + rw, ry + rh - r);
+          ctx.quadraticCurveTo(rx + rw, ry + rh, rx + rw - r, ry + rh);
+          ctx.lineTo(rx + r, ry + rh);
+          ctx.quadraticCurveTo(rx, ry + rh, rx, ry + rh - r);
+          ctx.lineTo(rx, ry + r);
+          ctx.quadraticCurveTo(rx, ry, rx + r, ry);
+          ctx.closePath();
+        };
+
+        // Subtle recessed drop shadow into oak frame
+        drawRoundRect(boardL - 1, boardT - 1, bw + 2, bh + 2, rad);
+        ctx.fillStyle = 'rgba(34, 16, 6, 0.65)';
+        ctx.fill();
+
+        // Warm carved walnut lacquer body
+        const woodGrad = ctx.createLinearGradient(0, boardT, 0, boardB);
+        woodGrad.addColorStop(0, '#5a2f15');
+        woodGrad.addColorStop(0.5, '#42200c');
+        woodGrad.addColorStop(1, '#2f1506');
+        drawRoundRect(boardL, boardT, bw, bh, rad);
+        ctx.fillStyle = woodGrad;
+        ctx.fill();
+
+        // Antique gold outer bevel border
+        ctx.lineWidth = Math.max(1.2, bh * 0.065);
+        ctx.strokeStyle = '#d4a045';
+        ctx.stroke();
+
+        // Delicate inner gold filigree hairline
+        const inset = Math.max(2.5, bh * 0.13);
+        drawRoundRect(boardL + inset, boardT + inset, bw - inset * 2, bh - inset * 2, Math.max(1, rad * 0.6));
+        ctx.lineWidth = Math.max(0.7, bh * 0.028);
+        ctx.strokeStyle = 'rgba(247, 215, 134, 0.48)';
+        ctx.stroke();
+
+        // Twin miniature jade-emerald diamond studs matching speaker tag & header plaques
+        const gemR = Math.max(2.6, bh * 0.145);
+        const gemInsetX = bw * 0.075;
+        for (const gx of [boardL + gemInsetX, boardR - gemInsetX]) {
+          ctx.save();
+          ctx.translate(gx, (boardT + boardB) * 0.5);
+          ctx.rotate(Math.PI / 4);
+          const gg = ctx.createLinearGradient(-gemR, -gemR, gemR, gemR);
+          gg.addColorStop(0, '#b8ffe4');
+          gg.addColorStop(0.5, '#37bd8f');
+          gg.addColorStop(1, '#15664b');
+          ctx.fillStyle = gg;
+          ctx.fillRect(-gemR * 0.65, -gemR * 0.65, gemR * 1.3, gemR * 1.3);
+          ctx.lineWidth = 0.85;
+          ctx.strokeStyle = '#f7df99';
+          ctx.strokeRect(-gemR * 0.65, -gemR * 0.65, gemR * 1.3, gemR * 1.3);
+          ctx.restore();
+        }
+
+        // Gilded embossed serif calligraphy centered cleanly with generous side margins
+        const signText = this.lang === 'en' ? 'THANH KHE VILLAGE' : 'THANH KHÊ THÔN';
+        const fontPx = Math.max(9, Math.round(bh * (this.lang === 'en' ? 0.36 : 0.42)));
+        const maxTextW = bw * 0.76;
+        ctx.font = `800 ${fontPx}px "Noto Serif", Georgia, serif`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        const signText = this.lang === 'en' ? 'THANH KHE VILLAGE' : 'THANH KHÊ THÔN';
-        ctx.fillStyle = 'rgba(255, 232, 178, 0.45)';
-        ctx.fillText(signText, signX, signY + 1);
-        ctx.fillStyle = '#3f200b';
-        ctx.fillText(signText, signX, signY);
+
+        // Deep carved wood shadow under gold lettering
+        ctx.fillStyle = 'rgba(22, 8, 2, 0.88)';
+        ctx.fillText(signText, signX, signY + Math.max(1, fontPx * 0.08), maxTextW);
+
+        // Luminous warm gold-ivory lettering gradient
+        const txtGrad = ctx.createLinearGradient(0, signY - fontPx * 0.5, 0, signY + fontPx * 0.5);
+        txtGrad.addColorStop(0, '#fff7d6');
+        txtGrad.addColorStop(0.55, '#f6d482');
+        txtGrad.addColorStop(1, '#d49d3b');
+        ctx.fillStyle = txtGrad;
+        ctx.fillText(signText, signX, signY, maxTextW);
         ctx.restore();
 
         // Radiant sunrise behind archway
