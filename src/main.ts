@@ -82,7 +82,13 @@ function applyLanguage(): void {
   });
 
   // Loading Screen (Màn 1)
-  $('loading-title').innerHTML = t(UI_TEXT.gameTitleUpper);
+  const titleEl = $('loading-title');
+  const rawTitle = t(UI_TEXT.gameTitleUpper);
+  const formattedWords = rawTitle
+    .split(/\s+/)
+    .map((word) => `<tspan class="cap">${word.charAt(0)}</tspan>${word.slice(1)}`)
+    .join(' ');
+  titleEl.innerHTML = formattedWords;
   $('loading-sub-ribbon').textContent = t(UI_TEXT.titleSubRibbon);
   const enterBtn = $<HTMLButtonElement>('btn-loading-enter');
   if (!enterBtn.disabled) {

@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Lora:wght@600;700&family=Nunito:wght@600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Lora:wght@600;700&family=Nunito:wght@600;700;800&family=Playfair+Display:wght@700;800;900&display=swap');
 
 :root {
   --ink: #462d1c;
@@ -1565,8 +1565,48 @@ html, body {
 }
 
 /* =========================================================
-   v1.0.0 MÀN 1 — EXACT IMG_8200.png PAGODA PLAQUE, SLEEK BAR & START BUTTON
+   v1.0.1 MÀN 1 — EXACT 1:1 IMG_8200.png PLAQUE, RIBBON, WOOD-GOLD LANG SWITCH & BAR
    ========================================================= */
+.screen-loading {
+  padding: max(6px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+}
+
+/* Compact hand-painted wood, antique-gold & jade VI/EN toggle blended harmoniously at top-right */
+.loading-lang {
+  position: absolute;
+  top: max(8px, env(safe-area-inset-top));
+  right: max(12px, env(safe-area-inset-right));
+  z-index: 6;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2.5px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(84, 46, 20, 0.86) 0%, rgba(54, 27, 11, 0.9) 100%);
+  border: 1.5px solid #d9a752;
+  box-shadow: 0 2px 8px rgba(34, 17, 6, 0.45), inset 0 1px 0 rgba(255, 236, 178, 0.32);
+  backdrop-filter: blur(4px);
+}
+
+.loading-lang .lang-btn {
+  padding: 2px 8px;
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: rgba(252, 232, 180, 0.82);
+  transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+
+.loading-lang .lang-btn.active {
+  background: linear-gradient(180deg, #3c8c69 0%, #246046 100%);
+  border-color: rgba(246, 208, 120, 0.72);
+  color: #fff6d4;
+  box-shadow: 0 1px 4px rgba(16, 42, 30, 0.45);
+}
+
 .loading-plaque-wrap {
   position: relative;
   z-index: 3;
@@ -1578,76 +1618,107 @@ html, body {
 
 .loading-plaque {
   position: relative;
-  width: clamp(275px, 39vw, 430px);
+  width: clamp(280px, min(42vw, 76vh), 445px);
   aspect-ratio: 420 / 165;
   margin: 0;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  padding-bottom: 5.5%;
+  padding: 0;
+  display: block;
 }
 
-.loading-plaque .loading-title {
-  margin: 0;
-  padding: 0 13%;
-  font-size: clamp(0.92rem, 2.2vw, 1.48rem);
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  color: #fde8ab;
-  text-shadow: 0 2px 0 #2e1709, 0 0 12px rgba(255, 224, 130, 0.45);
+.plaque-title-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: visible;
 }
 
-.loading-sub-ribbon {
-  margin-top: -5px;
-  padding: 2px 20px;
-  border-radius: 999px;
-  background: linear-gradient(180deg, #f3d589 0%, #d4a44c 100%);
-  border: 1.5px solid #4a2a14;
-  color: #3f2210;
-  font-family: var(--font-display);
-  font-size: clamp(0.62rem, 1.15vw, 0.8rem);
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  box-shadow: 0 3px 8px rgba(32, 18, 8, 0.35);
+.plaque-svg-text {
+  font-family: 'Playfair Display', 'Lora', Georgia, serif;
+  font-weight: 900;
+  font-size: 24px;
+  letter-spacing: 0.4px;
+  fill: url(#ptttGoldText);
+  stroke: #2c1406;
+  stroke-width: 5.5px;
+  stroke-linejoin: round;
+  paint-order: stroke fill;
+}
+
+.plaque-svg-text .cap {
+  font-size: 31px;
+}
+
+.loading-ribbon-wrap {
+  width: clamp(185px, min(27.5vw, 50vh), 290px);
+  aspect-ratio: 286 / 34;
+  margin-top: -8px;
+  position: relative;
+  z-index: 4;
+  filter: drop-shadow(0 3px 6px rgba(32, 16, 6, 0.42));
+}
+
+.loading-ribbon-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.ribbon-svg-text {
+  font-family: 'Playfair Display', 'Lora', Georgia, serif;
+  font-weight: 800;
+  font-size: 13px;
+  letter-spacing: 2.1px;
+  fill: #3d1f0d;
 }
 
 .loading-bottom {
-  width: clamp(295px, 46vw, 490px);
+  width: clamp(295px, min(44vw, 84vh), 485px);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
-  padding-bottom: max(2px, env(safe-area-inset-bottom));
+  gap: 6px;
+  padding-bottom: max(4px, env(safe-area-inset-bottom));
 }
 
 .loading-bar-shell {
   width: 100%;
   aspect-ratio: 688 / 54;
-  max-height: 36px;
+  max-height: 31px;
 }
 
 .loading-track-inner {
   left: 6.1%;
   right: 6.3%;
-  top: 21%;
-  bottom: 21%;
+  top: 22%;
+  bottom: 22%;
+}
+
+.loading-track-inner .loading-fill {
+  background: linear-gradient(90deg, #b8621a 0%, #df942c 44%, #fae185 82%, #fffbe0 100%);
+  background-size: 100% 100%;
+  animation: none;
+  box-shadow: 0 0 12px rgba(255, 224, 126, 0.82), inset 0 1px 0 rgba(255, 250, 220, 0.78);
 }
 
 .lotus-art {
-  right: -21px;
-  width: 44px;
-  height: 40px;
+  right: -20px;
+  width: 42px;
+  height: 38px;
   transition: transform 0.25s ease;
+  filter: drop-shadow(0 0 10px rgba(255, 232, 140, 0.95));
 }
 
 @keyframes startBtnPulse {
-  0%, 100% { transform: scale(1); filter: drop-shadow(0 4px 10px rgba(36, 20, 8, 0.42)); }
-  50% { transform: scale(1.035); filter: drop-shadow(0 4px 18px rgba(255, 224, 132, 0.88)); }
+  0%, 100% { transform: scale(1); filter: drop-shadow(0 4px 9px rgba(36, 20, 8, 0.42)); }
+  50% { transform: scale(1.03); filter: drop-shadow(0 4px 16px rgba(255, 224, 132, 0.85)); }
 }
 
 .loading-start-btn {
   position: relative;
-  width: clamp(220px, 31vw, 330px);
+  width: clamp(220px, min(29.5vw, 58vh), 325px);
   aspect-ratio: 390 / 64;
   border: none;
   background: transparent;
@@ -1676,18 +1747,18 @@ html, body {
   height: 100%;
   object-fit: contain;
   pointer-events: none;
-  filter: drop-shadow(0 4px 10px rgba(36, 20, 8, 0.4));
+  filter: drop-shadow(0 4px 9px rgba(36, 20, 8, 0.38));
 }
 
 .start-btn-label {
   position: relative;
   z-index: 2;
-  padding: 0 11%;
+  padding: 0 9%;
   white-space: nowrap;
   font-family: var(--font-body);
-  font-size: clamp(0.68rem, 1.35vw, 0.88rem);
+  font-size: clamp(0.6rem, 1.12vw, 0.78rem);
   font-weight: 800;
-  letter-spacing: 0.04em;
-  color: #3f220f;
+  letter-spacing: 0.035em;
+  color: #3d1f0d;
   text-shadow: 0 1px 0 rgba(255, 246, 214, 0.72);
 }
