@@ -29,7 +29,7 @@ export function pick(vi: string, en: string): string {
 }
 
 export const UI_TEXT = {
-  gameTitleUpper: { vi: 'PHÀM TRẦN<br>THĂNG TIÊN', en: 'MORTAL<br>ASCENSION' },
+  gameTitleUpper: { vi: 'PHÀM TRẦN THĂNG TIÊN', en: 'MORTAL ASCENSION' },
   gameTitleLines: { vi: 'Phàm Trần<br>Thăng Tiên', en: 'Mortal<br>Ascension' },
   loadingSub: {
     vi: 'Một Bước Phàm Trần · Bốn Lối Tiên Duyên',

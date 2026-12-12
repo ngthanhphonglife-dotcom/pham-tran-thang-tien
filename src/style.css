@@ -1403,3 +1403,96 @@ html, body {
 .loading-enter-btn:active {
   transform: scale(0.97);
 }
+
+/* v0.9.1 AAA Hand-Painted Plaque (m1_ui_plaque.png), Bar (m1_ui_bar.png) & Lotus (m1_lotus.png) */
+.loading-plaque {
+  width: clamp(290px, 44vw, 430px);
+  height: auto;
+  aspect-ratio: 760 / 225;
+  margin-right: 10vw;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.plaque-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  filter: drop-shadow(0 8px 18px rgba(28, 15, 6, 0.52));
+}
+
+.loading-title {
+  position: relative;
+  z-index: 2;
+  margin: 4px 0 0;
+  padding: 0 18%;
+  white-space: nowrap;
+  font-size: clamp(0.95rem, 2.25vw, 1.48rem);
+  letter-spacing: 0.055em;
+  color: #fde6a4;
+  text-shadow: 0 2px 0 #311a0b, 0 0 12px rgba(255, 224, 130, 0.45);
+}
+
+.loading-bottom {
+  width: min(560px, 78vw);
+  padding-top: 32px;
+}
+
+.loading-bar-shell {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 816 / 124;
+  max-height: 54px;
+  margin: 0 auto;
+}
+
+.loading-bar-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  pointer-events: none;
+  filter: drop-shadow(0 5px 12px rgba(24, 13, 5, 0.55));
+}
+
+.loading-track-inner {
+  position: absolute;
+  left: 9.2%;
+  right: 9.4%;
+  top: 29%;
+  bottom: 29%;
+  border-radius: 999px;
+  overflow: visible;
+  z-index: 2;
+}
+
+.loading-track-inner .loading-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #429e7d 0%, #7fd3a6 55%, #fae08c 100%);
+  box-shadow: 0 0 14px rgba(250, 224, 140, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+
+.lotus-art {
+  position: absolute;
+  right: -21px;
+  top: 50%;
+  transform: translateY(-52%);
+  width: 42px;
+  height: 38px;
+  object-fit: contain;
+  pointer-events: none;
+  filter: drop-shadow(0 0 8px rgba(255, 226, 128, 0.95));
+}
+
+.loading-track-inner .loading-walker {
+  right: -28px;
+  bottom: 18px;
+  width: 54px;
+  height: 50px;
+}
