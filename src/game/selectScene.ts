@@ -1,15 +1,19 @@
 /**
- * Màn 3 — Character Select Living Scene (60fps) matching m3_select_master_concept 1:1
+ * Màn 3 — Character Select Living Scene (60fps Live2D Elastic Rig)
  * - Static locked background: m3_bg.jpg (Thanh Khê Village sunlit lotus pedestal courtyard)
  * - Rotating 3D-perspective lotus rune circle + rising golden spirit pillar on the pedestal
- * - Selected hero stands large on the lotus pedestal with ultra-HD 2x6 (12-pose) hand-painted sheets
- *   (48 ultra-crisp 360x360 frames total across all 4 heroes, 1:1 native Retina clarity):
- *   - Row 0 (6 poses): Calm smile, natural blink, friendly wave/tilt & relaxed charm
- *   - Row 1 (6 poses): Full signature talent showcase (palm fan & Mysterious Seed / guqin golden melody /
- *     glowing spirit herbs & sparkles / sword-qi slash & airborne leap) + joyful "hihi" celebration
- *   - Silky 150ms cross-fade between poses + subtle living breath + tap-to-perform interactive burst
+ * - Selected hero stands large on the lotus pedestal at 100% NATIVE 545-580px RETINA CLARITY
+ *   driven by a real-time 60fps Live2D elastic triangle-mesh rig (`live2dMesh.ts`) + pixel-matched
+ *   facial expressions (`base`, `blink`, `wink`, `hihi`):
+ *   - ZERO slideshow flashing / frame snapping, ZERO blur, ZERO joint seams
+ *   - Natural eye blinking, playful winks, joyful "hihi" crescent-eye laughs & rosy blush
+ *   - Continuous 60fps secondary motion: fanning palm fan + breeze curls, swaying Mysterious Seed,
+ *     billowing hair ribbons & golden guqin string shimmers, rocking herb basket & healing sparkles,
+ *     whipping high ponytail & silver-jade sword-qi flourish arcs
  * - Natural ambient life: breathing sunrise glow, distant cottage smoke & drifting peach petals
  */
+
+import { drawLive2DHero, type Live2DMeshState } from './live2dMesh';
 
 export type HeroId = 'diep_van_sinh' | 'to_mien' | 'lam_thanh_dao' | 'tham_mac';
 
@@ -25,10 +29,10 @@ function ready(img: HTMLImageElement | undefined): img is HTMLImageElement {
 
 interface HeroVisualSpec {
   id: HeroId;
-  img: HTMLImageElement;
-  animSheet: HTMLImageElement;
-  animCols: number;
-  animRows: number;
+  base: HTMLImageElement;
+  blink: HTMLImageElement;
+  hihi: HTMLImageElement;
+  wink?: HTMLImageElement;
   hFrac: number;
   ringPrimary: string;
   ringSecondary: string;
@@ -73,66 +77,64 @@ export class SelectScene {
   private heroSpecs: Record<HeroId, HeroVisualSpec> = {
     diep_van_sinh: {
       id: 'diep_van_sinh',
-      img: loadImage('./art/m2_hero_vansinh.png'),
-      animSheet: loadImage('./art/m3_hd_vansinh.png'),
-      animCols: 6,
-      animRows: 2,
-      hFrac: 0.54,
+      base: loadImage('./art/rig/vansinh_base.png'),
+      blink: loadImage('./art/rig/vansinh_blink.png'),
+      hihi: loadImage('./art/rig/vansinh_hihi.png'),
+      hFrac: 0.535,
       ringPrimary: 'rgba(130, 245, 165, ',
       ringSecondary: 'rgba(255, 226, 132, ',
       auraRgb: 'rgba(140, 255, 170, ',
-      glowOffset: [0.33, -0.52],
+      glowOffset: [0.36, -0.57],
     },
     to_mien: {
       id: 'to_mien',
-      img: loadImage('./art/m2_hero_tomien.png'),
-      animSheet: loadImage('./art/m3_hd_tomien.png'),
-      animCols: 6,
-      animRows: 2,
+      base: loadImage('./art/rig/tomien_base.png'),
+      blink: loadImage('./art/rig/tomien_blink.png'),
+      hihi: loadImage('./art/rig/tomien_hihi.png'),
       hFrac: 0.56,
       ringPrimary: 'rgba(135, 225, 255, ',
       ringSecondary: 'rgba(255, 238, 168, ',
       auraRgb: 'rgba(155, 232, 255, ',
-      glowOffset: [0.06, -0.44],
+      glowOffset: [0.14, -0.5],
     },
     lam_thanh_dao: {
       id: 'lam_thanh_dao',
-      img: loadImage('./art/m2_hero_thanhdao.png'),
-      animSheet: loadImage('./art/m3_hd_thanhdao.png'),
-      animCols: 6,
-      animRows: 2,
-      hFrac: 0.515,
+      base: loadImage('./art/rig/thanhdao_base.png'),
+      blink: loadImage('./art/rig/thanhdao_blink.png'),
+      wink: loadImage('./art/rig/thanhdao_wink.png'),
+      hihi: loadImage('./art/rig/thanhdao_hihi.png'),
+      hFrac: 0.505,
       ringPrimary: 'rgba(255, 185, 206, ',
       ringSecondary: 'rgba(155, 245, 182, ',
       auraRgb: 'rgba(170, 255, 195, ',
-      glowOffset: [-0.07, -0.46],
+      glowOffset: [-0.14, -0.52],
     },
     tham_mac: {
       id: 'tham_mac',
-      img: loadImage('./art/m2_hero_thanhy.png'),
-      animSheet: loadImage('./art/m3_hd_thanhy.png'),
-      animCols: 6,
-      animRows: 2,
-      hFrac: 0.555,
+      base: loadImage('./art/rig/thanhy_base.png'),
+      blink: loadImage('./art/rig/thanhy_blink.png'),
+      wink: loadImage('./art/rig/thanhy_wink.png'),
+      hihi: loadImage('./art/rig/thanhy_hihi.png'),
+      hFrac: 0.56,
       ringPrimary: 'rgba(145, 195, 255, ',
       ringSecondary: 'rgba(232, 246, 255, ',
       auraRgb: 'rgba(165, 212, 255, ',
-      glowOffset: [0.04, -0.45],
+      glowOffset: [0.06, -0.45],
     },
   };
 
   private currentHero: HeroId = 'diep_van_sinh';
-  private bounce = 0;
   private switchBurst = 0;
 
-  // Smooth 12-pose (2 rows x 6 cols) expressive showcase state machine
-  private animRow = 1;
-  private animCol = 0;
-  private prevRow = 1;
-  private prevCol = 0;
-  private poseElapsed = 0;
-  private fadeElapsed = 1; // >= FADE_DUR means fully settled
-  private readonly fadeDur = 0.15;
+  // 60fps Live2D autonomous expression & choreography state
+  private actionElapsed = 0;
+  private actionDur = 1.65;
+  private actionActive = true;
+  private actionCount = 0;
+  private nextAutoAction = 4.2;
+
+  private blinkCountdown = 2.4;
+  private blinkRemaining = 0;
 
   private heroHitbox = { x: 0, y: 0, w: 0, h: 0 };
   private vfxList: FloatingVfx[] = [];
@@ -161,55 +163,53 @@ export class SelectScene {
     if (changed) {
       this.vfxList = [];
       this.slashes = [];
+      this.actionCount = 0;
     }
     if (withBurst || changed) {
-      this.bounce = 0.55;
       this.switchBurst = 1.0;
-      this.animRow = 1;
-      this.animCol = 0;
-      this.prevRow = 1;
-      this.prevCol = 0;
-      this.poseElapsed = 0;
-      this.fadeElapsed = this.fadeDur;
-      this.spawnSignatureBurst(heroId, false);
+      this.startChoreography(true);
     }
   }
 
   triggerHeroAction(): void {
-    this.bounce = 0.72;
-    this.switchBurst = Math.max(this.switchBurst, 0.75);
-    this.prevRow = this.animRow;
-    this.prevCol = this.animCol;
-    this.animRow = 1;
-    this.animCol = (this.animCol + 1) % 6;
-    this.poseElapsed = 0;
-    this.fadeElapsed = 0;
-    this.spawnSignatureBurst(this.currentHero, this.animCol >= 1 && this.animCol <= 4);
+    this.switchBurst = Math.max(this.switchBurst, 0.78);
+    this.startChoreography(true);
   }
 
-  private spawnSignatureBurst(heroId: HeroId, includeSlash = true): void {
+  private startChoreography(withVfx: boolean): void {
+    this.actionActive = true;
+    this.actionElapsed = 0;
+    this.actionDur = this.currentHero === 'to_mien' ? 2.0 : 1.65;
+    this.actionCount += 1;
+    this.nextAutoAction = 3.6 + Math.random() * 1.8;
+    if (withVfx) {
+      this.spawnSignatureBurst(this.currentHero);
+    }
+  }
+
+  private spawnSignatureBurst(heroId: HeroId): void {
     const cx = this.heroHitbox.w > 0 ? this.heroHitbox.x + this.heroHitbox.w * 0.5 : window.innerWidth * 0.31;
     const cy = this.heroHitbox.h > 0 ? this.heroHitbox.y + this.heroHitbox.h * 0.52 : window.innerHeight * 0.55;
     const spec = this.heroSpecs[heroId];
 
-    if (heroId === 'tham_mac' && includeSlash) {
-      this.slashes.push({ life: 0, maxLife: 0.48, dir: 1 });
-      this.slashes.push({ life: -0.1, maxLife: 0.45, dir: -1 });
+    if (heroId === 'tham_mac') {
+      this.slashes.push({ life: 0, maxLife: 0.46, dir: 1 });
+      this.slashes.push({ life: -0.14, maxLife: 0.44, dir: -1 });
     }
 
-    const count = heroId === 'to_mien' ? 8 : 10;
+    const count = heroId === 'to_mien' ? 8 : 11;
     for (let i = 0; i < count; i++) {
       const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
-      const spd = 28 + Math.random() * 52;
+      const spd = 26 + Math.random() * 48;
       const isNote = heroId === 'to_mien' && i % 2 === 0;
       const isLeaf = (heroId === 'diep_van_sinh' || heroId === 'lam_thanh_dao') && i % 3 === 0;
       this.vfxList.push({
-        x: cx + (Math.random() - 0.5) * 44,
+        x: cx + (Math.random() - 0.5) * 48,
         y: cy + (Math.random() - 0.5) * 48,
         vx: Math.cos(ang) * spd * 0.65,
-        vy: -24 - Math.random() * 44,
+        vy: -24 - Math.random() * 42,
         life: 0,
-        maxLife: 0.9 + Math.random() * 0.55,
+        maxLife: 0.95 + Math.random() * 0.55,
         size: isNote ? 15 + Math.random() * 5 : isLeaf ? 6 + Math.random() * 4 : 2.6 + Math.random() * 2.5,
         kind: isNote ? 'note' : isLeaf ? 'leaf' : 'spark',
         symbol: isNote ? (i % 4 === 0 ? '♫' : '♪') : undefined,
@@ -388,135 +388,82 @@ export class SelectScene {
       }
       ctx.restore();
 
-      // 3. SELECTED HERO ON THE LOTUS PEDESTAL (Ultra-HD 2x6 360x360 hand-painted showcase)
-      if (this.bounce > 0) {
-        this.bounce = Math.max(0, this.bounce - dt * 2.5);
+      // 3. 60FPS LIVE2D ELASTIC RIG HERO ON THE LOTUS PEDESTAL
+      // Update autonomous joyful showcase timer
+      if (this.actionActive) {
+        this.actionElapsed += dt;
+        if (this.actionElapsed >= this.actionDur) {
+          this.actionActive = false;
+          this.actionElapsed = 0;
+        }
+      } else {
+        this.nextAutoAction -= dt;
+        if (this.nextAutoAction <= 0) {
+          this.startChoreography(true);
+        }
       }
 
-      const targetH = drawH * spec.hFrac;
-      if (ready(spec.animSheet)) {
-        const holdDur = this.animRow === 0 ? 0.85 : 0.72;
-        this.poseElapsed += dt;
-        if (this.fadeElapsed < this.fadeDur) {
-          this.fadeElapsed = Math.min(this.fadeDur, this.fadeElapsed + dt);
+      // Natural eye blink controller
+      if (this.blinkRemaining > 0) {
+        this.blinkRemaining = Math.max(0, this.blinkRemaining - dt);
+      } else {
+        this.blinkCountdown -= dt;
+        if (this.blinkCountdown <= 0) {
+          this.blinkRemaining = 0.14;
+          this.blinkCountdown = Math.random() < 0.25 ? 0.28 : 2.6 + Math.random() * 1.8;
         }
+      }
 
-        if (this.poseElapsed >= holdDur) {
-          this.poseElapsed -= holdDur;
-          this.prevRow = this.animRow;
-          this.prevCol = this.animCol;
-          this.fadeElapsed = 0;
-
-          if (this.animCol + 1 < spec.animCols) {
-            this.animCol += 1;
-          } else {
-            this.animCol = 0;
-            this.animRow = this.animRow === 1 ? 0 : 1;
+      // Compute smooth 60fps choreography envelopes (zero snapping!)
+      let actionPower = 0;
+      let hopLift = 0;
+      let squash = 0;
+      if (this.actionActive) {
+        const p = Math.max(0, Math.min(1, this.actionElapsed / this.actionDur));
+        actionPower = Math.sin(p * Math.PI);
+        if (this.currentHero === 'diep_van_sinh' || this.currentHero === 'lam_thanh_dao') {
+          // Anticipation crouch -> cheerful hop -> soft cushioned landing settle
+          if (p < 0.16) {
+            squash = Math.sin((p / 0.16) * Math.PI) * 0.048;
+          } else if (p < 0.56) {
+            const hp = (p - 0.16) / 0.4;
+            hopLift = Math.sin(hp * Math.PI);
+            squash = -hopLift * 0.032;
+          } else if (p < 0.74) {
+            const lp = (p - 0.56) / 0.18;
+            squash = Math.sin(lp * Math.PI) * 0.04;
           }
-
-          // Trigger subtle synchronized VFX on signature talent frames in Row 1
-          if (this.animRow === 1) {
-            if (this.currentHero === 'tham_mac' && (this.animCol === 1 || this.animCol === 2 || this.animCol === 4)) {
-              this.slashes.push({ life: 0, maxLife: 0.42, dir: this.animCol === 2 ? -1 : 1 });
-            } else if (this.currentHero === 'to_mien' && this.animCol >= 1 && this.animCol <= 4) {
-              for (let k = 0; k < 3; k++) {
-                this.vfxList.push({
-                  x: pedX + (Math.random() - 0.3) * 44,
-                  y: pedY - targetH * (0.42 + Math.random() * 0.16),
-                  vx: 14 + Math.random() * 18,
-                  vy: -28 - Math.random() * 16,
-                  life: 0,
-                  maxLife: 1.35 + Math.random() * 0.35,
-                  size: 14 + Math.random() * 5,
-                  kind: 'note',
-                  symbol: k % 2 === 0 ? '♫' : '♪',
-                  color: 'rgba(255, 244, 178, ',
-                  phase: Math.random() * Math.PI * 2,
-                });
-              }
-            } else if ((this.currentHero === 'diep_van_sinh' || this.currentHero === 'lam_thanh_dao') && this.animCol >= 1 && this.animCol <= 3) {
-              for (let k = 0; k < 4; k++) {
-                this.vfxList.push({
-                  x: pedX + (Math.random() - 0.5) * 64,
-                  y: pedY - targetH * (0.38 + Math.random() * 0.2),
-                  vx: (Math.random() - 0.5) * 26,
-                  vy: -24 - Math.random() * 18,
-                  life: 0,
-                  maxLife: 1.2 + Math.random() * 0.35,
-                  size: 5 + Math.random() * 3.5,
-                  kind: 'leaf',
-                  color: k % 2 === 0 ? spec.ringPrimary : spec.ringSecondary,
-                  phase: Math.random() * Math.PI * 2,
-                });
-              }
-            }
+        } else if (this.currentHero === 'tham_mac') {
+          // Crisp martial stance crouch -> confident spring rise
+          if (p < 0.28) {
+            squash = Math.sin((p / 0.28) * Math.PI) * 0.045;
+          } else if (p < 0.58) {
+            const hp = (p - 0.28) / 0.3;
+            hopLift = Math.sin(hp * Math.PI) * 0.35;
           }
         }
+      }
 
-        const cw = spec.animSheet.naturalWidth / spec.animCols;
-        const ch = spec.animSheet.naturalHeight / spec.animRows;
-
-        // Each 360x360 atlas cell holds a ~296px tall hero with feet anchored 18px above cell bottom
-        const targetCellH = targetH * (360 / 296);
-        const targetCellW = targetCellH * (cw / ch);
-        const footPad = targetCellH * (18 / 360);
-
-        const breath = Math.sin(t * 2.2);
-        const popScale = this.bounce > 0 ? Math.sin(this.bounce * Math.PI) * 0.032 : 0;
-        const sx = 1 - breath * 0.006 + popScale;
-        const sy = 1 + breath * 0.011 + popScale;
-
-        // Ground shadow anchored on lotus pedestal
-        ctx.save();
-        ctx.fillStyle = 'rgba(42, 24, 12, 0.26)';
-        ctx.beginPath();
-        ctx.ellipse(pedX, pedY + 2, targetH * 0.22, targetH * 0.032, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-
-        const drawPose = (rIdx: number, cIdx: number, alpha: number) => {
-          if (alpha <= 0.01) return;
-          const rr = ((rIdx % spec.animRows) + spec.animRows) % spec.animRows;
-          const cc = ((cIdx % spec.animCols) + spec.animCols) % spec.animCols;
-          ctx.save();
-          ctx.globalAlpha = alpha;
-          ctx.translate(pedX, pedY + 4 + footPad);
-          ctx.scale(sx, sy);
-          ctx.imageSmoothingEnabled = true;
-          ctx.imageSmoothingQuality = 'high';
-          ctx.drawImage(
-            spec.animSheet,
-            cc * cw,
-            rr * ch,
-            cw,
-            ch,
-            -targetCellW * 0.5,
-            -targetCellH,
-            targetCellW,
-            targetCellH,
-          );
-          ctx.restore();
-        };
-
-        const fadeP = Math.max(0, Math.min(1, this.fadeElapsed / this.fadeDur));
-        const ease = fadeP * fadeP * (3 - 2 * fadeP);
-        if (ease < 0.999 && (this.prevRow !== this.animRow || this.prevCol !== this.animCol)) {
-          drawPose(this.prevRow, this.prevCol, 1 - ease);
+      // Pick crisp pixel-matched facial expression texture (same mesh -> zero body jump!)
+      let activeImg: HTMLImageElement = spec.base;
+      if (this.actionActive) {
+        const p = this.actionElapsed / this.actionDur;
+        if (spec.wink && this.actionCount % 2 === 0 && p > 0.12 && p < 0.84) {
+          activeImg = ready(spec.wink) ? spec.wink : spec.hihi;
+        } else if (p > 0.1 && p < 0.86) {
+          activeImg = ready(spec.hihi) ? spec.hihi : spec.base;
         }
-        drawPose(this.animRow, this.animCol, ease);
+      } else if (this.blinkRemaining > 0 && ready(spec.blink)) {
+        activeImg = spec.blink;
+      }
 
-        this.heroHitbox = {
-          x: pedX - targetH * 0.34,
-          y: pedY - targetH,
-          w: targetH * 0.68,
-          h: targetH,
-        };
-      } else if (ready(spec.img)) {
-        const heroImg = spec.img;
+      const heroImg = ready(activeImg) ? activeImg : spec.base;
+      if (ready(heroImg)) {
+        const targetH = drawH * spec.hFrac;
         const targetW = targetH * (heroImg.naturalWidth / heroImg.naturalHeight);
-        const jumpY = this.bounce > 0 ? Math.sin(this.bounce * Math.PI) * (targetH * 0.08) : 0;
-        const shScale = 1 - (jumpY / Math.max(1, targetH)) * 2.2;
+        const shScale = 1 - hopLift * 0.24;
 
+        // Ground shadow on lotus pedestal
         ctx.save();
         ctx.fillStyle = 'rgba(42, 24, 12, 0.26)';
         ctx.beginPath();
@@ -524,10 +471,72 @@ export class SelectScene {
         ctx.fill();
         ctx.restore();
 
-        ctx.save();
-        ctx.translate(pedX, pedY + 4 - jumpY);
-        ctx.drawImage(heroImg, -targetW * 0.5, -targetH, targetW, targetH);
-        ctx.restore();
+        const destX = pedX - targetW * 0.5;
+        const destY = pedY + 4 - targetH;
+
+        const meshState: Live2DMeshState = {
+          t,
+          actionPower,
+          actionPhase: this.actionElapsed,
+          hopLift,
+          squash,
+        };
+        drawLive2DHero(ctx, this.currentHero, heroImg, destX, destY, targetW, targetH, meshState);
+
+        // Live animated prop accents synchronized with the 60fps Live2D rig
+        if (this.currentHero === 'diep_van_sinh') {
+          // Soft wind breeze curls fanning off his straw palm fan
+          const breezeAlpha = 0.22 + Math.abs(Math.sin(t * 3.6)) * 0.26 + actionPower * 0.28;
+          ctx.save();
+          ctx.strokeStyle = `rgba(255, 250, 224, ${breezeAlpha})`;
+          ctx.lineWidth = 1.8 * scaleY;
+          ctx.lineCap = 'round';
+          const fx = destX + targetW * 0.06;
+          const fy = destY + targetH * 0.34;
+          for (let k = 0; k < 2; k++) {
+            const phase = (t * 2.1 + k * 0.5) % 1;
+            ctx.globalAlpha = Math.sin(phase * Math.PI) * breezeAlpha;
+            ctx.beginPath();
+            ctx.arc(fx - phase * 18, fy + k * 16, 12 + phase * 10, -2.5, -0.9);
+            ctx.stroke();
+          }
+          ctx.restore();
+        } else if (this.currentHero === 'to_mien') {
+          // Shimmering golden light wave sliding along his guqin strings
+          const pulse = 0.35 + actionPower * 0.55;
+          const sp = (t * 0.85) % 1;
+          const gx = destX + targetW * (0.44 + sp * 0.36);
+          const gy = destY + targetH * (0.58 - sp * 0.23);
+          ctx.save();
+          ctx.globalCompositeOperation = 'screen';
+          const gg = ctx.createRadialGradient(gx, gy, 1, gx, gy, targetW * 0.16);
+          gg.addColorStop(0, `rgba(255, 244, 178, ${0.75 * pulse})`);
+          gg.addColorStop(1, 'rgba(255, 226, 130, 0)');
+          ctx.fillStyle = gg;
+          ctx.beginPath();
+          ctx.arc(gx, gy, targetW * 0.16, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Signature item soft breathing aura
+        if (spec.glowOffset) {
+          const gx = pedX + targetW * spec.glowOffset[0];
+          const gy = pedY + targetH * spec.glowOffset[1] - hopLift * targetH * 0.085;
+          const gp = 0.65 + Math.sin(t * 3.1) * 0.25 + actionPower * 0.35;
+          const grR = targetW * 0.22;
+          ctx.save();
+          ctx.globalCompositeOperation = 'screen';
+          const gr = ctx.createRadialGradient(gx, gy, 2, gx, gy, grR);
+          gr.addColorStop(0, `${spec.auraRgb}${0.58 * gp})`);
+          gr.addColorStop(0.5, `${spec.auraRgb}${0.18 * gp})`);
+          gr.addColorStop(1, `${spec.auraRgb}0)`);
+          ctx.fillStyle = gr;
+          ctx.beginPath();
+          ctx.arc(gx, gy, grR, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
 
         this.heroHitbox = {
           x: pedX - targetW * 0.45,
@@ -558,7 +567,7 @@ export class SelectScene {
         } else if (this.currentHero === 'diep_van_sinh' || this.currentHero === 'lam_thanh_dao') {
           this.vfxList.push({
             x: pedX + (Math.random() - 0.5) * 60,
-            y: pedY - drawH * (0.18 + Math.random() * 0.14),
+            y: pedY - drawH * (0.2 + Math.random() * 0.14),
             vx: (Math.random() - 0.5) * 14,
             vy: -22 - Math.random() * 16,
             life: 0,
