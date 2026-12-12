@@ -7,6 +7,7 @@ import { INTERACTABLES, InteractableDef, WORLD_H, WORLD_W, ZONES } from './game/
 import { VillageHudState } from './game/villageWorld';
 import { LoadingScene } from './game/loadingScene';
 import { TitleScene } from './game/titleScene';
+import { SelectScene } from './game/selectScene';
 import { Lang, UI_TEXT, getLang, setLang, t } from './game/i18n';
 
 interface PlayerProfile {
@@ -33,6 +34,7 @@ let prologueStep = 0;
 let activeScreen: SceneMode = 'loading';
 let stage: WorldStage;
 let titleScene: TitleScene | null = null;
+let selectScene: SelectScene | null = null;
 let joystick: VirtualJoystick;
 let activeInteractable: InteractableDef | null = null;
 let lastZoneId = '';
@@ -93,17 +95,17 @@ function applyLanguage(): void {
   $('lbl-continue').textContent = t(UI_TEXT.btnContinue);
   $('lbl-start-new').textContent = t(UI_TEXT.btnStartNew);
 
-  // Character Select
+  // Character Select (Màn 3)
   $('lbl-tap-hint').textContent = t(UI_TEXT.tapHint);
   $('lbl-select-header').textContent = t(UI_TEXT.selectHeader);
-  $('btn-back-title').textContent = t(UI_TEXT.btnBackTitle);
+  $('lbl-back-title').textContent = t(UI_TEXT.btnBackTitle);
   $('lbl-stat-linh').textContent = t(UI_TEXT.statLinh);
   $('lbl-stat-duoc').textContent = t(UI_TEXT.statDuoc);
   $('lbl-stat-vo').textContent = t(UI_TEXT.statVo);
   $('lbl-stat-cam').textContent = t(UI_TEXT.statCam);
   $('lbl-dao-hieu').textContent = t(UI_TEXT.daoHieuLabel);
   $<HTMLInputElement>('input-dao-hieu').placeholder = t(UI_TEXT.daoHieuPlaceholder);
-  $('btn-enter-world').textContent = t(UI_TEXT.btnEnterWorld);
+  $('lbl-enter-world').textContent = t(UI_TEXT.btnEnterWorld);
 
   // Prologue
   $('btn-skip-prologue').textContent = t(UI_TEXT.btnSkipPrologue);
@@ -157,8 +159,13 @@ function showScreen(screen: SceneMode): void {
   }
 
   if (screen === 'select') {
+    selectScene?.start();
     selectCharacter(selectedIdx, false);
-  } else if (screen === 'prologue' && profile) {
+  } else {
+    selectScene?.stop();
+  }
+
+  if (screen === 'prologue' && profile) {
     const char = CHARACTERS.find((c) => c.id === profile!.characterId) || CHARACTERS[0];
     stage.showCharacter(char.sprite, char.emblem, char.accent);
     renderPrologue();
@@ -192,7 +199,7 @@ function renderRoster(): void {
     btn.className = 'roster-card' + (idx === selectedIdx ? ' selected' : '');
     btn.innerHTML = `
       <div class="roster-thumb">
-        ${c.sprite ? `<img src="${c.sprite}" alt="${c.name}">` : `<span>${c.emblem}</span>`}
+        <img src="${c.portrait}" alt="${c.name}">
       </div>
       <span class="roster-name">${c.name}</span>
     `;
@@ -214,11 +221,13 @@ function selectCharacter(idx: number, withFeedback: boolean): void {
   $('bar-duoc').style.width = `${c.stats.duocLy}%`;
   $('bar-vo').style.width = `${c.stats.voDao}%`;
   $('bar-cam').style.width = `${c.stats.camKy}%`;
+  $('detail-talent-icon').textContent = c.emblem;
   $('detail-talent-name').textContent = bi(c.talentName);
   $('detail-talent-desc').textContent = bi(c.talentDesc);
 
   $<HTMLInputElement>('input-dao-hieu').value = c.name;
 
+  selectScene?.setHero(c.id, withFeedback);
   stage.showCharacter(c.sprite, c.emblem, c.accent);
   if (withFeedback) {
     playTone(soundEnabled, 587.33 + idx * 45, 0.11, 'triangle', 0.05);
@@ -425,6 +434,12 @@ async function boot(): Promise<void> {
 
   titleScene = new TitleScene($<HTMLCanvasElement>('title-fx-canvas'), () => {
     playTone(soundEnabled, 660 + Math.random() * 140, 0.1, 'triangle', 0.055);
+    tapHaptic();
+  });
+
+  selectScene = new SelectScene($<HTMLCanvasElement>('select-fx-canvas'), (heroId) => {
+    const pitch = heroId === 'to_mien' ? 784 : heroId === 'tham_mac' ? 523.25 : 659.25;
+    playTone(soundEnabled, pitch, 0.13, 'triangle', 0.06);
     tapHaptic();
   });
 

@@ -19,6 +19,7 @@ export interface CharacterDef {
   talentName: BiText;
   talentDesc: BiText;
   sprite: string | null;
+  portrait: string;
   emblem: string;
   accent: string;
   stats: {
@@ -72,6 +73,7 @@ export const CHARACTERS: CharacterDef[] = [
       en: 'Spirit Herb growth +30% and steady offline cultivation.',
     },
     sprite: './art/van_sinh_dung.png',
+    portrait: './art/m3_portrait_vansinh.png',
     emblem: '🌱',
     accent: '#5a9476',
     stats: { linhCan: 72, duocLy: 78, voDao: 58, camKy: 66 },
@@ -117,6 +119,7 @@ export const CHARACTERS: CharacterDef[] = [
       en: 'Boosts Music, Go, Fishing rewards and rare encounter rate.',
     },
     sprite: './art/to_mien_dung.png',
+    portrait: './art/m3_portrait_tomien.png',
     emblem: '🎵',
     accent: '#4f7d8c',
     stats: { linhCan: 75, duocLy: 62, voDao: 55, camKy: 94 },
@@ -162,6 +165,7 @@ export const CHARACTERS: CharacterDef[] = [
       en: 'Extra Reputation from healing and higher chance for Superior Pills.',
     },
     sprite: './art/lam_thanh_dao_dung.png',
+    portrait: './art/m3_portrait_thanhdao.png',
     emblem: '🌿',
     accent: '#c87266',
     stats: { linhCan: 70, duocLy: 96, voDao: 52, camKy: 74 },
@@ -207,6 +211,7 @@ export const CHARACTERS: CharacterDef[] = [
       en: 'Boosts Duel damage & stance breaks, with agile Wind Dash mastery.',
     },
     sprite: './art/tham_thanh_y_dung.png',
+    portrait: './art/m3_portrait_thanhy.png',
     emblem: '⚔️',
     accent: '#536c91',
     stats: { linhCan: 68, duocLy: 54, voDao: 95, camKy: 60 },
