@@ -1,15 +1,19 @@
 /**
- * Màn 2 — Title Screen Living Scene (60fps) matching m2_title_master_concept 1:1
- * - Static locked background: m2_bg.jpg (Thanh Khê Village sunlit stone terrace, adaptive wide framing matching Màn 1)
- * - 4 Animated Chibi Heroes anchored firmly to the stone courtyard (back-to-front depth order):
+ * Màn 2 — Title Screen Living Scene (60fps Live2D Heroes + Swaying Peach & Bamboo)
+ * - Backdrop: m2_bg.jpg with localized 60fps Live2D wind-swaying peach blossoms & bamboo stalks
+ *   (mountains, stone courtyard, cottages & balustrade remain 100% rock-solid static locked)
+ * - All 4 Chibi Heroes upgraded to TRUE 60FPS Live2D Elastic Mesh Rig (`drawLive2DHero`) with
+ *   independent blinking, winks, rosy "hihi" laughs, continuous palm-fan waving, billowing hair
+ *   ribbons, golden guqin shimmers, rocking herb basket, and sweeping ponytail physics:
  *   1. Tô Miên (back-left)
  *   2. Thẩm Thanh Y (back-right)
- *   3. Diệp Vân Sinh (front-left) + glowing spirit sprout aura
- *   4. Lâm Thanh Dao (front-right) + glowing herb basket aura
- * - Interactive tap on any hero makes them bounce cheerfully with sparkles!
- * - Natural living environment: breathing sunrise rays, cottage smoke, 3 soaring cranes (6-frame),
- *   drifting peach petals & tiny golden spirit motes.
+ *   3. Diệp Vân Sinh (front-left)
+ *   4. Lâm Thanh Dao (front-right)
+ * - Tapping any hero triggers their 60fps joyful celebration + sparkles!
  */
+
+import { drawLive2DBackdrop, drawLive2DHero, type Live2DMeshState } from './live2dMesh';
+import type { HeroId } from './selectScene';
 
 function loadImage(src: string): HTMLImageElement {
   const img = new Image();
@@ -22,17 +26,24 @@ function ready(img: HTMLImageElement | undefined): img is HTMLImageElement {
 }
 
 interface HeroSlot {
-  id: string;
-  img: HTMLImageElement;
+  id: HeroId;
+  base: HTMLImageElement;
+  blink: HTMLImageElement;
+  hihi: HTMLImageElement;
+  wink?: HTMLImageElement;
   uCx: number;
   vBot: number;
   hFrac: number;
-  breathSpeed: number;
-  breathPhase: number;
-  swayAmp: number;
-  glowOffset?: [number, number]; // normalized (dx/w, dy/h) from bottom-center
+  timeOffset: number;
+  glowOffset?: [number, number];
   glowColor?: string;
-  bounce: number; // 0..1 tap bounce timer
+  actionActive: boolean;
+  actionElapsed: number;
+  actionDur: number;
+  actionCount: number;
+  nextAutoAction: number;
+  blinkCountdown: number;
+  blinkRemaining: number;
 }
 
 interface Spark {
@@ -44,6 +55,7 @@ interface Spark {
   maxLife: number;
   r: number;
   color: string;
+  symbol?: string;
 }
 
 export class TitleScene {
@@ -68,55 +80,84 @@ export class TitleScene {
     loadImage('./art/m1_petal_5.png'),
   ];
 
-  // Back-to-front exact UV placements matched to m2_title_master_concept
+  // Back-to-front exact UV placements matched to m2_title_master_concept,
+  // with staggered blink & celebration timers so all 4 friends feel genuinely alive together!
   private heroes: HeroSlot[] = [
     {
       id: 'to_mien',
-      img: loadImage('./art/m2_hero_tomien.png'),
+      base: loadImage('./art/rig/tomien_base.png'),
+      blink: loadImage('./art/rig/tomien_blink.png'),
+      hihi: loadImage('./art/rig/tomien_hihi.png'),
       uCx: 0.306,
       vBot: 0.842,
       hFrac: 0.478,
-      breathSpeed: 1.9,
-      breathPhase: 0.4,
-      swayAmp: 0.011,
-      bounce: 0,
+      timeOffset: 0.5,
+      glowOffset: [0.14, -0.5],
+      glowColor: 'rgba(155, 232, 255, ',
+      actionActive: false,
+      actionElapsed: 0,
+      actionDur: 1.9,
+      actionCount: 0,
+      nextAutoAction: 3.4,
+      blinkCountdown: 1.9,
+      blinkRemaining: 0,
     },
     {
       id: 'tham_mac',
-      img: loadImage('./art/m2_hero_thanhy.png'),
+      base: loadImage('./art/rig/thanhy_base.png'),
+      blink: loadImage('./art/rig/thanhy_blink.png'),
+      wink: loadImage('./art/rig/thanhy_wink.png'),
+      hihi: loadImage('./art/rig/thanhy_hihi.png'),
       uCx: 0.452,
       vBot: 0.874,
       hFrac: 0.492,
-      breathSpeed: 2.15,
-      breathPhase: 2.1,
-      swayAmp: 0.01,
-      bounce: 0,
+      timeOffset: 2.2,
+      actionActive: false,
+      actionElapsed: 0,
+      actionDur: 1.6,
+      actionCount: 0,
+      nextAutoAction: 5.8,
+      blinkCountdown: 3.1,
+      blinkRemaining: 0,
     },
     {
       id: 'diep_van_sinh',
-      img: loadImage('./art/m2_hero_vansinh.png'),
+      base: loadImage('./art/rig/vansinh_base.png'),
+      blink: loadImage('./art/rig/vansinh_blink.png'),
+      hihi: loadImage('./art/rig/vansinh_hihi.png'),
       uCx: 0.258,
       vBot: 0.938,
       hFrac: 0.412,
-      breathSpeed: 2.35,
-      breathPhase: 1.1,
-      swayAmp: 0.014,
-      glowOffset: [0.33, -0.52],
+      timeOffset: 1.3,
+      glowOffset: [0.35, -0.55],
       glowColor: 'rgba(135, 255, 165, ',
-      bounce: 0,
+      actionActive: false,
+      actionElapsed: 0,
+      actionDur: 1.65,
+      actionCount: 0,
+      nextAutoAction: 1.8,
+      blinkCountdown: 2.5,
+      blinkRemaining: 0,
     },
     {
       id: 'lam_thanh_dao',
-      img: loadImage('./art/m2_hero_thanhdao.png'),
+      base: loadImage('./art/rig/thanhdao_base.png'),
+      blink: loadImage('./art/rig/thanhdao_blink.png'),
+      wink: loadImage('./art/rig/thanhdao_wink.png'),
+      hihi: loadImage('./art/rig/thanhdao_hihi.png'),
       uCx: 0.376,
       vBot: 0.924,
       hFrac: 0.358,
-      breathSpeed: 2.5,
-      breathPhase: 3.4,
-      swayAmp: 0.015,
-      glowOffset: [-0.07, -0.46],
+      timeOffset: 3.6,
+      glowOffset: [-0.12, -0.5],
       glowColor: 'rgba(160, 255, 185, ',
-      bounce: 0,
+      actionActive: false,
+      actionElapsed: 0,
+      actionDur: 1.65,
+      actionCount: 0,
+      nextAutoAction: 4.5,
+      blinkCountdown: 3.8,
+      blinkRemaining: 0,
     },
   ];
 
@@ -139,29 +180,41 @@ export class TitleScene {
     this.canvas.addEventListener('pointerdown', this.pointerDownHandler);
   }
 
+  private triggerHeroCelebration(hero: HeroSlot, box?: { x: number; y: number; w: number; h: number }): void {
+    hero.actionActive = true;
+    hero.actionElapsed = 0;
+    hero.actionCount += 1;
+    hero.nextAutoAction = 5.2 + Math.random() * 3.5;
+
+    if (box) {
+      const count = hero.id === 'to_mien' ? 6 : 10;
+      for (let k = 0; k < count; k++) {
+        const ang = (Math.PI * 2 * k) / count + Math.random() * 0.4;
+        const spd = 28 + Math.random() * 42;
+        const isNote = hero.id === 'to_mien' && k % 2 === 0;
+        this.tapSparks.push({
+          x: box.x + box.w * 0.5 + (Math.random() - 0.5) * box.w * 0.32,
+          y: box.y + box.h * 0.38 + (Math.random() - 0.5) * box.h * 0.2,
+          vx: Math.cos(ang) * spd * 0.7,
+          vy: -20 - Math.random() * 36,
+          life: 0,
+          maxLife: isNote ? 1.15 : 0.65 + Math.random() * 0.3,
+          r: isNote ? 13 : 2.2 + Math.random() * 2.2,
+          color: k % 2 === 0 ? 'rgba(255, 242, 170, ' : 'rgba(155, 255, 185, ',
+          symbol: isNote ? (k % 4 === 0 ? '♫' : '♪') : undefined,
+        });
+      }
+    }
+  }
+
   private handleTap(e: PointerEvent): void {
     const rect = this.canvas.getBoundingClientRect();
     const x = e.clientX - rect.left;
     const y = e.clientY - rect.top;
-    // Check front-to-back so front heroes catch taps first
     for (let i = this.lastHeroBoxes.length - 1; i >= 0; i--) {
       const box = this.lastHeroBoxes[i];
       if (x >= box.x && x <= box.x + box.w && y >= box.y && y <= box.y + box.h) {
-        box.hero.bounce = 1.0;
-        for (let k = 0; k < 10; k++) {
-          const ang = (Math.PI * 2 * k) / 10 + Math.random() * 0.4;
-          const spd = 32 + Math.random() * 48;
-          this.tapSparks.push({
-            x: box.x + box.w * 0.5 + (Math.random() - 0.5) * box.w * 0.3,
-            y: box.y + box.h * 0.35 + (Math.random() - 0.5) * box.h * 0.2,
-            vx: Math.cos(ang) * spd,
-            vy: Math.sin(ang) * spd - 24,
-            life: 0,
-            maxLife: 0.55 + Math.random() * 0.3,
-            r: 2.2 + Math.random() * 2.2,
-            color: k % 2 === 0 ? 'rgba(255, 242, 170, ' : 'rgba(155, 255, 185, ',
-          });
-        }
+        this.triggerHeroCelebration(box.hero, box);
         this.onTapHero?.(box.hero.id);
         return;
       }
@@ -175,7 +228,6 @@ export class TitleScene {
     const w0 = window.innerWidth;
     const h0 = window.innerHeight;
 
-    // Subtle 3-crane distant flock matching m2_title_master_concept upper-center sky
     const flock = {
       u: 0.555,
       speedU: 0.016,
@@ -186,7 +238,6 @@ export class TitleScene {
       ],
     };
 
-    // Distant village cottage chimney smoke
     const chimneys: Array<[number, number]> = [
       [0.198, 0.618],
       [0.555, 0.585],
@@ -198,7 +249,6 @@ export class TitleScene {
       drift: (Math.random() - 0.5) * 0.005,
     }));
 
-    // Delicate floating peach petals
     const petals = Array.from({ length: 10 }, (_, i) => ({
       imgIdx: i % 5,
       x: Math.random() * w0,
@@ -212,7 +262,6 @@ export class TitleScene {
       alpha: 0.84 + Math.random() * 0.14,
     }));
 
-    // Subtle rising golden spirit motes
     const motes = Array.from({ length: 14 }, (_, i) => ({
       x: Math.random() * w0,
       y: Math.random() * h0,
@@ -249,9 +298,9 @@ export class TitleScene {
 
       ctx.clearRect(0, 0, w, h);
 
-      // 1. STATIC LOCKED SCENIC BACKGROUND (m2_bg.jpg)
+      // 1. SCENIC BACKDROP WITH 60FPS LIVE2D SWAYING PEACH BLOSSOMS & BAMBOO
       if (ready(this.bgImg)) {
-        ctx.drawImage(this.bgImg, x0, y0, drawW, drawH);
+        drawLive2DBackdrop(ctx, this.bgImg, x0, y0, drawW, drawH, t, 'm2_m3');
       } else {
         ctx.fillStyle = '#f2deb0';
         ctx.fillRect(0, 0, w, h);
@@ -298,21 +347,75 @@ export class TitleScene {
         ctx.drawImage(img, cx - cw * 0.5, cy - ch * 0.5, cw, ch);
       }
 
-      // 4. FOUR ANIMATED CHIBI HEROES ANCHORED TO COURTYARD STONES (Back -> Front)
+      // 4. ALL FOUR HEROES RUNNING TRUE 60FPS LIVE2D ELASTIC RIG (Back -> Front)
       this.lastHeroBoxes = [];
       for (const hero of this.heroes) {
-        if (!ready(hero.img)) continue;
-        if (hero.bounce > 0) {
-          hero.bounce = Math.max(0, hero.bounce - dt * 2.4);
+        // Autonomous staggered celebration timer
+        if (hero.actionActive) {
+          hero.actionElapsed += dt;
+          if (hero.actionElapsed >= hero.actionDur) {
+            hero.actionActive = false;
+            hero.actionElapsed = 0;
+          }
+        } else {
+          hero.nextAutoAction -= dt;
+          if (hero.nextAutoAction <= 0) {
+            this.triggerHeroCelebration(hero);
+          }
         }
+
+        // Independent natural blinking
+        if (hero.blinkRemaining > 0) {
+          hero.blinkRemaining = Math.max(0, hero.blinkRemaining - dt);
+        } else {
+          hero.blinkCountdown -= dt;
+          if (hero.blinkCountdown <= 0) {
+            hero.blinkRemaining = 0.14;
+            hero.blinkCountdown = Math.random() < 0.22 ? 0.28 : 2.8 + Math.random() * 2.2;
+          }
+        }
+
+        let actionPower = 0;
+        let hopLift = 0;
+        let squash = 0;
+        if (hero.actionActive) {
+          const p = Math.max(0, Math.min(1, hero.actionElapsed / hero.actionDur));
+          actionPower = Math.sin(p * Math.PI);
+          if (hero.id === 'diep_van_sinh' || hero.id === 'lam_thanh_dao') {
+            if (p < 0.16) squash = Math.sin((p / 0.16) * Math.PI) * 0.042;
+            else if (p < 0.56) {
+              hopLift = Math.sin(((p - 0.16) / 0.4) * Math.PI) * 0.72;
+              squash = -hopLift * 0.025;
+            } else if (p < 0.74) {
+              squash = Math.sin(((p - 0.56) / 0.18) * Math.PI) * 0.032;
+            }
+          } else if (hero.id === 'tham_mac') {
+            if (p < 0.28) squash = Math.sin((p / 0.28) * Math.PI) * 0.036;
+          }
+        }
+
+        // Select crisp pixel-matched facial expression texture
+        let activeFace: HTMLImageElement = hero.base;
+        if (hero.actionActive) {
+          const p = hero.actionElapsed / hero.actionDur;
+          if (hero.wink && hero.actionCount % 2 === 0 && p > 0.12 && p < 0.84) {
+            activeFace = ready(hero.wink) ? hero.wink : hero.hihi;
+          } else if (p > 0.1 && p < 0.86) {
+            activeFace = ready(hero.hihi) ? hero.hihi : hero.base;
+          }
+        } else if (hero.blinkRemaining > 0 && ready(hero.blink)) {
+          activeFace = hero.blink;
+        }
+
+        const heroImg = ready(activeFace) ? activeFace : hero.base;
+        if (!ready(heroImg)) continue;
 
         const [footX, footY] = uv(hero.uCx, hero.vBot);
         const targetH = drawH * hero.hFrac;
-        const targetW = targetH * (hero.img.naturalWidth / hero.img.naturalHeight);
+        const targetW = targetH * (heroImg.naturalWidth / heroImg.naturalHeight);
+        const shadowScale = 1 - hopLift * 0.24;
 
-        // Soft contact shadow grounded on stone courtyard
-        const bounceJump = hero.bounce > 0 ? Math.sin(hero.bounce * Math.PI) * (targetH * 0.075) : 0;
-        const shadowScale = 1 - (bounceJump / Math.max(1, targetH)) * 2.2;
+        // Ground contact shadow on courtyard stones
         ctx.save();
         ctx.fillStyle = 'rgba(42, 26, 14, 0.24)';
         ctx.beginPath();
@@ -320,30 +423,29 @@ export class TitleScene {
         ctx.fill();
         ctx.restore();
 
-        // Gentle living breath + subtle sway anchored at feet (ZERO foot-sliding!)
-        const breath = Math.sin(t * hero.breathSpeed + hero.breathPhase);
-        const squash = hero.bounce > 0 ? Math.sin(hero.bounce * Math.PI * 2) * 0.045 : 0;
-        const sy = 1 + breath * 0.015 - squash;
-        const sx = 1 - breath * 0.008 + squash * 0.7;
-        const rot = Math.sin(t * hero.breathSpeed * 0.55 + hero.breathPhase) * hero.swayAmp;
+        const destX = footX - targetW * 0.5;
+        const destY = footY - targetH;
 
-        ctx.save();
-        ctx.translate(footX, footY - bounceJump);
-        ctx.rotate(rot);
-        ctx.scale(sx, sy);
-        ctx.drawImage(hero.img, -targetW * 0.5, -targetH, targetW, targetH);
+        const meshState: Live2DMeshState = {
+          t: t + hero.timeOffset,
+          actionPower,
+          actionPhase: hero.actionElapsed,
+          hopLift,
+          squash,
+        };
+        drawLive2DHero(ctx, hero.id, heroImg, destX, destY, targetW, targetH, meshState);
 
-        // Living spirit-herb / mysterious-seed aura glow
+        // Living spirit-herb / mysterious-seed / guqin shimmer aura
         if (hero.glowOffset && hero.glowColor) {
-          const gx = targetW * hero.glowOffset[0];
-          const gy = targetH * hero.glowOffset[1];
-          const gPulse = 0.72 + Math.sin(t * 3.1 + hero.breathPhase) * 0.28;
-          const gR = targetW * 0.24;
+          const gx = footX + targetW * hero.glowOffset[0];
+          const gy = footY + targetH * hero.glowOffset[1] - hopLift * targetH * 0.085;
+          const gPulse = 0.68 + Math.sin(t * 3.1 + hero.timeOffset) * 0.28 + actionPower * 0.3;
+          const gR = targetW * 0.22;
           ctx.save();
           ctx.globalCompositeOperation = 'screen';
           const gr = ctx.createRadialGradient(gx, gy, 2, gx, gy, gR);
-          gr.addColorStop(0, `${hero.glowColor}${0.68 * gPulse})`);
-          gr.addColorStop(0.5, `${hero.glowColor}${0.22 * gPulse})`);
+          gr.addColorStop(0, `${hero.glowColor}${0.58 * gPulse})`);
+          gr.addColorStop(0.5, `${hero.glowColor}${0.18 * gPulse})`);
           gr.addColorStop(1, `${hero.glowColor}0)`);
           ctx.fillStyle = gr;
           ctx.beginPath();
@@ -351,7 +453,6 @@ export class TitleScene {
           ctx.fill();
           ctx.restore();
         }
-        ctx.restore();
 
         this.lastHeroBoxes.push({
           hero,
@@ -362,7 +463,7 @@ export class TitleScene {
         });
       }
 
-      // 5. TAP INTERACTION SPARKLES
+      // 5. TAP & CELEBRATION SPARKLES / MUSICAL NOTES
       for (let i = this.tapSparks.length - 1; i >= 0; i--) {
         const sp = this.tapSparks[i];
         sp.life += dt;
@@ -372,12 +473,22 @@ export class TitleScene {
         }
         sp.x += sp.vx * dt;
         sp.y += sp.vy * dt;
-        sp.vy += 40 * dt;
-        const a = 1 - sp.life / sp.maxLife;
-        ctx.fillStyle = `${sp.color}${a * 0.9})`;
-        ctx.beginPath();
-        ctx.arc(sp.x, sp.y, sp.r * a, 0, Math.PI * 2);
-        ctx.fill();
+        if (!sp.symbol) sp.vy += 32 * dt;
+        const a = Math.sin((sp.life / sp.maxLife) * Math.PI);
+        ctx.save();
+        if (sp.symbol) {
+          ctx.font = `700 ${Math.round(sp.r)}px Georgia, serif`;
+          ctx.fillStyle = `rgba(255, 244, 178, ${a * 0.92})`;
+          ctx.shadowColor = 'rgba(255, 224, 128, 0.75)';
+          ctx.shadowBlur = 6;
+          ctx.fillText(sp.symbol, sp.x, sp.y);
+        } else {
+          ctx.fillStyle = `${sp.color}${a * 0.9})`;
+          ctx.beginPath();
+          ctx.arc(sp.x, sp.y, sp.r * (0.4 + 0.6 * a), 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
       }
 
       // 6. DELICATE GOLDEN MOTES & FLOATING PEACH PETALS

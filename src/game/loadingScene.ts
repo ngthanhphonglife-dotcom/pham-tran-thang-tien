@@ -12,6 +12,8 @@
  *   6. Gentle drifting pink peach petals (m1_petal_1..5) & tiny golden spirit motes
  */
 
+import { drawLive2DBackdrop } from './live2dMesh';
+
 const RIVER_CURVE: ReadonlyArray<[number, number]> = [
   [0.448, 0.625],
   [0.408, 0.66],
@@ -169,9 +171,9 @@ export class LoadingScene {
 
       ctx.clearRect(0, 0, w, h);
 
-      // 1. LOCKED SCENIC BACKDROP (IMG_8201 + IMG_8202 + Plate 3 steps/peach/bamboo baked 1:1)
+      // 1. SCENIC BACKDROP WITH 60FPS LIVE2D SWAYING PEACH BLOSSOMS & BAMBOO (terrain/stairs/lantern 100% locked!)
       if (ready(this.bgImg)) {
-        ctx.drawImage(this.bgImg, x0, y0, drawW, drawH);
+        drawLive2DBackdrop(ctx, this.bgImg, x0, y0, drawW, drawH, t, 'm1');
       } else {
         ctx.fillStyle = '#f2deb0';
         ctx.fillRect(0, 0, w, h);
