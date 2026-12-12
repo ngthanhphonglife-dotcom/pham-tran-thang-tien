@@ -98,7 +98,7 @@
           <img class="select-ribbon-art" src="./art/m3_ui_ribbon.png" alt="" aria-hidden="true">
           <svg class="select-ribbon-text-svg" viewBox="0 0 414 108" aria-hidden="false">
             <defs>
-              <path id="m3QuoteCurve" d="M 60,55 Q 207,23 354,55" fill="none"/>
+              <path id="m3QuoteCurve" d="M 56,59 Q 207,23 358,59" fill="none"/>
             </defs>
             <text class="select-ribbon-curved-text">
               <textPath id="select-quote" href="#m3QuoteCurve" startOffset="50%" text-anchor="middle">Chậm một chút cũng không sao...</textPath>
@@ -261,51 +261,57 @@
 
     <!-- INTERACTION DIALOG MODAL -->
     <div id="modal-interact" class="modal" role="dialog" aria-modal="true" aria-label="Tương tác">
-      <div class="modal-card interact-card">
+      <div class="modal-card interact-card wood-modal-card">
+        <img class="modal-panel-art" src="./art/ui_modal_panel.png" alt="" aria-hidden="true">
         <div class="modal-head">
           <h3 id="interact-modal-title">🌱 Hạt Giống Kỳ Lạ</h3>
-          <button type="button" id="btn-close-interact" class="mini-btn">✕</button>
+          <button type="button" id="btn-close-interact" class="wood-close-btn" aria-label="Đóng">✕</button>
         </div>
-        <p id="interact-modal-text" class="interact-text"></p>
-        <p id="interact-modal-hint" class="interact-hint"></p>
-        <div class="interact-actions">
-          <button type="button" id="btn-interact-do" class="btn btn-gold btn-enter">Thực hiện</button>
-          <button type="button" id="btn-interact-cancel" class="mini-btn">Rời đi</button>
+        <div class="modal-body">
+          <p id="interact-modal-text" class="interact-text"></p>
+          <p id="interact-modal-hint" class="interact-hint"></p>
+          <div class="interact-actions">
+            <button type="button" id="btn-interact-do" class="wood-action-btn gold">Thực hiện</button>
+            <button type="button" id="btn-interact-cancel" class="wood-action-btn">Rời đi</button>
+          </div>
         </div>
       </div>
     </div>
 
     <!-- SETTINGS MODAL -->
     <div id="modal-settings" class="modal" role="dialog" aria-modal="true" aria-label="Cài đặt">
-      <div class="modal-card">
+      <div class="modal-card wood-modal-card settings-modal-card">
+        <img class="modal-panel-art" src="./art/ui_modal_panel.png" alt="" aria-hidden="true">
         <div class="modal-head">
-          <h3 id="lbl-settings-title">Cài Đặt</h3>
-          <button type="button" id="btn-close-settings" class="mini-btn">✕</button>
+          <h3 id="lbl-settings-title">CÀI ĐẶT</h3>
+          <button type="button" id="btn-close-settings" class="wood-close-btn" aria-label="Đóng">✕</button>
         </div>
-        <div class="settings-list">
-          <div class="setting-row">
-            <span id="lbl-setting-lang">Ngôn ngữ (Language)</span>
-            <div class="lang-switch" role="group" aria-label="Language">
-              <button type="button" class="lang-btn" data-lang="vi">🇻🇳 VI</button>
-              <button type="button" class="lang-btn" data-lang="en">🇬🇧 EN</button>
+        <div class="modal-body">
+          <div class="settings-list">
+            <div class="setting-row">
+              <span id="lbl-setting-lang">Ngôn ngữ (Language)</span>
+              <div class="lang-switch wood-lang-pill" role="group" aria-label="Language">
+                <button type="button" class="lang-btn" data-lang="vi">VI</button>
+                <button type="button" class="lang-btn" data-lang="en">EN</button>
+              </div>
+            </div>
+            <label class="setting-row">
+              <span id="lbl-setting-sound">Âm thanh hiệu ứng</span>
+              <input type="checkbox" id="chk-sound" class="wood-toggle" checked>
+            </label>
+            <label class="setting-row">
+              <span id="lbl-setting-haptics">Rung phản hồi (Haptics)</span>
+              <input type="checkbox" id="chk-haptics" class="wood-toggle" checked>
+            </label>
+            <div class="setting-row">
+              <span id="lbl-setting-switch">Đổi nhân vật khác</span>
+              <button type="button" id="btn-hub-title" class="wood-action-btn">Chọn nhân vật</button>
             </div>
           </div>
-          <label class="setting-row">
-            <span id="lbl-setting-sound">Âm thanh hiệu ứng</span>
-            <input type="checkbox" id="chk-sound" checked>
-          </label>
-          <label class="setting-row">
-            <span id="lbl-setting-haptics">Rung phản hồi (Haptics)</span>
-            <input type="checkbox" id="chk-haptics" checked>
-          </label>
-          <div class="setting-row">
-            <span id="lbl-setting-switch">Đổi nhân vật khác</span>
-            <button type="button" id="btn-hub-title" class="mini-btn">Chọn nhân vật</button>
+          <div class="modal-foot">
+            <span class="ver-note">Phàm Trần Thăng Tiên · v1.3.1</span>
+            <button type="button" id="btn-reset-save" class="wood-action-btn danger">Xóa dữ liệu</button>
           </div>
-        </div>
-        <div class="modal-foot">
-          <span class="ver-note">Phàm Trần Thăng Tiên · v1.0.0</span>
-          <button type="button" id="btn-reset-save" class="mini-btn danger">Xóa dữ liệu</button>
         </div>
       </div>
     </div>

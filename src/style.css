@@ -2059,14 +2059,14 @@ html, body {
 }
 
 .select-ribbon-curved-text {
-  font-family: var(--font-body);
+  font-family: var(--font-display);
   font-size: 16.5px;
-  font-weight: 800;
-  fill: #3d200d;
-  letter-spacing: 0.15px;
+  font-weight: 700;
+  fill: #3d1e0a;
+  letter-spacing: 0.25px;
 }
 
-/* Right Hand-Painted Carved Wood & Parchment Panel (m3_ui_panel.png 604x641) */
+/* Right Hand-Painted Carved Wood & Parchment Panel (m3_ui_panel.png 1196x1268) */
 .screen-select .select-panel {
   position: relative;
   z-index: 4;
@@ -2094,36 +2094,36 @@ html, body {
   z-index: 1;
 }
 
-/* Header positioned precisely over the carved wood header bar of m3_ui_panel.png */
+/* Header positioned precisely over the carved wood header bar & jade-gold cartouche (x=118..754 / 1196) */
 .screen-select .select-header {
   position: relative;
   z-index: 3;
-  height: 14.5%;
+  height: 13.1%;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 2% 5.5% 0 6.8%;
+  padding: 0.7% 5.2% 0 11.4%;
   gap: 8px;
 }
 
 .select-header-title {
   margin: 0;
-  width: 41%;
+  width: 55.2%;
   text-align: center;
-  font-family: var(--font-body);
-  font-size: clamp(0.74rem, min(1.48vw, 3.1vh), 1.02rem);
+  font-family: var(--font-display);
+  font-size: clamp(0.76rem, min(1.5vw, 3.15vh), 1.04rem);
   font-weight: 800;
-  letter-spacing: 0.04em;
-  color: #fce2a6;
-  text-shadow: 0 1.5px 0 #261005, 0 0 8px rgba(255, 224, 130, 0.25);
+  letter-spacing: 0.06em;
+  color: #fde8b2;
+  text-shadow: 0 1.5px 0 #230e04, 0 0 10px rgba(255, 222, 128, 0.34);
   white-space: nowrap;
 }
 
 .wood-back-btn {
   position: relative;
-  height: 62%;
+  height: 58%;
   min-height: 24px;
-  min-width: 108px;
+  min-width: 104px;
   padding: 0 12px;
   border: none;
   background: transparent;
@@ -2468,3 +2468,273 @@ html, body {
   color: #3c1e0c;
   text-shadow: 0 1px 0 rgba(255, 246, 214, 0.78);
 }
+
+/* =========================================================
+   UNIFIED HAND-PAINTED CARVED-WOOD & JADE MODALS (SETTINGS / INTERACT)
+   ========================================================= */
+.modal {
+  background: rgba(28, 14, 6, 0.66);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+}
+
+.wood-modal-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(468px, 84vw, calc(90vh * 1080 / 760));
+  aspect-ratio: 1080 / 760;
+  max-height: 92vh;
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  filter: drop-shadow(0 14px 28px rgba(18, 8, 2, 0.62));
+}
+
+.modal-panel-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.wood-modal-card .modal-head {
+  position: relative;
+  z-index: 3;
+  height: 20%;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.4% 6.2% 0;
+}
+
+.wood-modal-card .modal-head h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(0.84rem, min(1.75vw, 3.8vh), 1.15rem);
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: #fde8b2;
+  text-shadow: 0 1.5px 0 #230e04, 0 0 10px rgba(255, 222, 128, 0.34);
+  white-space: nowrap;
+}
+
+.wood-close-btn {
+  position: absolute;
+  right: 6.2%;
+  top: 52%;
+  transform: translateY(-50%);
+  width: clamp(28px, min(4.2vw, 7.6vh), 36px);
+  height: clamp(28px, min(4.2vw, 7.6vh), 36px);
+  border-radius: 9px;
+  border: 2px solid #d4a045;
+  background: linear-gradient(180deg, #5c3118 0%, #3d1c0b 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 232, 168, 0.35), 0 2px 5px rgba(18, 7, 2, 0.55);
+  color: #fde8b2;
+  font-size: clamp(0.75rem, 1.5vw, 0.95rem);
+  font-weight: 900;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.12s ease, filter 0.12s ease;
+}
+
+.wood-close-btn:active {
+  transform: translateY(-50%) scale(0.92);
+  filter: brightness(1.12);
+}
+
+.wood-modal-card .modal-body {
+  position: relative;
+  z-index: 3;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 3.4% 7.4% 5.8%;
+  gap: 6px;
+}
+
+.wood-modal-card .settings-list {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(5px, 1.4vh, 9px);
+  margin: 0;
+}
+
+.wood-modal-card .setting-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: linear-gradient(180deg, rgba(252, 243, 218, 0.88) 0%, rgba(238, 218, 176, 0.72) 100%);
+  border: 1.5px solid rgba(138, 96, 48, 0.45);
+  border-radius: 10px;
+  box-shadow: inset 0 1px 0 rgba(255, 252, 240, 0.75), 0 1px 3px rgba(68, 38, 14, 0.12);
+  padding: clamp(5px, 1.3vh, 8px) clamp(10px, 1.8vw, 14px);
+  font-family: var(--font-body);
+  font-size: clamp(0.72rem, min(1.38vw, 2.9vh), 0.9rem);
+  font-weight: 800;
+  color: #3d1f0c;
+  cursor: pointer;
+}
+
+/* Carved-Wood & Jade Language Switch inside Settings */
+.wood-lang-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 9px;
+  border: 1.8px solid #c9943c !important;
+  background: linear-gradient(180deg, #562c14 0%, #371808 100%) !important;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.45) !important;
+}
+
+.wood-lang-pill .lang-btn {
+  min-width: 42px;
+  padding: 4px 10px !important;
+  border: none !important;
+  border-radius: 6px !important;
+  background: transparent !important;
+  color: #d8bc8a !important;
+  font-family: var(--font-body);
+  font-size: clamp(0.66rem, 1.2vw, 0.78rem) !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.04em;
+  box-shadow: none !important;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.wood-lang-pill .lang-btn.active {
+  background: linear-gradient(180deg, #37ad84 0%, #1c7859 100%) !important;
+  color: #fff6d9 !important;
+  box-shadow: inset 0 1px 0 rgba(200, 255, 232, 0.45), 0 1px 3px rgba(10, 38, 28, 0.5) !important;
+}
+
+/* Hand-Painted Carved-Wood & Jade Toggle Switch */
+.wood-toggle {
+  -webkit-appearance: none;
+  appearance: none;
+  position: relative;
+  width: 46px !important;
+  height: 24px !important;
+  border-radius: 999px;
+  border: 1.8px solid #b98734;
+  background: linear-gradient(180deg, #4b2612 0%, #321608 100%);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.5);
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease;
+  flex-shrink: 0;
+}
+
+.wood-toggle::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff6d6 0%, #d8ae58 65%, #9a6922 100%);
+  border: 1px solid #4a260c;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+  transition: transform 0.18s ease;
+}
+
+.wood-toggle:checked {
+  border-color: #d6a54a;
+  background: linear-gradient(180deg, #38b58a 0%, #1c7658 100%);
+}
+
+.wood-toggle:checked::after {
+  transform: translateX(22px);
+}
+
+/* Hand-Painted Carved-Wood Action Buttons inside Modals */
+.wood-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(4px, 1.05vh, 7px) clamp(11px, 1.8vw, 16px);
+  border-radius: 9px;
+  border: 1.8px solid #d4a045;
+  background: linear-gradient(180deg, #62351a 0%, #3d1d0c 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 232, 168, 0.34), 0 2px 5px rgba(32, 14, 4, 0.38);
+  color: #fde8b2;
+  font-family: var(--font-body);
+  font-size: clamp(0.66rem, min(1.24vw, 2.6vh), 0.82rem);
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-shadow: 0 1px 0 #261005;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 0.12s ease, filter 0.12s ease;
+}
+
+.wood-action-btn:active {
+  transform: scale(0.95);
+  filter: brightness(1.08);
+}
+
+.wood-action-btn.gold {
+  border-color: #6b3b12;
+  background: linear-gradient(180deg, #f6cc68 0%, #d18e2e 100%);
+  color: #361907;
+  text-shadow: 0 1px 0 rgba(255, 246, 212, 0.65);
+}
+
+.wood-action-btn.danger {
+  border-color: #d4964c;
+  background: linear-gradient(180deg, #9b3324 0%, #6d1f15 100%);
+  color: #ffe9d8;
+}
+
+.wood-modal-card .modal-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-top: 1.5px solid rgba(154, 110, 56, 0.36);
+  padding-top: clamp(5px, 1.3vh, 9px);
+  margin: 0;
+}
+
+.wood-modal-card .ver-note {
+  font-family: var(--font-body);
+  font-size: clamp(0.64rem, 1.18vw, 0.78rem);
+  font-weight: 800;
+  color: #6e4824;
+}
+
+.wood-modal-card .interact-text {
+  margin: 2px 0 4px;
+  font-size: clamp(0.76rem, 1.45vw, 0.92rem);
+  line-height: 1.45;
+  color: #3d1f0c;
+  font-weight: 700;
+}
+
+.wood-modal-card .interact-hint {
+  margin: 0;
+  font-size: clamp(0.68rem, 1.25vw, 0.82rem);
+  color: #704925;
+  font-weight: 700;
+}
+
+.wood-modal-card .interact-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: auto;
+}
+

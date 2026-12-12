@@ -128,7 +128,7 @@ export class SelectScene {
   private animRow = 1;
   private animTime = 0;
   private animQueue: number[] = [2, 3, 0];
-  private readonly idleCycle = [0, 1, 0, 2, 3];
+  private readonly idleCycle = [0, 0, 1, 0, 2, 3];
   private idleCycleIdx = 0;
   private tapActionIdx = 0;
   private rowVfxFired = false;
@@ -394,7 +394,7 @@ export class SelectScene {
 
       const targetH = drawH * spec.hFrac;
       if (ready(spec.animSheet)) {
-        const fps = this.animRow === 0 ? 9.5 : 11.0;
+        const fps = this.animRow === 0 ? 5.5 : 6.5;
         const rowDur = spec.animCols / fps;
         this.animTime += dt;
 
