@@ -10,6 +10,7 @@ import {
   ZoneDef,
   getZoneAt,
 } from './villageData';
+import { createPaintedVillageGround } from './terrainPainter';
 
 export interface VillageHudState {
   x: number;
@@ -99,6 +100,7 @@ interface AmbientMote {
   vx: number;
   vy: number;
   phase: number;
+  rotSpeed: number;
 }
 
 interface MistBand {
@@ -108,28 +110,114 @@ interface MistBand {
   phase: number;
 }
 
+interface CloudShadow {
+  gfx: Graphics;
+  vx: number;
+  vy: number;
+}
+
+interface KoiFish {
+  node: Container;
+  tail: Graphics;
+  baseX: number;
+  baseY: number;
+  phase: number;
+  speed: number;
+  rangeY: number;
+}
+
+interface WaterRipple {
+  gfx: Graphics;
+  age: number;
+  maxAge: number;
+}
+
+interface Butterfly {
+  node: Container;
+  wingL: Graphics;
+  wingR: Graphics;
+  cx: number;
+  cy: number;
+  rx: number;
+  ry: number;
+  phase: number;
+  speed: number;
+}
+
+interface SmokeEmitter {
+  x: number;
+  y: number;
+  color: number;
+  rate: number;
+  timer: number;
+  spreadX: number;
+  riseSpeed: number;
+  maxSize: number;
+}
+
+interface SmokePuff {
+  gfx: Graphics;
+  vx: number;
+  vy: number;
+  life: number;
+  maxLife: number;
+  startScale: number;
+  endScale: number;
+}
+
+interface LanternGlow {
+  gfx: Graphics;
+  phase: number;
+  baseAlpha: number;
+}
+
+interface SoaringBird {
+  node: Container;
+  wingL: Graphics;
+  wingR: Graphics;
+  shadow: Graphics;
+  vx: number;
+  vy: number;
+  phase: number;
+}
+
 type FacingDir = 'down' | 'up' | 'side';
 
 export class VillageWorld {
   public readonly root = new Container();
   private readonly groundLayer = new Container();
+  private readonly waterLifeLayer = new Container();
+  private readonly shadowLayer = new Container();
   private readonly entityLayer = new Container();
   private readonly fxLayer = new Container();
   private readonly atmoLayer = new Container();
+  private readonly fgParallaxLayer = new Container();
 
   private readonly playerWrap = new Container();
   private readonly playerShadow = new Graphics();
-  private readonly meditateAura = new Graphics();
+  private readonly meditateRuneRing = new Container();
   private readonly playerSprite: Sprite;
   private readonly playerNameLabel: Text;
 
   private activeAnim: CharacterAnimSet | null = null;
   private fallbackTexture: Texture;
   private facingDir: FacingDir = 'down';
-  private sideSign = 1; // 1 = right, -1 = left
+  private sideSign = 1;
   private animFrameFloat = 0;
 
   private waterShimmers: Graphics[] = [];
+  private lotusNodes: Array<{ node: Container; phase: number; baseY: number }> = [];
+  private koiList: KoiFish[] = [];
+  private ripples: WaterRipple[] = [];
+  private rippleTimer = 0;
+
+  private cloudShadows: CloudShadow[] = [];
+  private butterflies: Butterfly[] = [];
+  private smokeEmitters: SmokeEmitter[] = [];
+  private smokePuffs: SmokePuff[] = [];
+  private lanternGlows: LanternGlow[] = [];
+  private birds: SoaringBird[] = [];
+
   private beacons = new Map<string, Graphics>();
   private swayProps: SwayProp[] = [];
   private breathNpcs: Array<{ sp: Sprite; baseScale: number; phase: number }> = [];
@@ -137,7 +225,9 @@ export class VillageWorld {
   private ghosts: GhostTrail[] = [];
   private floats: WorldFloat[] = [];
   private ambientMotes: AmbientMote[] = [];
+  private fgMotes: AmbientMote[] = [];
   private mistBands: MistBand[] = [];
+  private sunBeamLayer = new Graphics();
 
   private px = PLAYER_START.x;
   private py = PLAYER_START.y;
@@ -147,6 +237,7 @@ export class VillageWorld {
   private inputY = 0;
   private dustTimer = 0;
   private ghostTimer = 0;
+  private meditateOrbTimer = 0;
   private elapsed = 0;
 
   private meditating = false;
@@ -156,8 +247,8 @@ export class VillageWorld {
   private dashCooldown = 0;
   private dashDirX = 1;
   private dashDirY = 0;
-  private readonly DASH_DURATION = 0.25;
-  private readonly DASH_COOLDOWN = 2.0;
+  private readonly DASH_DURATION = 0.26;
+  private readonly DASH_COOLDOWN = 1.9;
 
   private nearby: InteractableDef | null = null;
   private currentZone: ZoneDef = ZONES[0];
@@ -171,22 +262,26 @@ export class VillageWorld {
     this.entityLayer.sortableChildren = true;
 
     this.root.addChild(this.groundLayer);
+    this.root.addChild(this.waterLifeLayer);
+    this.root.addChild(this.shadowLayer);
     this.root.addChild(this.entityLayer);
     this.root.addChild(this.fxLayer);
     this.root.addChild(this.atmoLayer);
+    this.root.addChild(this.fgParallaxLayer);
 
     this.buildGround(assets);
     this.buildPropsAndNpcs(assets);
+    this.buildLivingEcosystem();
     this.buildAtmosphere();
 
     // Player assembly
     this.playerShadow.ellipse(0, 2, 24, 9).fill({ color: 0x2c2015, alpha: 0.34 });
     this.playerWrap.addChild(this.playerShadow);
 
-    this.meditateAura.ellipse(0, 0, 44, 15).stroke({ color: 0xf6cf73, width: 3, alpha: 0.85 });
-    this.meditateAura.ellipse(0, 0, 32, 11).fill({ color: 0x7bc29c, alpha: 0.32 });
-    this.meditateAura.visible = false;
-    this.playerWrap.addChild(this.meditateAura);
+    // Sacred rotating golden-jade cultivation rune ring for Thiền Định
+    this.buildMeditationRuneRing();
+    this.meditateRuneRing.visible = false;
+    this.playerWrap.addChild(this.meditateRuneRing);
 
     this.playerSprite = new Sprite(initialTexture);
     this.playerSprite.anchor.set(0.5, 0.94);
@@ -205,12 +300,30 @@ export class VillageWorld {
       }),
     });
     this.playerNameLabel.anchor.set(0.5, 1);
-    this.playerNameLabel.y = -104;
+    this.playerNameLabel.y = -106;
     this.playerWrap.addChild(this.playerNameLabel);
 
     this.playerWrap.position.set(this.px, this.py);
     this.playerWrap.zIndex = this.py;
     this.entityLayer.addChild(this.playerWrap);
+  }
+
+  private buildMeditationRuneRing(): void {
+    const outer = new Graphics();
+    outer.circle(0, 0, 52).stroke({ color: 0xf7d278, width: 2.5, alpha: 0.85 });
+    outer.circle(0, 0, 42).stroke({ color: 0x7fd4a8, width: 1.8, alpha: 0.72 });
+    // 8 sacred compass ticks around the ring
+    for (let i = 0; i < 8; i++) {
+      const a = (Math.PI * 2 * i) / 8;
+      outer
+        .moveTo(Math.cos(a) * 42, Math.sin(a) * 42)
+        .lineTo(Math.cos(a) * 52, Math.sin(a) * 52)
+        .stroke({ color: 0xfff2c2, width: 2, alpha: 0.9 });
+    }
+    outer.circle(0, 0, 36).fill({ color: 0x8be0b5, alpha: 0.16 });
+    this.meditateRuneRing.addChild(outer);
+    // Perspective squash into 2.5D ground plane
+    this.meditateRuneRing.scale.set(1, 0.36);
   }
 
   setCallbacks(
@@ -236,7 +349,7 @@ export class VillageWorld {
 
     const tex = animSet ? animSet.down[0] : texture;
     this.playerSprite.texture = tex;
-    const targetH = animSet ? 106 : 102;
+    const targetH = animSet ? 108 : 104;
     const baseScale = targetH / tex.height;
     this.playerSprite.scale.set(baseScale, baseScale);
     this.playerNameLabel.text = daoHieu;
@@ -251,7 +364,7 @@ export class VillageWorld {
     this.playerWrap.position.set(this.px, this.py);
     this.playerWrap.zIndex = this.py;
     this.meditating = false;
-    this.meditateAura.visible = false;
+    this.meditateRuneRing.visible = false;
     this.currentZone = getZoneAt(this.px, this.py);
   }
 
@@ -265,8 +378,7 @@ export class VillageWorld {
 
   setMeditating(active: boolean): void {
     this.meditating = active;
-    // Only show geometric aura if the character doesn't have the baked golden lotus meditation frames
-    this.meditateAura.visible = active && !this.activeAnim;
+    this.meditateRuneRing.visible = active;
     this.meditateTick = 0;
   }
 
@@ -289,7 +401,8 @@ export class VillageWorld {
     this.dashTimer = this.DASH_DURATION;
     this.dashCooldown = this.DASH_COOLDOWN;
     this.ghostTimer = 0;
-    this.spawnBurstDust(this.px, this.py, 8, 0x9de0be);
+    this.spawnBurstDust(this.px, this.py, 10, 0x9de0be);
+    this.spawnWindRibbon(this.px, this.py - 38, Math.atan2(this.dashDirY, this.dashDirX));
     return true;
   }
 
@@ -299,7 +412,7 @@ export class VillageWorld {
     this.py = PLAYER_START.y;
     this.playerWrap.position.set(this.px, this.py);
     this.playerWrap.zIndex = this.py;
-    this.spawnBurstDust(this.px, this.py, 8, 0xf6cf73);
+    this.spawnBurstDust(this.px, this.py, 10, 0xf6cf73);
   }
 
   getPosition(): { x: number; y: number } {
@@ -310,7 +423,7 @@ export class VillageWorld {
     return this.nearby;
   }
 
-  spawnWorldFloat(text: string, color = 0xfff3c4, offsetY = -112): void {
+  spawnWorldFloat(text: string, color = 0xfff3c4, offsetY = -114): void {
     const txt = new Text({
       text,
       style: new TextStyle({
@@ -325,7 +438,7 @@ export class VillageWorld {
     txt.x = this.px;
     txt.y = this.py + offsetY;
     this.fxLayer.addChild(txt);
-    this.floats.push({ txt, vy: -36, life: 1.15 });
+    this.floats.push({ txt, vy: -38, life: 1.2 });
   }
 
   snapCamera(screenW: number, screenH: number): void {
@@ -344,19 +457,21 @@ export class VillageWorld {
 
     let moveX = 0;
     let moveY = 0;
-    const baseSpeed = 240;
+    let speedRatio = 0;
+    const baseSpeed = 245;
 
     if (this.dashTimer > 0) {
       this.dashTimer = Math.max(0, this.dashTimer - dt);
-      moveX = this.dashDirX * baseSpeed * 2.75 * dt;
-      moveY = this.dashDirY * baseSpeed * 2.75 * dt;
+      moveX = this.dashDirX * baseSpeed * 2.8 * dt;
+      moveY = this.dashDirY * baseSpeed * 2.8 * dt;
+      speedRatio = 1.8;
       this.dustTimer += dt;
       this.ghostTimer += dt;
-      if (this.dustTimer > 0.035) {
+      if (this.dustTimer > 0.03) {
         this.dustTimer = 0;
         this.spawnBurstDust(this.px, this.py, 2, 0x9de0be);
       }
-      if (this.ghostTimer > 0.055) {
+      if (this.ghostTimer > 0.042) {
         this.ghostTimer = 0;
         this.spawnAfterimage();
       }
@@ -364,6 +479,7 @@ export class VillageWorld {
       const mag = Math.hypot(this.inputX, this.inputY);
       if (mag > 0.08) {
         const clamped = Math.min(1, mag);
+        speedRatio = clamped;
         moveX = (this.inputX / mag) * clamped * baseSpeed * dt;
         moveY = (this.inputY / mag) * clamped * baseSpeed * dt;
       }
@@ -371,7 +487,6 @@ export class VillageWorld {
 
     const moving = Math.hypot(moveX, moveY) > 0.2;
     if (moving) {
-      // Determine multi-angle facing direction
       if (Math.abs(moveY) > Math.abs(moveX) * 1.15) {
         this.facingDir = moveY > 0 ? 'down' : 'up';
       } else {
@@ -382,51 +497,174 @@ export class VillageWorld {
       }
       this.tryMove(moveX, moveY);
       this.dustTimer += dt;
-      if (this.dustTimer > 0.22 && this.dashTimer <= 0) {
+      if (this.dustTimer > 0.2 && this.dashTimer <= 0) {
         this.dustTimer = 0;
         this.spawnBurstDust(this.px, this.py + 2, 1, 0xe8d5b0);
       }
     }
 
-    // 2. Smooth 6-frame multi-angle sprite animation
-    this.updatePlayerAnimation(dt, moving);
-
+    // 2. Character animation & meditation rune rotation
+    this.updatePlayerAnimation(dt, moving, speedRatio);
     this.playerWrap.position.set(this.px, this.py);
     this.playerWrap.zIndex = this.py;
 
-    // 3. Smooth camera follow
+    // 3. Smooth camera follow + foreground 1.12x parallax depth
     const targetCamX = this.clampCam(this.px - screenW * 0.5, WORLD_W - screenW);
     const targetCamY = this.clampCam(this.py - screenH * 0.5, WORLD_H - screenH);
     const lerp = Math.min(1, dt * 8.5);
     this.camX += (targetCamX - this.camX) * lerp;
     this.camY += (targetCamY - this.camY) * lerp;
     this.root.position.set(-Math.round(this.camX), -Math.round(this.camY));
+    this.fgParallaxLayer.position.set(-Math.round(this.camX * 0.12), -Math.round(this.camY * 0.12));
 
-    // 4. World life animations
+    // 4. Living Water: shimmers, swimming Koi, bobbing lotus, expanding ripples
     for (let i = 0; i < this.waterShimmers.length; i++) {
       const s = this.waterShimmers[i];
-      s.y += 18 * dt;
+      s.y += 22 * dt;
       if (s.y > WORLD_H - 40) s.y = 40;
-      s.alpha = 0.28 + Math.sin(this.elapsed * 2.4 + i) * 0.16;
+      const sway = Math.sin(s.y * 0.006) * 20;
+      s.x = 1002 + (i % 4) * 24 + sway;
+      s.alpha = 0.25 + Math.sin(this.elapsed * 2.6 + i) * 0.18;
     }
 
+    for (const ln of this.lotusNodes) {
+      ln.node.y = ln.baseY + Math.sin(this.elapsed * 1.8 + ln.phase) * 2.2;
+      ln.node.rotation = Math.sin(this.elapsed * 1.1 + ln.phase) * 0.06;
+    }
+
+    for (const koi of this.koiList) {
+      const t = this.elapsed * koi.speed + koi.phase;
+      const ny = koi.baseY + Math.sin(t) * koi.rangeY;
+      const nx = koi.baseX + Math.sin(ny * 0.006) * 20 + Math.cos(t * 1.7) * 14;
+      const dx = nx - koi.node.x;
+      const dy = ny - koi.node.y;
+      koi.node.x = nx;
+      koi.node.y = ny;
+      if (Math.hypot(dx, dy) > 0.01) {
+        koi.node.rotation = Math.atan2(dy, dx);
+      }
+      koi.tail.rotation = Math.sin(this.elapsed * 9 + koi.phase) * 0.35;
+    }
+
+    this.rippleTimer += dt;
+    if (this.rippleTimer > 0.55) {
+      this.rippleTimer = 0;
+      const ry = 120 + Math.random() * (WORLD_H - 240);
+      const rx = 1040 + Math.sin(ry * 0.006) * 20 + (Math.random() - 0.5) * 65;
+      const rg = new Graphics();
+      rg.ellipse(0, 0, 8, 4).stroke({ color: 0xeefbff, width: 1.5, alpha: 0.7 });
+      rg.position.set(rx, ry);
+      this.waterLifeLayer.addChild(rg);
+      this.ripples.push({ gfx: rg, age: 0, maxAge: 1.5 });
+    }
+    for (let i = this.ripples.length - 1; i >= 0; i--) {
+      const rp = this.ripples[i];
+      rp.age += dt;
+      if (rp.age >= rp.maxAge) {
+        rp.gfx.destroy();
+        this.ripples.splice(i, 1);
+        continue;
+      }
+      const p = rp.age / rp.maxAge;
+      rp.gfx.scale.set(1 + p * 3.0);
+      rp.gfx.alpha = (1 - p) * 0.65;
+    }
+
+    // 5. Overhead Cloud Shadows drifting across the village floor
+    for (const cs of this.cloudShadows) {
+      cs.gfx.x += cs.vx * dt;
+      cs.gfx.y += cs.vy * dt;
+      if (cs.gfx.x > WORLD_W + 320) cs.gfx.x = -320;
+      if (cs.gfx.y > WORLD_H + 220) cs.gfx.y = -220;
+    }
+
+    // 6. Swaying bamboo/trees, breathing NPCs, flickering lantern halos
     for (const sp of this.swayProps) {
-      sp.node.rotation = Math.sin(this.elapsed * 1.45 + sp.phase) * sp.amp;
+      sp.node.rotation = Math.sin(this.elapsed * 1.55 + sp.phase) * sp.amp;
     }
 
     for (const n of this.breathNpcs) {
-      const breathe = 1 + Math.sin(this.elapsed * 2.1 + n.phase) * 0.022;
+      const breathe = 1 + Math.sin(this.elapsed * 2.2 + n.phase) * 0.025;
       n.sp.scale.set(n.baseScale, n.baseScale * breathe);
     }
 
-    // Atmospheric mist drift
-    for (const mb of this.mistBands) {
-      mb.gfx.x += mb.speed * dt;
-      if (mb.gfx.x > WORLD_W + 320) mb.gfx.x = -320;
-      mb.gfx.alpha = mb.baseAlpha + Math.sin(this.elapsed * 0.7 + mb.phase) * 0.04;
+    for (const lg of this.lanternGlows) {
+      const flicker = Math.sin(this.elapsed * 5.2 + lg.phase) * 0.06 + Math.sin(this.elapsed * 8.7 + lg.phase) * 0.03;
+      lg.gfx.alpha = lg.baseAlpha + flicker;
+      const sc = 1 + flicker * 0.9;
+      lg.gfx.scale.set(sc);
     }
 
-    // Nearest interactable
+    // 7. Fluttering Butterflies
+    for (const bf of this.butterflies) {
+      const t = this.elapsed * bf.speed + bf.phase;
+      const nx = bf.cx + Math.sin(t) * bf.rx;
+      const ny = bf.cy + Math.sin(t * 2) * bf.ry;
+      bf.node.rotation = Math.atan2(ny - bf.node.y, nx - bf.node.x) * 0.25;
+      bf.node.position.set(nx, ny);
+      const flap = 0.25 + Math.abs(Math.sin(this.elapsed * 14 + bf.phase)) * 0.85;
+      bf.wingL.scale.x = flap;
+      bf.wingR.scale.x = flap;
+    }
+
+    // 8. Soaring Village Birds + moving ground shadows
+    for (const b of this.birds) {
+      b.node.x += b.vx * dt;
+      b.node.y += b.vy * dt;
+      if (b.node.x > WORLD_W + 140) {
+        b.node.x = -120;
+        b.node.y = 140 + Math.random() * 900;
+      }
+      const flap = Math.sin(this.elapsed * 7.5 + b.phase) * 0.48;
+      b.wingL.rotation = flap;
+      b.wingR.rotation = -flap;
+      b.shadow.position.set(b.node.x + 28, b.node.y + 115);
+    }
+
+    // 9. Chimney smoke, Alchemy steam, Tea steam, Spirit Seed sparkles
+    for (const em of this.smokeEmitters) {
+      em.timer += dt;
+      if (em.timer >= em.rate) {
+        em.timer = 0;
+        const sg = new Graphics();
+        sg.circle(0, 0, em.maxSize).fill({ color: em.color, alpha: 0.65 });
+        sg.position.set(em.x + (Math.random() - 0.5) * em.spreadX, em.y);
+        this.fxLayer.addChild(sg);
+        this.smokePuffs.push({
+          gfx: sg,
+          vx: 8 + (Math.random() - 0.5) * 14,
+          vy: -em.riseSpeed - Math.random() * 10,
+          life: 2.2,
+          maxLife: 2.2,
+          startScale: 0.35,
+          endScale: 1.55,
+        });
+      }
+    }
+    for (let i = this.smokePuffs.length - 1; i >= 0; i--) {
+      const p = this.smokePuffs[i];
+      p.life -= dt;
+      if (p.life <= 0) {
+        p.gfx.destroy();
+        this.smokePuffs.splice(i, 1);
+        continue;
+      }
+      const prog = 1 - p.life / p.maxLife;
+      p.gfx.x += p.vx * dt;
+      p.gfx.y += p.vy * dt;
+      p.gfx.scale.set(p.startScale + (p.endScale - p.startScale) * prog);
+      p.gfx.alpha = Math.sin(prog * Math.PI) * 0.45;
+    }
+
+    // 10. Atmospheric mist & sun rays pulse
+    for (const mb of this.mistBands) {
+      mb.gfx.x += mb.speed * dt;
+      if (mb.gfx.x > WORLD_W + 340) mb.gfx.x = -340;
+      mb.gfx.alpha = mb.baseAlpha + Math.sin(this.elapsed * 0.7 + mb.phase) * 0.045;
+    }
+    this.sunBeamLayer.alpha = 0.75 + Math.sin(this.elapsed * 0.6) * 0.25;
+
+    // 11. Nearest interactable beacon check
     let closest: InteractableDef | null = null;
     let bestDist = Infinity;
     for (const item of INTERACTABLES) {
@@ -434,9 +672,9 @@ export class VillageWorld {
       const beacon = this.beacons.get(item.id);
       if (beacon) {
         const active = d <= item.radius;
-        const pulse = 1 + Math.sin(this.elapsed * 3.5) * 0.12;
-        beacon.scale.set(active ? pulse * 1.15 : pulse * 0.9);
-        beacon.alpha = active ? 0.92 : 0.44;
+        const pulse = 1 + Math.sin(this.elapsed * 3.5) * 0.14;
+        beacon.scale.set(active ? pulse * 1.18 : pulse * 0.9);
+        beacon.alpha = active ? 0.95 : 0.45;
       }
       if (d <= item.radius && d < bestDist) {
         bestDist = d;
@@ -446,17 +684,26 @@ export class VillageWorld {
     this.nearby = closest;
     this.currentZone = getZoneAt(this.px, this.py);
 
-    // Ambient petals & spirit motes
+    // 12. Drifting mid & foreground petals/fireflies
     for (const m of this.ambientMotes) {
-      m.gfx.x += (m.vx + Math.sin(this.elapsed + m.phase) * 9) * dt;
+      m.gfx.x += (m.vx + Math.sin(this.elapsed * 1.2 + m.phase) * 10) * dt;
       m.gfx.y += m.vy * dt;
+      m.gfx.rotation += m.rotSpeed * dt;
       if (m.gfx.x > WORLD_W) m.gfx.x = 0;
       if (m.gfx.x < 0) m.gfx.x = WORLD_W;
       if (m.gfx.y > WORLD_H) m.gfx.y = 0;
       if (m.gfx.y < 0) m.gfx.y = WORLD_H;
     }
+    for (const m of this.fgMotes) {
+      m.gfx.x += (m.vx + Math.sin(this.elapsed * 1.1 + m.phase) * 14) * dt;
+      m.gfx.y += m.vy * dt;
+      m.gfx.rotation += m.rotSpeed * dt;
+      if (m.gfx.x > WORLD_W + 200) m.gfx.x = -100;
+      if (m.gfx.y > WORLD_H + 200) m.gfx.y = -100;
+      if (m.gfx.y < -120) m.gfx.y = WORLD_H + 120;
+    }
 
-    // Dust particles
+    // Dust, ghosts, floats
     for (let i = this.dust.length - 1; i >= 0; i--) {
       const p = this.dust[i];
       p.life -= dt;
@@ -471,7 +718,6 @@ export class VillageWorld {
       p.gfx.scale.set(1 + (1 - p.life / p.maxLife) * 0.5);
     }
 
-    // Khinh Công afterimages
     for (let i = this.ghosts.length - 1; i >= 0; i--) {
       const g = this.ghosts[i];
       g.life -= dt;
@@ -480,10 +726,9 @@ export class VillageWorld {
         this.ghosts.splice(i, 1);
         continue;
       }
-      g.sp.alpha = (g.life / g.maxLife) * 0.52;
+      g.sp.alpha = (g.life / g.maxLife) * 0.56;
     }
 
-    // Floating world texts
     for (let i = this.floats.length - 1; i >= 0; i--) {
       const f = this.floats[i];
       f.life -= dt;
@@ -506,23 +751,41 @@ export class VillageWorld {
     });
   }
 
-  private updatePlayerAnimation(dt: number, moving: boolean): void {
-    const targetH = this.activeAnim ? 106 : 102;
+  private updatePlayerAnimation(dt: number, moving: boolean, speedRatio: number): void {
+    const targetH = this.activeAnim ? 108 : 104;
     let flipX = 1;
+
+    if (this.meditating) {
+      // Rotate sacred rune circle smoothly
+      this.meditateRuneRing.children[0].rotation += dt * 0.9;
+      this.meditateRuneRing.alpha = 0.72 + Math.sin(this.elapsed * 3.2) * 0.22;
+
+      // Spiraling golden qi sparks rising around meditating character
+      this.meditateOrbTimer += dt;
+      if (this.meditateOrbTimer > 0.16) {
+        this.meditateOrbTimer = 0;
+        const angle = this.elapsed * 3.8;
+        this.spawnBurstDust(
+          this.px + Math.cos(angle) * 34,
+          this.py - 10 + Math.sin(angle) * 10,
+          1,
+          Math.random() > 0.4 ? 0xf7d278 : 0x8be6bd
+        );
+      }
+
+      this.meditateTick += dt;
+      if (this.meditateTick >= 1.4) {
+        this.meditateTick = 0;
+        this.onMeditateQi?.(2);
+      }
+    }
 
     if (this.activeAnim) {
       if (this.meditating) {
-        this.animFrameFloat = (this.animFrameFloat + dt * 5.2) % this.activeAnim.meditate.length;
-        const idx = Math.floor(this.animFrameFloat);
-        this.playerSprite.texture = this.activeAnim.meditate[idx];
-        this.playerSprite.y = -2 + Math.sin(this.elapsed * 2.5) * 2.2;
+        this.animFrameFloat = (this.animFrameFloat + dt * 5.4) % this.activeAnim.meditate.length;
+        this.playerSprite.texture = this.activeAnim.meditate[Math.floor(this.animFrameFloat)];
+        this.playerSprite.y = -3 + Math.sin(this.elapsed * 2.6) * 2.6;
         this.playerSprite.rotation = 0;
-        this.meditateTick += dt;
-        if (this.meditateTick >= 1.4) {
-          this.meditateTick = 0;
-          this.onMeditateQi?.(2);
-          this.spawnBurstDust(this.px + (Math.random() - 0.5) * 34, this.py - 12, 2, 0xf6cf73);
-        }
       } else {
         const frames =
           this.facingDir === 'up'
@@ -530,51 +793,44 @@ export class VillageWorld {
             : this.facingDir === 'down'
               ? this.activeAnim.down
               : this.activeAnim.side;
-        if (this.facingDir === 'side') {
-          flipX = this.sideSign;
-        }
+        if (this.facingDir === 'side') flipX = this.sideSign;
         if (moving) {
-          const fps = this.dashTimer > 0 ? 18 : 10.5;
+          const fps = this.dashTimer > 0 ? 19 : 7 + speedRatio * 5.5;
           this.animFrameFloat = (this.animFrameFloat + dt * fps) % frames.length;
           this.playerSprite.texture = frames[Math.floor(this.animFrameFloat)];
-          this.playerSprite.y = this.dashTimer > 0 ? -6 : -Math.abs(Math.sin(this.animFrameFloat * Math.PI * 0.5)) * 2.5;
-          this.playerSprite.rotation = this.dashTimer > 0 ? this.sideSign * 0.14 : 0;
+          this.playerSprite.y =
+            this.dashTimer > 0
+              ? -7
+              : -Math.abs(Math.sin(this.animFrameFloat * Math.PI * 0.5)) * 2.8;
+          this.playerSprite.rotation = this.dashTimer > 0 ? this.sideSign * 0.15 : 0;
         } else {
           this.animFrameFloat = 0;
           this.playerSprite.texture = frames[0];
-          this.playerSprite.y = Math.sin(this.elapsed * 2.2) * 1.4;
+          this.playerSprite.y = Math.sin(this.elapsed * 2.3) * 1.6;
           this.playerSprite.rotation = 0;
         }
       }
     } else {
-      // Smooth fallback for characters awaiting 24-frame sheet
       this.playerSprite.texture = this.fallbackTexture;
       flipX = this.sideSign;
       if (this.meditating) {
-        this.playerSprite.y = -3 + Math.sin(this.elapsed * 2.6) * 2.5;
+        this.playerSprite.y = -4 + Math.sin(this.elapsed * 2.6) * 2.8;
         this.playerSprite.rotation = 0;
-        const pulse = 1 + Math.sin(this.elapsed * 3.2) * 0.09;
-        this.meditateAura.scale.set(pulse);
-        this.meditateAura.alpha = 0.72 + Math.sin(this.elapsed * 3.2) * 0.2;
-        this.meditateTick += dt;
-        if (this.meditateTick >= 1.4) {
-          this.meditateTick = 0;
-          this.onMeditateQi?.(2);
-          this.spawnBurstDust(this.px + (Math.random() - 0.5) * 34, this.py - 12, 2, 0xf6cf73);
-        }
       } else if (moving) {
-        this.animFrameFloat += dt * (this.dashTimer > 0 ? 18 : 11);
-        this.playerSprite.y = -Math.abs(Math.sin(this.animFrameFloat)) * 6.0;
-        this.playerSprite.rotation = this.dashTimer > 0 ? this.sideSign * 0.14 : Math.sin(this.animFrameFloat) * 0.04;
+        this.animFrameFloat += dt * (this.dashTimer > 0 ? 18 : 8 + speedRatio * 5);
+        this.playerSprite.y = -Math.abs(Math.sin(this.animFrameFloat)) * 6.2;
+        this.playerSprite.rotation =
+          this.dashTimer > 0 ? this.sideSign * 0.15 : Math.sin(this.animFrameFloat) * 0.045;
       } else {
-        this.playerSprite.y = Math.sin(this.elapsed * 2.2) * 1.8;
+        this.playerSprite.y = Math.sin(this.elapsed * 2.3) * 1.8;
         this.playerSprite.rotation = 0;
       }
     }
 
     const baseScale = targetH / this.playerSprite.texture.height;
-    const breatheY = !moving && !this.meditating ? 1 + Math.sin(this.elapsed * 2.4) * 0.015 : 1;
-    this.playerSprite.scale.set(baseScale * flipX, baseScale * breatheY);
+    const breatheY = !moving && !this.meditating ? 1 + Math.sin(this.elapsed * 2.4) * 0.018 : 1;
+    const squashX = moving && this.dashTimer > 0 ? 1.07 : 1;
+    this.playerSprite.scale.set(baseScale * flipX * squashX, baseScale * breatheY);
   }
 
   private spawnAfterimage(): void {
@@ -582,12 +838,28 @@ export class VillageWorld {
     sp.anchor.set(0.5, 0.94);
     sp.scale.set(this.playerSprite.scale.x, this.playerSprite.scale.y);
     sp.rotation = this.playerSprite.rotation;
-    sp.tint = 0xa8f0cf;
-    sp.alpha = 0.5;
+    sp.tint = 0x9cf0cc;
+    sp.alpha = 0.56;
     sp.position.set(this.px, this.py + this.playerSprite.y);
     sp.zIndex = this.py - 1;
     this.entityLayer.addChild(sp);
-    this.ghosts.push({ sp, life: 0.24, maxLife: 0.24 });
+    this.ghosts.push({ sp, life: 0.28, maxLife: 0.28 });
+  }
+
+  private spawnWindRibbon(x: number, y: number, angle: number): void {
+    const g = new Graphics();
+    g.arc(0, 0, 38, -0.7, 0.7).stroke({ color: 0xb7f7dc, width: 4, alpha: 0.9 });
+    g.arc(-10, 0, 26, -0.6, 0.6).stroke({ color: 0xfff3c4, width: 2.5, alpha: 0.8 });
+    g.position.set(x, y);
+    g.rotation = angle;
+    this.fxLayer.addChild(g);
+    this.dust.push({
+      gfx: g,
+      vx: Math.cos(angle) * 90,
+      vy: Math.sin(angle) * 90,
+      life: 0.26,
+      maxLife: 0.26,
+    });
   }
 
   private clampCam(val: number, maxVal: number): number {
@@ -598,13 +870,9 @@ export class VillageWorld {
   private tryMove(dx: number, dy: number): void {
     const r = 20;
     const nextX = Math.max(60, Math.min(WORLD_W - 60, this.px + dx));
-    if (!this.collides(nextX, this.py, r)) {
-      this.px = nextX;
-    }
+    if (!this.collides(nextX, this.py, r)) this.px = nextX;
     const nextY = Math.max(95, Math.min(WORLD_H - 60, this.py + dy));
-    if (!this.collides(this.px, nextY, r)) {
-      this.py = nextY;
-    }
+    if (!this.collides(this.px, nextY, r)) this.py = nextY;
   }
 
   private collides(x: number, y: number, r: number): boolean {
@@ -619,108 +887,97 @@ export class VillageWorld {
   private spawnBurstDust(x: number, y: number, count: number, color: number): void {
     for (let i = 0; i < count; i++) {
       const g = new Graphics();
-      g.circle(0, 0, 3 + Math.random() * 3.5).fill({ color, alpha: 0.85 });
-      g.x = x + (Math.random() - 0.5) * 16;
+      g.circle(0, 0, 3 + Math.random() * 3.5).fill({ color, alpha: 0.88 });
+      g.x = x + (Math.random() - 0.5) * 18;
       g.y = y + (Math.random() - 0.5) * 8;
       this.fxLayer.addChild(g);
       this.dust.push({
         gfx: g,
-        vx: (Math.random() - 0.5) * 34,
-        vy: -14 - Math.random() * 24,
-        life: 0.45 + Math.random() * 0.25,
-        maxLife: 0.7,
+        vx: (Math.random() - 0.5) * 36,
+        vy: -16 - Math.random() * 26,
+        life: 0.5 + Math.random() * 0.25,
+        maxLife: 0.75,
       });
     }
   }
 
   private buildGround(assets: VillageAssetPack): void {
-    const g = new Graphics();
-
-    // Base warm sunlit meadow with layered depth hills along top horizon
-    g.rect(0, 0, WORLD_W, WORLD_H).fill(0xb9cf8e);
-
-    // Subtle elevation terrace band along north edge for 2.5D depth
-    g.rect(0, 0, WORLD_W, 115).fill({ color: 0x8ea96d, alpha: 0.7 });
-    g.ellipse(420, 90, 360, 58).fill({ color: 0x7f9c63, alpha: 0.55 });
-    g.ellipse(1580, 88, 440, 62).fill({ color: 0x7f9c63, alpha: 0.55 });
-
-    // Biome ground tints
-    g.roundRect(1180, 780, 1180, 780, 60).fill({ color: 0x99b976, alpha: 0.72 });
-    g.roundRect(120, 860, 720, 560, 46).fill({ color: 0xdecca6, alpha: 0.92 });
-    g.roundRect(175, 290, 530, 340, 38).fill({ color: 0xe4d4b0, alpha: 0.9 });
-    g.roundRect(1290, 310, 440, 290, 32).fill({ color: 0xe5d6b6, alpha: 0.88 });
-    g.roundRect(1890, 320, 350, 270, 28).fill({ color: 0xe7d6b0, alpha: 0.88 });
-
-    // Organic grass tufts & wildflowers
-    const patches = [
-      [140, 160], [720, 190], [260, 720], [790, 690], [1260, 160], [1760, 180],
-      [2240, 200], [1340, 880], [2180, 960], [1560, 1420], [2120, 1410], [220, 1460],
-    ];
-    for (const [x, y] of patches) {
-      g.ellipse(x, y, 76, 36).fill({ color: 0xa4bf78, alpha: 0.55 });
-    }
-
-    // Main cobblestone roads
-    g.roundRect(380, 495, 1740, 58, 22).fill(0xe9dcc0);
-    g.roundRect(380, 1095, 1540, 56, 22).fill(0xe9dcc0);
-    g.roundRect(435, 515, 56, 625, 20).fill(0xe9dcc0);
-    g.roundRect(1475, 515, 56, 625, 20).fill(0xe9dcc0);
-    g.roundRect(465, 805, 480, 44, 16).fill(0xe4d4b2);
-
-    // Cobblestone pavers
-    for (let sx = 405; sx < 2090; sx += 54) {
-      if (sx > 930 && sx < 1150) continue;
-      g.roundRect(sx, 507 + (sx % 3) * 4, 34, 18, 8).fill({ color: 0xd4c19a, alpha: 0.72 }).stroke({ color: 0xbba47d, width: 1 });
-    }
-    for (let sx = 410; sx < 1890; sx += 54) {
-      if (sx > 930 && sx < 1150) continue;
-      g.roundRect(sx, 1107 + (sx % 3) * 4, 34, 18, 8).fill({ color: 0xd4c19a, alpha: 0.72 }).stroke({ color: 0xbba47d, width: 1 });
-    }
-
-    // Thanh Khê Stream with layered bank & water depth
-    g.rect(944, 0, 192, WORLD_H).fill(0xdcc99e);
-    g.rect(962, 0, 156, WORLD_H).fill(0x7cc4d9);
-    g.rect(980, 0, 120, WORLD_H).fill(0x5fa8c9);
-    g.rect(1002, 0, 76, WORLD_H).fill({ color: 0x4b93b5, alpha: 0.55 });
-
-    // Lotus pads & blossoms
-    const lotuses = [
-      [1015, 220], [1065, 310], [1025, 710], [1070, 860], [1010, 950], [1060, 1340], [1018, 1460],
-    ];
-    for (const [lx, ly] of lotuses) {
-      g.circle(lx, ly, 17).fill(0x569662).stroke({ color: 0x355c3d, width: 1.5 });
-      g.circle(lx + 4, ly - 3, 5.5).fill(0xf7acb4);
-    }
+    // Rich hand-painted watercolor terrain texture
+    const paintedTex = createPaintedVillageGround();
+    const groundSp = new Sprite(paintedTex);
+    groundSp.width = WORLD_W;
+    groundSp.height = WORLD_H;
+    this.groundLayer.addChild(groundSp);
 
     // Fishing pier at Bờ Suối
-    g.roundRect(885, 795, 108, 66, 8).fill(0xa97648).stroke({ color: 0x462d1c, width: 3 });
+    const pier = new Graphics();
+    pier.roundRect(885, 795, 108, 66, 8).fill(0xa97648).stroke({ color: 0x462d1c, width: 3 });
     for (let py = 808; py <= 848; py += 14) {
-      g.moveTo(889, py).lineTo(989, py).stroke({ color: 0x7d5330, width: 2 });
+      pier.moveTo(889, py).lineTo(989, py).stroke({ color: 0x7d5330, width: 2 });
+    }
+    this.groundLayer.addChild(pier);
+
+    // Swimming Koi Fish beneath water surface
+    const koiColors = [0xf26c42, 0xfff5e4, 0xf29f38, 0xe85a3a, 0xfff2cf];
+    for (let i = 0; i < 6; i++) {
+      const node = new Container();
+      const col = koiColors[i % koiColors.length];
+      const body = new Graphics();
+      body.ellipse(0, 0, 11, 4.5).fill({ color: col, alpha: 0.82 });
+      body.circle(5, 0, 2.5).fill({ color: 0xfffaf0, alpha: 0.7 });
+      const tail = new Graphics();
+      tail.poly([-9, 0, -17, -5, -17, 5]).fill({ color: col, alpha: 0.72 });
+      node.addChild(tail, body);
+      const by = 220 + i * 240;
+      node.position.set(1040, by);
+      this.waterLifeLayer.addChild(node);
+      this.koiList.push({
+        node,
+        tail,
+        baseX: 1040,
+        baseY: by,
+        phase: i * 1.4,
+        speed: 0.38 + (i % 3) * 0.14,
+        rangeY: 55 + (i % 2) * 35,
+      });
     }
 
-    this.groundLayer.addChild(g);
-
-    // Hand-drawn arched wooden bridges placed cleanly over the stream!
-    for (const by of [522, 1122]) {
-      const br = new Sprite(assets.propBridge);
-      br.anchor.set(0.5, 0.56);
-      const sc = 232 / assets.propBridge.width;
-      br.scale.set(sc);
-      br.position.set(1040, by);
-      this.groundLayer.addChild(br);
-    }
-
-    // Animated water shimmer lines
-    for (let i = 0; i < 16; i++) {
+    // Animated water shimmer ribbons
+    for (let i = 0; i < 18; i++) {
       const sh = new Graphics();
-      sh.roundRect(0, 0, 3, 28 + (i % 3) * 14, 2).fill({ color: 0xeefbff, alpha: 0.52 });
-      sh.x = 994 + (i % 4) * 28;
-      sh.y = 40 + i * 95;
-      this.groundLayer.addChild(sh);
+      sh.roundRect(0, 0, 3, 28 + (i % 3) * 16, 2).fill({ color: 0xeefbff, alpha: 0.55 });
+      sh.x = 1002 + (i % 4) * 24;
+      sh.y = 40 + i * 86;
+      this.waterLifeLayer.addChild(sh);
       this.waterShimmers.push(sh);
     }
 
-    // Zone name floor plaques
+    // Bobbing Lotus pads & blossoms
+    const lotuses = [
+      [1018, 220], [1068, 310], [1028, 710], [1072, 860], [1012, 950], [1062, 1340], [1020, 1460],
+    ];
+    for (const [lx, ly] of lotuses) {
+      const ln = new Container();
+      const g = new Graphics();
+      g.circle(0, 0, 17).fill(0x569662).stroke({ color: 0x355c3d, width: 1.5 });
+      g.circle(4, -3, 6).fill(0xf7acb4);
+      g.circle(4, -3, 2.5).fill(0xffe79c);
+      ln.addChild(g);
+      ln.position.set(lx, ly);
+      this.waterLifeLayer.addChild(ln);
+      this.lotusNodes.push({ node: ln, phase: lx * 0.1, baseY: ly });
+    }
+
+    // Hand-drawn arched wooden bridges placed cleanly over the stream
+    for (const by of [522, 1122]) {
+      const br = new Sprite(assets.propBridge);
+      br.anchor.set(0.5, 0.56);
+      br.scale.set(236 / assets.propBridge.width);
+      br.position.set(1040, by);
+      this.waterLifeLayer.addChild(br);
+    }
+
+    // Zone name plaques
     for (const z of ZONES) {
       const lbl = new Text({
         text: `${z.icon} ${z.shortName}`,
@@ -733,7 +990,7 @@ export class VillageWorld {
         }),
       });
       lbl.anchor.set(0.5);
-      lbl.alpha = 0.8;
+      lbl.alpha = 0.82;
       lbl.x = z.x + z.w * 0.5;
       lbl.y = z.id === 'bo_suoi' ? 680 : z.y + 44;
       this.groundLayer.addChild(lbl);
@@ -741,14 +998,25 @@ export class VillageWorld {
   }
 
   private buildPropsAndNpcs(assets: VillageAssetPack): void {
-    // 1. Sân Nhà: Hand-drawn Thatched Cottage + Hạt Giống Kỳ Lạ pot
+    // 1. Sân Nhà: Cottage + rising warm kitchen smoke + Hạt Giống Kỳ Lạ pot
     this.addSpriteBuilding(assets.bldgHome, 355, 368, 305, 'Nhà Nhỏ Thanh Khê');
+    this.smokeEmitters.push({
+      x: 410,
+      y: 195,
+      color: 0xfff8ea,
+      rate: 0.45,
+      timer: 0,
+      spreadX: 12,
+      riseSpeed: 24,
+      maxSize: 13,
+    });
     if (assets.seedPot) {
       const potWrap = new Container();
       const potShadow = new Graphics();
       potShadow.ellipse(0, 2, 26, 9).fill({ color: 0x2c2015, alpha: 0.3 });
       const glow = new Graphics();
-      glow.circle(0, -28, 36).fill({ color: 0x9ce2b6, alpha: 0.28 });
+      glow.circle(0, -30, 42).fill({ color: 0x9ce2b6, alpha: 0.34 });
+      this.lanternGlows.push({ gfx: glow, phase: 0.5, baseAlpha: 0.34 });
       const sp = new Sprite(assets.seedPot);
       sp.anchor.set(0.5, 0.92);
       sp.scale.set(70 / assets.seedPot.height);
@@ -756,24 +1024,65 @@ export class VillageWorld {
       potWrap.position.set(590, 445);
       potWrap.zIndex = 445;
       this.entityLayer.addChild(potWrap);
+      // Rising jade spirit sparkles from Hạt Giống Kỳ Lạ
+      this.smokeEmitters.push({
+        x: 590,
+        y: 415,
+        color: 0x9bf5c4,
+        rate: 0.38,
+        timer: 0,
+        spreadX: 28,
+        riseSpeed: 28,
+        maxSize: 4.5,
+      });
     }
 
-    // 2. Y Quán Đầu Làng + Chibi Lão Dược Sư
+    // 2. Y Quán Đầu Làng + Alchemy emerald steam + Lão Dược Sư
     this.addSpriteBuilding(assets.bldgYquan, 1498, 375, 325, 'Y Quán Đầu Làng');
     this.addSpriteNpc(assets.npcDuocSu, 1500, 462, 'Lão Dược Sư');
+    this.smokeEmitters.push({
+      x: 1580,
+      y: 230,
+      color: 0xb7f2cf,
+      rate: 0.42,
+      timer: 0,
+      spreadX: 18,
+      riseSpeed: 26,
+      maxSize: 12,
+    });
 
-    // 3. Trà Quán Ven Đường + Chibi Trà Chủ
+    // 3. Trà Quán Ven Đường + Tea steam + Trà Chủ
     this.addSpriteBuilding(assets.bldgTraquan, 2055, 362, 295, 'Trà Quán Ven Đường');
     this.addSpriteNpc(assets.npcTraChu, 2050, 452, 'Trà Chủ');
+    this.smokeEmitters.push({
+      x: 2020,
+      y: 315,
+      color: 0xfffaf0,
+      rate: 0.48,
+      timer: 0,
+      spreadX: 14,
+      riseSpeed: 22,
+      maxSize: 8,
+    });
 
-    // 4. Sương Lam Phường Thị: 3 hand-drawn market stalls + Chibi Chủ Sạp
+    // 4. Sương Lam Phường Thị: 3 stalls + Chủ Sạp
     this.addSpriteBuilding(assets.bldgStall, 275, 1052, 210, 'Sạp Linh Dược');
     this.addSpriteBuilding(assets.bldgStall, 485, 1052, 210, 'Sạp Pháp Khí');
     this.addSpriteBuilding(assets.bldgStall, 695, 1052, 210, 'Sạp Trà & Phù');
     this.addSpriteNpc(assets.npcChuSap, 470, 1126, 'Chủ Sạp Sương Lam');
 
-    // 5. Rừng Trúc: Hand-drawn Sword Stele + swaying bamboo clusters
+    // 5. Rừng Trúc: Sword Stele + glowing jade wisps + swaying bamboo
     this.addSpriteProp(assets.propSwordStele, 1860, 1135, 138, '⚔️ Bia Kiếm Ý', false);
+    this.smokeEmitters.push({
+      x: 1860,
+      y: 1065,
+      color: 0x9cf5dc,
+      rate: 0.35,
+      timer: 0,
+      spreadX: 30,
+      riseSpeed: 32,
+      maxSize: 4,
+    });
 
     const bambooSpots = [
       [1310, 880], [1390, 940], [1320, 1040], [1350, 1260], [1460, 1360],
@@ -785,7 +1094,6 @@ export class VillageWorld {
       this.addSpriteProp(assets.propBamboo, bx, by, 148 + (bx % 3) * 16, undefined, true);
     }
 
-    // Hand-drawn Peach Blossom Trees
     const trees = [
       [145, 255], [745, 260], [145, 625], [780, 640],
       [1275, 255], [1780, 265], [2255, 285], [2245, 645],
@@ -795,7 +1103,6 @@ export class VillageWorld {
       this.addSpriteProp(assets.propPeachTree, tx, ty, 178 + (tx % 2) * 18, undefined, true);
     }
 
-    // Glowing Stone Lanterns along roads & bridges
     const lanterns = [
       [515, 488], [910, 470], [1170, 470], [1335, 488],
       [910, 1070], [1170, 1070], [1740, 1090], [360, 1088],
@@ -804,7 +1111,7 @@ export class VillageWorld {
       this.addLantern(assets.propLantern, lx, ly);
     }
 
-    // Interactable beacon rings on ground
+    // Interactable beacons
     for (const item of INTERACTABLES) {
       const ring = new Graphics();
       ring.ellipse(0, 0, 32, 12).stroke({ color: 0xf7d278, width: 3 });
@@ -812,6 +1119,76 @@ export class VillageWorld {
       ring.position.set(item.x, item.y + 8);
       this.groundLayer.addChild(ring);
       this.beacons.set(item.id, ring);
+    }
+  }
+
+  private buildLivingEcosystem(): void {
+    // 1. Overhead Cloud Shadows drifting across the village floor
+    for (let i = 0; i < 4; i++) {
+      const g = new Graphics();
+      const cw = 320 + i * 90;
+      g.ellipse(0, 0, cw * 0.5, cw * 0.24).fill({ color: 0x2a3b2c, alpha: 0.085 });
+      g.ellipse(cw * 0.22, 18, cw * 0.34, cw * 0.18).fill({ color: 0x2a3b2c, alpha: 0.06 });
+      g.position.set(i * 620, 220 + i * 320);
+      this.shadowLayer.addChild(g);
+      this.cloudShadows.push({ gfx: g, vx: 14 + i * 3, vy: 5 + i * 1.2 });
+    }
+
+    // 2. Fluttering Butterflies near gardens & peach trees
+    const bfSpots = [
+      [630, 430, 0xf7d278],
+      [260, 610, 0xf7a8b8],
+      [1380, 520, 0xa8e8c8],
+      [1950, 510, 0xf7d278],
+      [780, 1250, 0xf7a8b8],
+      [1720, 1180, 0xb8e6ff],
+    ];
+    for (const [cx, cy, col] of bfSpots) {
+      const node = new Container();
+      const wingL = new Graphics();
+      wingL.ellipse(-4, 0, 5, 3.5).fill({ color: col, alpha: 0.9 }).stroke({ color: 0x462d1c, width: 1 });
+      const wingR = new Graphics();
+      wingR.ellipse(4, 0, 5, 3.5).fill({ color: col, alpha: 0.9 }).stroke({ color: 0x462d1c, width: 1 });
+      node.addChild(wingL, wingR);
+      node.position.set(cx, cy);
+      this.fxLayer.addChild(node);
+      this.butterflies.push({
+        node,
+        wingL,
+        wingR,
+        cx,
+        cy,
+        rx: 48 + Math.random() * 28,
+        ry: 24 + Math.random() * 18,
+        phase: Math.random() * Math.PI * 2,
+        speed: 0.75 + Math.random() * 0.35,
+      });
+    }
+
+    // 3. Soaring White Village Birds + moving ground shadows
+    for (let i = 0; i < 3; i++) {
+      const node = new Container();
+      const wingL = new Graphics();
+      wingL.poly([0, 0, -14, -7, -6, 3]).fill({ color: 0xfffaf0, alpha: 0.92 }).stroke({ color: 0x462d1c, width: 1.2 });
+      const wingR = new Graphics();
+      wingR.poly([0, 0, 14, -7, 6, 3]).fill({ color: 0xfffaf0, alpha: 0.92 }).stroke({ color: 0x462d1c, width: 1.2 });
+      node.addChild(wingL, wingR);
+      node.position.set(i * 750, 260 + i * 280);
+      this.atmoLayer.addChild(node);
+
+      const shadow = new Graphics();
+      shadow.ellipse(0, 0, 14, 5).fill({ color: 0x263527, alpha: 0.16 });
+      this.shadowLayer.addChild(shadow);
+
+      this.birds.push({
+        node,
+        wingL,
+        wingR,
+        shadow,
+        vx: 42 + i * 10,
+        vy: -5 + (i % 2) * 10,
+        phase: i * 2.1,
+      });
     }
   }
 
@@ -913,15 +1290,17 @@ export class VillageWorld {
     wrap.zIndex = y;
     this.entityLayer.addChild(wrap);
     if (sway) {
-      this.swayProps.push({ node: wrap, phase: Math.random() * Math.PI * 2, amp: 0.022 });
+      this.swayProps.push({ node: wrap, phase: Math.random() * Math.PI * 2, amp: 0.025 });
     }
   }
 
   private addLantern(tex: Texture, x: number, y: number): void {
     const wrap = new Container();
     const glow = new Graphics();
-    glow.circle(0, -48, 34).fill({ color: 0xffd584, alpha: 0.24 });
+    glow.circle(0, -48, 40).fill({ color: 0xffd584, alpha: 0.34 });
+    glow.circle(0, -48, 22).fill({ color: 0xfff3c4, alpha: 0.28 });
     wrap.addChild(glow);
+    this.lanternGlows.push({ gfx: glow, phase: Math.random() * Math.PI * 2, baseAlpha: 0.85 });
 
     const sp = new Sprite(tex);
     sp.anchor.set(0.5, 0.94);
@@ -934,37 +1313,38 @@ export class VillageWorld {
   }
 
   private buildAtmosphere(): void {
-    // Soft drifting valley mist bands over stream & bamboo grove for deep 2.5D atmosphere
-    for (let i = 0; i < 6; i++) {
+    // Soft drifting valley mist bands
+    for (let i = 0; i < 7; i++) {
       const g = new Graphics();
-      const w = 260 + (i % 3) * 110;
-      g.ellipse(0, 0, w * 0.5, 36).fill({ color: 0xfffaf0, alpha: 1 });
+      const w = 280 + (i % 3) * 120;
+      g.ellipse(0, 0, w * 0.5, 38).fill({ color: 0xfffaf0, alpha: 1 });
       g.x = Math.random() * WORLD_W;
-      g.y = 140 + i * 240;
-      const baseAlpha = 0.12 + (i % 2) * 0.05;
+      g.y = 130 + i * 215;
+      const baseAlpha = 0.13 + (i % 2) * 0.05;
       g.alpha = baseAlpha;
       this.atmoLayer.addChild(g);
-      this.mistBands.push({ gfx: g, speed: 9 + i * 2, baseAlpha, phase: i * 1.3 });
+      this.mistBands.push({ gfx: g, speed: 10 + i * 2.2, baseAlpha, phase: i * 1.3 });
     }
 
-    // Warm diagonal sunlight rays near the upper valley
-    const sun = new Graphics();
-    for (let i = 0; i < 4; i++) {
-      const x0 = 280 + i * 540;
-      sun.poly([x0, 0, x0 + 180, 0, x0 - 140, 680, x0 - 300, 680]).fill({ color: 0xfff3c4, alpha: 0.065 });
+    // Warm diagonal golden sunlight shafts
+    for (let i = 0; i < 5; i++) {
+      const x0 = 240 + i * 480;
+      this.sunBeamLayer
+        .poly([x0, 0, x0 + 170, 0, x0 - 150, 720, x0 - 310, 720])
+        .fill({ color: 0xfff3c4, alpha: 0.075 });
     }
-    this.atmoLayer.addChild(sun);
+    this.atmoLayer.addChild(this.sunBeamLayer);
 
-    // Drifting peach petals & spirit motes
-    for (let i = 0; i < 42; i++) {
+    // Mid-depth drifting peach petals & spirit motes
+    for (let i = 0; i < 48; i++) {
       const g = new Graphics();
       const isPetal = i % 3 === 0;
       if (isPetal) {
-        g.ellipse(0, 0, 5, 2.5).fill({ color: 0xf7b0b8, alpha: 0.82 });
+        g.ellipse(0, 0, 5.5, 2.8).fill({ color: 0xf7b0b8, alpha: 0.85 });
       } else {
-        g.circle(0, 0, 2.4 + Math.random() * 2).fill({
+        g.circle(0, 0, 2.5 + Math.random() * 2.2).fill({
           color: i % 2 === 0 ? 0xf6d57c : 0x93ddb6,
-          alpha: 0.74,
+          alpha: 0.78,
         });
       }
       g.x = Math.random() * WORLD_W;
@@ -972,9 +1352,31 @@ export class VillageWorld {
       this.fxLayer.addChild(g);
       this.ambientMotes.push({
         gfx: g,
-        vx: isPetal ? 14 + Math.random() * 10 : (Math.random() - 0.5) * 8,
-        vy: isPetal ? 10 + Math.random() * 10 : -8 - Math.random() * 10,
+        vx: isPetal ? 16 + Math.random() * 12 : (Math.random() - 0.5) * 9,
+        vy: isPetal ? 12 + Math.random() * 10 : -9 - Math.random() * 11,
         phase: Math.random() * Math.PI * 2,
+        rotSpeed: isPetal ? (Math.random() - 0.5) * 3 : 0,
+      });
+    }
+
+    // 1.12x Foreground Parallax Bokeh Petals & Golden Sun-Motes (real 3D camera depth!)
+    for (let i = 0; i < 20; i++) {
+      const g = new Graphics();
+      const isPetal = i % 2 === 0;
+      if (isPetal) {
+        g.ellipse(0, 0, 9.5, 4.8).fill({ color: 0xf9bec5, alpha: 0.45 });
+      } else {
+        g.circle(0, 0, 5.5 + Math.random() * 4).fill({ color: 0xfff0b8, alpha: 0.34 });
+      }
+      g.x = Math.random() * WORLD_W;
+      g.y = Math.random() * WORLD_H;
+      this.fgParallaxLayer.addChild(g);
+      this.fgMotes.push({
+        gfx: g,
+        vx: isPetal ? 24 + Math.random() * 14 : 6,
+        vy: isPetal ? 18 + Math.random() * 12 : -12,
+        phase: Math.random() * Math.PI * 2,
+        rotSpeed: isPetal ? (Math.random() - 0.5) * 2.4 : 0,
       });
     }
   }

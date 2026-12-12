@@ -14,6 +14,16 @@ interface Mote {
   speedX: number;
   phase: number;
   baseX: number;
+  rotSpeed: number;
+}
+
+interface Crane {
+  node: Container;
+  wingL: Graphics;
+  wingR: Graphics;
+  speed: number;
+  baseY: number;
+  phase: number;
 }
 
 interface Cloud {
@@ -43,9 +53,10 @@ export class WorldStage {
   private bgSprite: Sprite | null = null;
   private sunRays: Graphics | null = null;
   private clouds: Cloud[] = [];
+  private cranes: Crane[] = [];
   private motes: Mote[] = [];
   private titleEnsemble = new Container();
-  private titleHeroes: Array<{ sp: Sprite; baseY: number; phase: number }> = [];
+  private titleHeroes: Array<{ sp: Sprite; baseY: number; phase: number; baseScale: number }> = [];
   private auraRing: Graphics | null = null;
   private charContainer = new Container();
   private charSprite: Sprite | null = null;
@@ -150,18 +161,41 @@ export class WorldStage {
 
     // Two-depth drifting clouds
     const cloudLayer = new Container();
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < 6; i++) {
       const g = new Graphics();
-      const cw = 115 + i * 32;
-      g.ellipse(0, 0, cw * 0.5, 22).fill({ color: 0xfffaf0, alpha: 0.36 });
-      g.ellipse(-cw * 0.24, 6, cw * 0.3, 16).fill({ color: 0xfffaf0, alpha: 0.3 });
-      g.ellipse(cw * 0.24, 5, cw * 0.28, 15).fill({ color: 0xfffaf0, alpha: 0.3 });
+      const cw = 115 + i * 34;
+      g.ellipse(0, 0, cw * 0.5, 22).fill({ color: 0xfffaf0, alpha: 0.34 });
+      g.ellipse(-cw * 0.24, 6, cw * 0.3, 16).fill({ color: 0xfffaf0, alpha: 0.28 });
+      g.ellipse(cw * 0.24, 5, cw * 0.28, 15).fill({ color: 0xfffaf0, alpha: 0.28 });
       g.x = Math.random() * this.app.screen.width;
-      g.y = 26 + i * 24;
+      g.y = 24 + i * 22;
       cloudLayer.addChild(g);
-      this.clouds.push({ gfx: g, speed: 5 + i * 2.4, width: cw });
+      this.clouds.push({ gfx: g, speed: 5 + i * 2.5, width: cw });
     }
     this.showcaseRoot.addChild(cloudLayer);
+
+    // Soaring white cranes gliding across distant peaks
+    for (let i = 0; i < 4; i++) {
+      const node = new Container();
+      const wingL = new Graphics();
+      wingL.poly([0, 0, -13, -6, -5, 2]).fill({ color: 0xfffaf0, alpha: 0.92 }).stroke({ color: 0x5c4330, width: 1 });
+      const wingR = new Graphics();
+      wingR.poly([0, 0, 13, -6, 5, 2]).fill({ color: 0xfffaf0, alpha: 0.92 }).stroke({ color: 0x5c4330, width: 1 });
+      node.addChild(wingL, wingR);
+      const scale = 0.65 + (i % 3) * 0.22;
+      node.scale.set(scale);
+      const by = 48 + i * 26;
+      node.position.set(Math.random() * this.app.screen.width, by);
+      this.showcaseRoot.addChild(node);
+      this.cranes.push({
+        node,
+        wingL,
+        wingR,
+        speed: 22 + i * 6,
+        baseY: by,
+        phase: i * 1.7,
+      });
+    }
 
     // Title Screen 4-Hero Ensemble (standing cheerfully on the left foreground)
     const heroTextures = [vanSinhTex, toMienTex, lamThanhDaoTex, thamThanhYTex];
@@ -174,20 +208,23 @@ export class WorldStage {
       sp.anchor.set(0.5, 0.96);
       wrap.addChild(sp);
       this.titleEnsemble.addChild(wrap);
-      this.titleHeroes.push({ sp, baseY: 0, phase: idx * 1.15 });
+      this.titleHeroes.push({ sp, baseY: 0, phase: idx * 1.15, baseScale: 1 });
     });
     this.showcaseRoot.addChild(this.titleEnsemble);
 
-    // Floating spirit motes & peach petals
-    for (let i = 0; i < 28; i++) {
+    // Multi-depth floating spirit motes, tumbling petals & foreground bokeh petals
+    for (let i = 0; i < 42; i++) {
       const g = new Graphics();
-      const isPetal = i % 3 === 0;
-      if (isPetal) {
-        g.ellipse(0, 0, 5, 2.6).fill({ color: 0xf6a6ae, alpha: 0.8 });
+      const isFgBokeh = i >= 32;
+      const isPetal = i % 3 === 0 || isFgBokeh;
+      if (isFgBokeh) {
+        g.ellipse(0, 0, 9, 4.5).fill({ color: 0xf9bcc4, alpha: 0.48 });
+      } else if (isPetal) {
+        g.ellipse(0, 0, 5.2, 2.7).fill({ color: 0xf6a6ae, alpha: 0.84 });
       } else {
-        g.circle(0, 0, 2 + Math.random() * 2.4).fill({
+        g.circle(0, 0, 2.2 + Math.random() * 2.5).fill({
           color: i % 2 === 0 ? 0xf6cf73 : 0x8fd1ad,
-          alpha: 0.76,
+          alpha: 0.8,
         });
       }
       const bx = Math.random() * this.app.screen.width;
@@ -196,10 +233,11 @@ export class WorldStage {
       this.showcaseRoot.addChild(g);
       this.motes.push({
         gfx: g,
-        speedY: isPetal ? -13 - Math.random() * 10 : 10 + Math.random() * 14,
-        speedX: isPetal ? 11 + Math.random() * 8 : 0,
+        speedY: isFgBokeh ? -24 - Math.random() * 14 : isPetal ? -14 - Math.random() * 11 : 11 + Math.random() * 15,
+        speedX: isFgBokeh ? 26 + Math.random() * 14 : isPetal ? 12 + Math.random() * 9 : 0,
         phase: Math.random() * Math.PI * 2,
         baseX: bx,
+        rotSpeed: isPetal ? (Math.random() - 0.5) * 3.2 : 0,
       });
     }
 
@@ -377,6 +415,7 @@ export class WorldStage {
         parent.position.set(startX + i * spacing, baseLineY + (i % 2 === 0 ? 0 : -10));
       }
       const s = heroH / item.sp.texture.height;
+      item.baseScale = s;
       item.sp.scale.set(s);
     });
 
@@ -403,11 +442,11 @@ export class WorldStage {
 
     // Gentle multi-layer parallax breathing
     if (this.bgSprite) {
-      this.bgSprite.x = w / 2 + Math.sin(this.elapsed * 0.24) * 10;
-      this.bgSprite.y = h / 2 + Math.cos(this.elapsed * 0.18) * 5;
+      this.bgSprite.x = w / 2 + Math.sin(this.elapsed * 0.26) * 14;
+      this.bgSprite.y = h / 2 + Math.cos(this.elapsed * 0.2) * 6;
     }
     if (this.sunRays) {
-      this.sunRays.alpha = 0.75 + Math.sin(this.elapsed * 0.7) * 0.22;
+      this.sunRays.alpha = 0.72 + Math.sin(this.elapsed * 0.75) * 0.24;
     }
 
     // Clouds drift
@@ -416,25 +455,39 @@ export class WorldStage {
       if (c.gfx.x - c.width > w) c.gfx.x = -c.width;
     }
 
-    // Title Screen 4-hero ensemble gentle idle breathing
+    // Soaring cranes flap & glide across sky
+    for (const cr of this.cranes) {
+      cr.node.x += cr.speed * dt;
+      cr.node.y = cr.baseY + Math.sin(this.elapsed * 1.3 + cr.phase) * 9;
+      if (cr.node.x > w + 40) cr.node.x = -40;
+      const flap = Math.sin(this.elapsed * 6.8 + cr.phase) * 0.45;
+      cr.wingL.rotation = flap;
+      cr.wingR.rotation = -flap;
+    }
+
+    // Title Screen 4-hero ensemble gentle idle breathing + subtle sway
     if (this.titleEnsemble.visible) {
       for (const hero of this.titleHeroes) {
-        hero.sp.y = Math.sin(this.elapsed * 2.1 + hero.phase) * 3.5;
+        hero.sp.y = Math.sin(this.elapsed * 2.2 + hero.phase) * 3.8;
+        const br = 1 + Math.sin(this.elapsed * 2.2 + hero.phase) * 0.02;
+        hero.sp.scale.set(hero.baseScale, hero.baseScale * br);
+        hero.sp.rotation = Math.sin(this.elapsed * 1.1 + hero.phase) * 0.018;
       }
     }
 
-    // Motes & petals
+    // Motes & tumbling petals
     for (const m of this.motes) {
       m.gfx.y -= m.speedY * dt;
-      m.gfx.x += m.speedX * dt + Math.sin(this.elapsed * 1.1 + m.phase) * 0.24;
-      if (m.speedY > 0 && m.gfx.y < -12) {
-        m.gfx.y = h + 12;
+      m.gfx.x += m.speedX * dt + Math.sin(this.elapsed * 1.2 + m.phase) * 0.35;
+      m.gfx.rotation += m.rotSpeed * dt;
+      if (m.speedY > 0 && m.gfx.y < -16) {
+        m.gfx.y = h + 16;
         m.gfx.x = Math.random() * w;
-      } else if (m.speedY < 0 && m.gfx.y > h + 12) {
-        m.gfx.y = -12;
+      } else if (m.speedY < 0 && m.gfx.y > h + 16) {
+        m.gfx.y = -16;
         m.gfx.x = Math.random() * w;
       }
-      if (m.gfx.x > w + 12) m.gfx.x = -12;
+      if (m.gfx.x > w + 16) m.gfx.x = -16;
     }
 
     // Character showcase idle bob + bounce

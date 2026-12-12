@@ -340,13 +340,137 @@ function syncAudioUI(): void {
   $<HTMLInputElement>('chk-haptics').checked = hapticsEnabled;
 }
 
+function startLoadingFx(): () => void {
+  const canvas = $<HTMLCanvasElement>('loading-fx-canvas');
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return () => {};
+
+  const resize = () => {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.max(1, Math.floor(window.innerWidth * dpr));
+    canvas.height = Math.max(1, Math.floor(window.innerHeight * dpr));
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  };
+  resize();
+  window.addEventListener('resize', resize);
+
+  const petals = Array.from({ length: 26 }, () => ({
+    x: Math.random() * window.innerWidth,
+    y: Math.random() * window.innerHeight,
+    vx: 18 + Math.random() * 24,
+    vy: 14 + Math.random() * 18,
+    size: 4 + Math.random() * 5,
+    rot: Math.random() * Math.PI * 2,
+    vrot: (Math.random() - 0.5) * 2.8,
+    phase: Math.random() * Math.PI * 2,
+  }));
+
+  const fireflies = Array.from({ length: 18 }, () => ({
+    x: Math.random() * window.innerWidth,
+    y: Math.random() * window.innerHeight,
+    vy: -10 - Math.random() * 16,
+    r: 2 + Math.random() * 2.6,
+    phase: Math.random() * Math.PI * 2,
+  }));
+
+  let running = true;
+  let last = performance.now();
+  const loop = (now: number) => {
+    if (!running) return;
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    const t = now / 1000;
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+
+    ctx.clearRect(0, 0, w, h);
+
+    // 1. Pulsing golden radiance & volumetric rays from Immortal Gate (upper right)
+    const gx = w * 0.71;
+    const gy = h * 0.22;
+    const pulse = 0.78 + Math.sin(t * 2.1) * 0.22;
+    const gateGrad = ctx.createRadialGradient(gx, gy, 10, gx, gy, Math.max(w, h) * 0.36);
+    gateGrad.addColorStop(0, `rgba(255, 240, 178, ${0.42 * pulse})`);
+    gateGrad.addColorStop(0.45, `rgba(255, 222, 130, ${0.14 * pulse})`);
+    gateGrad.addColorStop(1, 'rgba(255, 222, 130, 0)');
+    ctx.fillStyle = gateGrad;
+    ctx.fillRect(0, 0, w, h);
+
+    // 2. Soft drifting mist wisps across the valley
+    for (let i = 0; i < 4; i++) {
+      const mx = ((t * (14 + i * 5) + i * 260) % (w + 360)) - 180;
+      const my = h * (0.48 + i * 0.1);
+      ctx.fillStyle = `rgba(255, 250, 238, ${0.12 + Math.sin(t + i) * 0.04})`;
+      ctx.beginPath();
+      ctx.ellipse(mx, my, 150 + i * 25, 28, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 3. Flickering warm glow on foreground stone lantern (lower left)
+    const lx = w * 0.21;
+    const ly = h * 0.56;
+    const lf = 0.8 + Math.sin(t * 7.5) * 0.14;
+    const lanGrad = ctx.createRadialGradient(lx, ly, 4, lx, ly, 65);
+    lanGrad.addColorStop(0, `rgba(255, 225, 135, ${0.42 * lf})`);
+    lanGrad.addColorStop(1, 'rgba(255, 195, 90, 0)');
+    ctx.fillStyle = lanGrad;
+    ctx.beginPath();
+    ctx.arc(lx, ly, 65, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 4. Rising golden spirit fireflies
+    for (const f of fireflies) {
+      f.y += f.vy * dt;
+      f.x += Math.sin(t * 1.5 + f.phase) * 12 * dt;
+      if (f.y < -12) {
+        f.y = h + 12;
+        f.x = Math.random() * w;
+      }
+      const a = 0.45 + Math.sin(t * 3.4 + f.phase) * 0.35;
+      ctx.fillStyle = `rgba(255, 236, 158, ${a})`;
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 5. Tumbling pink peach blossom petals
+    for (const p of petals) {
+      p.x += (p.vx + Math.sin(t * 1.4 + p.phase) * 14) * dt;
+      p.y += p.vy * dt;
+      p.rot += p.vrot * dt;
+      if (p.x > w + 20) p.x = -20;
+      if (p.y > h + 20) {
+        p.y = -20;
+        p.x = Math.random() * w;
+      }
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      ctx.fillStyle = 'rgba(248, 172, 184, 0.82)';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, p.size, p.size * 0.52, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    requestAnimationFrame(loop);
+  };
+  requestAnimationFrame(loop);
+
+  return () => {
+    running = false;
+    window.removeEventListener('resize', resize);
+  };
+}
+
 async function boot(): Promise<void> {
   $('loading-tip').textContent = LOADING_TIPS[Math.floor(Math.random() * LOADING_TIPS.length)];
+  const stopLoadingFx = startLoadingFx();
 
   let realPct = 0;
   let shownPct = 0;
   const loadStart = performance.now();
-  const MIN_LOAD_MS = 2600;
+  const MIN_LOAD_MS = 3200;
 
   const setLoadUI = (pct: number) => {
     const clamped = Math.max(4, Math.min(100, Math.round(pct)));
@@ -395,6 +519,7 @@ async function boot(): Promise<void> {
   });
   mountDone = true;
   await smoothWait;
+  window.setTimeout(() => stopLoadingFx(), 650);
 
   // Wire VillageWorld callbacks
   const village = stage.getVillage();
