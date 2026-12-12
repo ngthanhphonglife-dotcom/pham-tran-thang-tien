@@ -2,13 +2,13 @@
  * Màn 3 — Character Select Living Scene (60fps) matching m3_select_master_concept 1:1
  * - Static locked background: m3_bg.jpg (Thanh Khê Village sunlit lotus pedestal courtyard)
  * - Rotating 3D-perspective lotus rune circle + rising golden spirit pillar on the pedestal
- * - Selected hero stands large on the lotus pedestal with:
- *   - Built-in support for 12-frame (2x6) signature animation sheets once provided
- *   - Living breathing, cheerful tap bounce, switch-in leap & per-hero signature VFX:
- *     * Diệp Vân Sinh: glowing emerald Mysterious Seed aura & rising verdant sparks
- *     * Tô Miên: floating golden musical notes (♪ ♫) rising from the guqin
- *     * Lâm Thanh Dao: swirling luminous herb-petal dust & healing motes
- *     * Thẩm Thanh Y: crisp silver-jade crescent sword-qi slash arcs on select/tap
+ * - Selected hero stands large on the lotus pedestal with full 4-row hand-painted animation sheets
+ *   (200 frames total: 48f Diệp Vân Sinh, 56f Tô Miên, 48f Lâm Thanh Dao, 48f Thẩm Thanh Y):
+ *   - Row 0: Cheerful idle, blink, smile & wave
+ *   - Row 1: Signature talent move 1 (fanning palm fan / plucking guqin / lifting glowing herb / drawing wooden sword)
+ *   - Row 2: Signature talent move 2 (showcasing Mysterious Seed sprout / golden guqin melody / sprinkling herb dust / airborne sword dance)
+ *   - Row 3: Joyful "hihi" laugh & celebration
+ *   - Synchronized per-hero VFX (emerald sprouts, golden notes ♪ ♫, luminous herb dust, crescent sword-qi slashes)
  * - Natural ambient life: breathing sunrise glow, distant cottage smoke & drifting peach petals
  */
 
@@ -27,7 +27,9 @@ function ready(img: HTMLImageElement | undefined): img is HTMLImageElement {
 interface HeroVisualSpec {
   id: HeroId;
   img: HTMLImageElement;
-  animSheet?: HTMLImageElement; // Optional 2x6 (12-frame) signature sprite sheet
+  animSheet: HTMLImageElement;
+  animCols: number;
+  animRows: number;
   hFrac: number;
   ringPrimary: string;
   ringSecondary: string;
@@ -73,6 +75,9 @@ export class SelectScene {
     diep_van_sinh: {
       id: 'diep_van_sinh',
       img: loadImage('./art/m2_hero_vansinh.png'),
+      animSheet: loadImage('./art/m3_anim_vansinh.png'),
+      animCols: 12,
+      animRows: 4,
       hFrac: 0.525,
       ringPrimary: 'rgba(130, 245, 165, ',
       ringSecondary: 'rgba(255, 226, 132, ',
@@ -82,7 +87,10 @@ export class SelectScene {
     to_mien: {
       id: 'to_mien',
       img: loadImage('./art/m2_hero_tomien.png'),
-      hFrac: 0.555,
+      animSheet: loadImage('./art/m3_anim_tomien.png'),
+      animCols: 14,
+      animRows: 4,
+      hFrac: 0.545,
       ringPrimary: 'rgba(135, 225, 255, ',
       ringSecondary: 'rgba(255, 238, 168, ',
       auraRgb: 'rgba(155, 232, 255, ',
@@ -91,7 +99,10 @@ export class SelectScene {
     lam_thanh_dao: {
       id: 'lam_thanh_dao',
       img: loadImage('./art/m2_hero_thanhdao.png'),
-      hFrac: 0.495,
+      animSheet: loadImage('./art/m3_anim_thanhdao.png'),
+      animCols: 12,
+      animRows: 4,
+      hFrac: 0.505,
       ringPrimary: 'rgba(255, 185, 206, ',
       ringSecondary: 'rgba(155, 245, 182, ',
       auraRgb: 'rgba(170, 255, 195, ',
@@ -100,7 +111,10 @@ export class SelectScene {
     tham_mac: {
       id: 'tham_mac',
       img: loadImage('./art/m2_hero_thanhy.png'),
-      hFrac: 0.555,
+      animSheet: loadImage('./art/m3_anim_thanhy.png'),
+      animCols: 12,
+      animRows: 4,
+      hFrac: 0.545,
       ringPrimary: 'rgba(145, 195, 255, ',
       ringSecondary: 'rgba(232, 246, 255, ',
       auraRgb: 'rgba(165, 212, 255, ',
@@ -111,6 +125,14 @@ export class SelectScene {
   private currentHero: HeroId = 'diep_van_sinh';
   private bounce = 0;
   private switchBurst = 0;
+  private animRow = 1;
+  private animTime = 0;
+  private animQueue: number[] = [2, 3, 0];
+  private readonly idleCycle = [0, 1, 0, 2, 3];
+  private idleCycleIdx = 0;
+  private tapActionIdx = 0;
+  private rowVfxFired = false;
+
   private heroHitbox = { x: 0, y: 0, w: 0, h: 0 };
   private vfxList: FloatingVfx[] = [];
   private slashes: SwordSlash[] = [];
@@ -135,30 +157,46 @@ export class SelectScene {
   setHero(heroId: HeroId, withBurst = true): void {
     const changed = this.currentHero !== heroId;
     this.currentHero = heroId;
+    if (changed) {
+      this.vfxList = [];
+      this.slashes = [];
+    }
     if (withBurst || changed) {
       this.bounce = 0.85;
       this.switchBurst = 1.0;
-      this.spawnSignatureBurst(heroId);
+      this.animRow = 1;
+      this.animTime = 0;
+      this.animQueue = [2, 3, 0];
+      this.idleCycleIdx = 0;
+      this.tapActionIdx = 0;
+      this.rowVfxFired = false;
+      this.spawnSignatureBurst(heroId, false);
     }
   }
 
   triggerHeroAction(): void {
     this.bounce = 1.0;
     this.switchBurst = Math.max(this.switchBurst, 0.72);
-    this.spawnSignatureBurst(this.currentHero);
+    const nextRow = (this.tapActionIdx % 3) + 1;
+    this.tapActionIdx += 1;
+    this.animRow = nextRow;
+    this.animTime = 0;
+    this.animQueue = nextRow === 3 ? [0] : [3, 0];
+    this.rowVfxFired = false;
+    this.spawnSignatureBurst(this.currentHero, nextRow === 1 || nextRow === 2);
   }
 
-  private spawnSignatureBurst(heroId: HeroId): void {
+  private spawnSignatureBurst(heroId: HeroId, includeSlash = true): void {
     const cx = this.heroHitbox.w > 0 ? this.heroHitbox.x + this.heroHitbox.w * 0.5 : window.innerWidth * 0.31;
     const cy = this.heroHitbox.h > 0 ? this.heroHitbox.y + this.heroHitbox.h * 0.52 : window.innerHeight * 0.55;
     const spec = this.heroSpecs[heroId];
 
-    if (heroId === 'tham_mac') {
+    if (heroId === 'tham_mac' && includeSlash) {
       this.slashes.push({ life: 0, maxLife: 0.48, dir: 1 });
       this.slashes.push({ life: -0.1, maxLife: 0.45, dir: -1 });
     }
 
-    const count = heroId === 'to_mien' ? 8 : 12;
+    const count = heroId === 'to_mien' ? 8 : 10;
     for (let i = 0; i < count; i++) {
       const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
       const spd = 28 + Math.random() * 52;
@@ -349,19 +387,117 @@ export class SelectScene {
       }
       ctx.restore();
 
-      // 3. SELECTED HERO ON THE LOTUS PEDESTAL (12-frame ready + living signature animation)
+      // 3. SELECTED HERO ON THE LOTUS PEDESTAL (4-row 48/56-frame hand-painted animation sheets)
       if (this.bounce > 0) {
         this.bounce = Math.max(0, this.bounce - dt * 2.3);
       }
 
-      const heroImg = spec.img;
-      if (ready(heroImg)) {
-        const targetH = drawH * spec.hFrac;
+      const targetH = drawH * spec.hFrac;
+      if (ready(spec.animSheet)) {
+        const fps = this.animRow === 0 ? 9.5 : 11.0;
+        const rowDur = spec.animCols / fps;
+        this.animTime += dt;
+
+        // Trigger synchronized mid-action VFX (sword-qi slash, guqin notes, sprout/herb sparkles)
+        if (!this.rowVfxFired && (this.animRow === 1 || this.animRow === 2) && this.animTime >= rowDur * 0.32) {
+          this.rowVfxFired = true;
+          if (this.currentHero === 'tham_mac') {
+            this.slashes.push({ life: 0, maxLife: 0.44, dir: this.animRow === 1 ? 1 : -1 });
+            if (this.animRow === 2) {
+              this.slashes.push({ life: -0.14, maxLife: 0.42, dir: 1 });
+            }
+          } else if (this.currentHero === 'to_mien') {
+            for (let k = 0; k < 4; k++) {
+              this.vfxList.push({
+                x: pedX + (Math.random() - 0.3) * 44,
+                y: pedY - targetH * (0.42 + Math.random() * 0.16),
+                vx: 14 + Math.random() * 18,
+                vy: -30 - Math.random() * 18,
+                life: 0,
+                maxLife: 1.35 + Math.random() * 0.35,
+                size: 14 + Math.random() * 5,
+                kind: 'note',
+                symbol: k % 2 === 0 ? '♫' : '♪',
+                color: 'rgba(255, 244, 178, ',
+                phase: Math.random() * Math.PI * 2,
+              });
+            }
+          } else if (this.animRow === 2) {
+            for (let k = 0; k < 5; k++) {
+              this.vfxList.push({
+                x: pedX + (Math.random() - 0.5) * 64,
+                y: pedY - targetH * (0.36 + Math.random() * 0.22),
+                vx: (Math.random() - 0.5) * 28,
+                vy: -26 - Math.random() * 20,
+                life: 0,
+                maxLife: 1.2 + Math.random() * 0.35,
+                size: 5 + Math.random() * 3.5,
+                kind: 'leaf',
+                color: k % 2 === 0 ? spec.ringPrimary : spec.ringSecondary,
+                phase: Math.random() * Math.PI * 2,
+              });
+            }
+          }
+        }
+
+        if (this.animTime >= rowDur) {
+          this.animTime = this.animTime % rowDur;
+          const queued = this.animQueue.shift();
+          if (queued !== undefined) {
+            this.animRow = queued;
+          } else {
+            this.animRow = this.idleCycle[this.idleCycleIdx % this.idleCycle.length];
+            this.idleCycleIdx += 1;
+          }
+          this.rowVfxFired = false;
+        }
+
+        const col = ((Math.floor(this.animTime * fps) % spec.animCols) + spec.animCols) % spec.animCols;
+        const row = ((this.animRow % spec.animRows) + spec.animRows) % spec.animRows;
+        const cw = spec.animSheet.naturalWidth / spec.animCols;
+        const ch = spec.animSheet.naturalHeight / spec.animRows;
+
+        // Each 128x144 atlas cell holds a ~112px tall hero with feet anchored 8px above cell bottom
+        const targetCellH = targetH * (144 / 112);
+        const targetCellW = targetCellH * (cw / ch);
+        const footPad = targetCellH * (8 / 144);
+
+        // Ground shadow anchored on lotus pedestal
+        ctx.save();
+        ctx.fillStyle = 'rgba(42, 24, 12, 0.26)';
+        ctx.beginPath();
+        ctx.ellipse(pedX, pedY + 2, targetH * 0.22, targetH * 0.032, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        ctx.save();
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(
+          spec.animSheet,
+          col * cw,
+          row * ch,
+          cw,
+          ch,
+          pedX - targetCellW * 0.5,
+          pedY + 4 + footPad - targetCellH,
+          targetCellW,
+          targetCellH,
+        );
+        ctx.restore();
+
+        this.heroHitbox = {
+          x: pedX - targetH * 0.34,
+          y: pedY - targetH,
+          w: targetH * 0.68,
+          h: targetH,
+        };
+      } else if (ready(spec.img)) {
+        const heroImg = spec.img;
         const targetW = targetH * (heroImg.naturalWidth / heroImg.naturalHeight);
         const jumpY = this.bounce > 0 ? Math.sin(this.bounce * Math.PI) * (targetH * 0.08) : 0;
         const shScale = 1 - (jumpY / Math.max(1, targetH)) * 2.2;
 
-        // Ground shadow on lotus top
         ctx.save();
         ctx.fillStyle = 'rgba(42, 24, 12, 0.26)';
         ctx.beginPath();
@@ -369,48 +505,9 @@ export class SelectScene {
         ctx.fill();
         ctx.restore();
 
-        const breath = Math.sin(t * 2.35);
-        const squash = this.bounce > 0 ? Math.sin(this.bounce * Math.PI * 2) * 0.055 : 0;
-        const sx = 1 - breath * 0.01 + squash * 0.75;
-        const sy = 1 + breath * 0.018 - squash;
-        const rot = Math.sin(t * 1.45) * 0.02 + (this.bounce > 0 ? Math.sin(this.bounce * Math.PI * 2) * 0.045 : 0);
-
         ctx.save();
         ctx.translate(pedX, pedY + 4 - jumpY);
-        ctx.rotate(rot);
-        ctx.scale(sx, sy);
-
-        if (ready(spec.animSheet)) {
-          // Automatic 12-frame (2 rows x 6 cols) seamless playback once sprite sheet is installed
-          const fIdx = ((Math.floor(t * 10) % 12) + 12) % 12;
-          const col = fIdx % 6;
-          const row = Math.floor(fIdx / 6);
-          const cw = spec.animSheet.naturalWidth / 6;
-          const ch = spec.animSheet.naturalHeight / 2;
-          const drawHeroW = targetH * (cw / ch);
-          ctx.drawImage(spec.animSheet, col * cw, row * ch, cw, ch, -drawHeroW * 0.5, -targetH, drawHeroW, targetH);
-        } else {
-          ctx.drawImage(heroImg, -targetW * 0.5, -targetH, targetW, targetH);
-        }
-
-        // Signature item glow aura
-        if (spec.glowOffset) {
-          const gx = targetW * spec.glowOffset[0];
-          const gy = targetH * spec.glowOffset[1];
-          const gp = 0.72 + Math.sin(t * 3.2) * 0.28;
-          const grR = targetW * 0.25;
-          ctx.save();
-          ctx.globalCompositeOperation = 'screen';
-          const gr = ctx.createRadialGradient(gx, gy, 2, gx, gy, grR);
-          gr.addColorStop(0, `${spec.auraRgb}${0.66 * gp})`);
-          gr.addColorStop(0.5, `${spec.auraRgb}${0.22 * gp})`);
-          gr.addColorStop(1, `${spec.auraRgb}0)`);
-          ctx.fillStyle = gr;
-          ctx.beginPath();
-          ctx.arc(gx, gy, grR, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.restore();
-        }
+        ctx.drawImage(heroImg, -targetW * 0.5, -targetH, targetW, targetH);
         ctx.restore();
 
         this.heroHitbox = {
