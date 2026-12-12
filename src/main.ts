@@ -414,10 +414,7 @@ async function boot(): Promise<void> {
 
   applyLanguage();
 
-  const loadingScene = new LoadingScene(
-    $<HTMLCanvasElement>('loading-fx-canvas'),
-    $<HTMLCanvasElement>('loading-walker')
-  );
+  const loadingScene = new LoadingScene($<HTMLCanvasElement>('loading-fx-canvas'));
   loadingScene.start();
 
   let realPct = 0;

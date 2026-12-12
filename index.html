@@ -15,10 +15,9 @@
     <!-- Fullscreen PixiJS 8 Canvas Backdrop & Character Stage -->
     <div id="pixi-host" class="pixi-host"></div>
 
-    <!-- SCREEN 0: MÀN 1 — 7-LAYER LIVING ANIMATED LOADING SCREEN (VI / EN) -->
+    <!-- SCREEN 0: MÀN 1 — EXACT REFERENCE 7-LAYER LIVING LOADING SCREEN (VI / EN) -->
     <section id="screen-loading" class="screen screen-loading active">
       <canvas id="loading-fx-canvas" class="loading-fx-canvas"></canvas>
-      <div class="loading-vignette"></div>
 
       <!-- Language Selector right on Loading Screen (VI / EN) -->
       <div class="lang-switch loading-lang" role="group" aria-label="Language">
@@ -33,18 +32,17 @@
 
       <div class="loading-bottom">
         <div id="loading-bar-wrap">
-          <div class="loading-meta">
-            <span id="loading-status">Đang mở họa quyển Thanh Khê Thôn...</span>
-            <span id="loading-pct">0%</span>
-          </div>
           <div class="loading-bar-shell">
             <img class="loading-bar-art" src="./art/m1_ui_bar.png" alt="" aria-hidden="true">
             <div class="loading-track-inner">
               <div id="loading-fill" class="loading-fill" style="width:6%;">
-                <canvas id="loading-walker" class="loading-walker" width="72" height="68"></canvas>
                 <img class="lotus-art" src="./art/m1_lotus.png" alt="" aria-hidden="true">
               </div>
             </div>
+          </div>
+          <div class="loading-meta">
+            <span id="loading-status">Đang mở họa quyển Thanh Khê Thôn...</span>
+            <span id="loading-pct">0%</span>
           </div>
         </div>
         <button type="button" id="btn-loading-enter" class="loading-enter-btn" style="display:none;">
@@ -60,7 +58,7 @@
         <button type="button" class="lang-btn" data-lang="vi">VI</button>
         <button type="button" class="lang-btn" data-lang="en">EN</button>
       </div>
-      <span class="phase-badge">Màn 1 · v0.9.1</span>
+      <span class="phase-badge">Màn 1 · v0.9.2</span>
       <button type="button" id="btn-sound" class="icon-btn" aria-label="Âm thanh">🔊</button>
       <button type="button" id="btn-settings" class="icon-btn" aria-label="Cài đặt">⚙️</button>
     </div>
@@ -257,7 +255,7 @@
           </div>
         </div>
         <div class="modal-foot">
-          <span class="ver-note">Phàm Trần Thăng Tiên · v0.9.1</span>
+          <span class="ver-note">Phàm Trần Thăng Tiên · v0.9.2</span>
           <button type="button" id="btn-reset-save" class="mini-btn danger">Xóa dữ liệu</button>
         </div>
       </div>

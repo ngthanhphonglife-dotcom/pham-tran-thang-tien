@@ -1496,3 +1496,70 @@ html, body {
   width: 54px;
   height: 50px;
 }
+
+/* v0.9.2 Exact 1:1 Reference Polish (Centered Plaque, Compact Golden Bar, Bright Sunlit Scene) */
+.screen-loading {
+  background: #e7d5a8;
+  padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+}
+
+.loading-plaque {
+  width: clamp(270px, 36.5vw, 405px);
+  margin-right: 0;
+  margin-top: 2px;
+}
+
+.loading-title {
+  padding: 0 16%;
+  font-size: clamp(0.88rem, 2.0vw, 1.32rem);
+}
+
+.loading-bottom {
+  width: clamp(275px, 42.5vw, 455px);
+  padding-top: 0;
+}
+
+.loading-bar-shell {
+  max-height: 52px;
+}
+
+.loading-track-inner {
+  left: 9.0%;
+  right: 9.2%;
+  top: 29%;
+  bottom: 29%;
+}
+
+@keyframes goldShimmer {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 200% 50%; }
+}
+
+.loading-track-inner .loading-fill {
+  background: linear-gradient(90deg, #c97f26 0%, #efb74b 38%, #fff3b5 62%, #efb74b 85%, #c97f26 100%);
+  background-size: 200% 100%;
+  animation: goldShimmer 2.6s linear infinite;
+  box-shadow: 0 0 14px rgba(255, 224, 126, 0.85), inset 0 1px 0 rgba(255, 255, 240, 0.72);
+}
+
+.lotus-art {
+  right: -22px;
+  width: 44px;
+  height: 40px;
+  filter: drop-shadow(0 0 10px rgba(255, 232, 138, 1));
+}
+
+.loading-meta {
+  margin-top: 3px;
+  margin-bottom: 0;
+  font-size: 0.72rem;
+  color: #462d1c;
+  text-shadow: 0 1px 4px rgba(255, 250, 235, 0.95), 0 0 8px rgba(255, 250, 235, 0.85);
+}
+
+.loading-tip {
+  margin-top: 2px;
+  font-size: 0.7rem;
+  color: #462d1c;
+  text-shadow: 0 1px 4px rgba(255, 250, 235, 0.95), 0 0 8px rgba(255, 250, 235, 0.85);
+}
