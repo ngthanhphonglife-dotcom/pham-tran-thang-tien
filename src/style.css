@@ -2000,11 +2000,11 @@ html, body {
 }
 
 /* =========================================================
-   v1.2.0 MÀN 3 — CHARACTER SELECT (1:1 m3_select_master_concept)
+   v1.2.1 MÀN 3 — 1:1 HAND-PAINTED RIBBON, CARVED WOOD PANEL & JADE ICONS
    ========================================================= */
 .screen-select {
-  padding: max(46px, calc(env(safe-area-inset-top) + 38px)) max(16px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
-  gap: 10px;
+  padding: max(46px, calc(env(safe-area-inset-top) + 38px)) max(24px, calc(env(safe-area-inset-right) + 12px)) max(12px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+  gap: 8px;
   align-items: stretch;
   background: #efd9a6;
 }
@@ -2021,136 +2021,109 @@ html, body {
 .screen-select .select-left {
   position: relative;
   z-index: 3;
-  flex: 0 0 46%;
+  flex: 0 0 47%;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
+  justify-content: flex-start;
   align-items: center;
-  padding: 0 4px 2px;
+  padding: 0;
   pointer-events: none;
 }
 
-/* Arched vintage parchment speech ribbon above the hero */
+/* Exact Hand-Painted Arched Speech Ribbon (m3_ui_ribbon.png) + Curved SVG Text */
 .select-ribbon-banner {
   position: relative;
-  width: clamp(255px, 37vw, 380px);
-  min-height: 60px;
-  margin-left: 8%;
-  margin-top: -16px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  filter: drop-shadow(0 4px 8px rgba(42, 22, 8, 0.32));
+  width: clamp(235px, min(33vw, 66vh), 375px);
+  aspect-ratio: 414 / 108;
+  margin-left: 4%;
+  margin-top: clamp(14px, 4vh, 34px);
+  filter: drop-shadow(0 4px 8px rgba(42, 22, 8, 0.28));
 }
 
-.select-ribbon-svg {
+.select-ribbon-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.select-ribbon-text-svg {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   pointer-events: none;
-}
-
-.select-ribbon-text {
-  position: relative;
-  z-index: 2;
-  padding: 10px 14% 16px;
-  text-align: center;
-  font-family: var(--font-display);
-  font-size: clamp(0.6rem, 1.12vw, 0.76rem);
-  font-weight: 700;
-  line-height: 1.25;
-  color: #3d210f;
-}
-
-.screen-select .tap-hint {
-  background: rgba(66, 36, 16, 0.78);
-  border: 1.5px solid #d6a452;
-  color: #fff3d2;
-  border-radius: 999px;
-  padding: 3px 12px;
-  font-size: clamp(0.58rem, 1.05vw, 0.72rem);
-  font-weight: 700;
-  margin-left: 8%;
-  box-shadow: 0 2px 6px rgba(32, 16, 6, 0.35);
-}
-
-/* Right Carved Wood, Antique Gold & Parchment Scroll Panel */
-.screen-select .select-panel {
-  position: relative;
-  z-index: 4;
-  flex: 1;
-  max-width: 530px;
-  margin-left: auto;
-  display: flex;
-  flex-direction: column;
-  border-radius: 14px;
-  background: linear-gradient(180deg, #5c3318 0%, #442310 100%);
-  border: 2.5px solid #d9a752;
-  box-shadow:
-    0 0 0 2px #361b0b,
-    0 10px 26px rgba(32, 16, 6, 0.48),
-    inset 0 1px 0 rgba(255, 236, 178, 0.4);
-  padding: 6px;
-  pointer-events: auto;
   overflow: visible;
 }
 
-.panel-corner {
-  position: absolute;
-  width: 16px;
-  height: 16px;
-  border: 2.5px solid #f0c975;
-  pointer-events: none;
-  z-index: 6;
+.select-ribbon-curved-text {
+  font-family: var(--font-body);
+  font-size: 16.5px;
+  font-weight: 800;
+  fill: #3d200d;
+  letter-spacing: 0.15px;
 }
-.panel-corner.tl { top: -2px; left: -2px; border-right: none; border-bottom: none; border-top-left-radius: 12px; }
-.panel-corner.tr { top: -2px; right: -2px; border-left: none; border-bottom: none; border-top-right-radius: 12px; }
-.panel-corner.bl { bottom: -2px; left: -2px; border-right: none; border-top: none; border-bottom-left-radius: 12px; }
-.panel-corner.br { bottom: -2px; right: -2px; border-left: none; border-top: none; border-bottom-right-radius: 12px; }
 
+/* Right Hand-Painted Carved Wood & Parchment Panel (m3_ui_panel.png 604x641) */
+.screen-select .select-panel {
+  position: relative;
+  z-index: 4;
+  flex: 0 0 auto;
+  width: clamp(390px, min(46.5vw, 90vh), 515px);
+  margin-left: auto;
+  display: flex;
+  flex-direction: column;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 0;
+  pointer-events: auto;
+  filter: drop-shadow(0 10px 22px rgba(32, 16, 6, 0.44));
+}
+
+.select-panel-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* Header positioned precisely over the carved wood header bar of m3_ui_panel.png */
 .screen-select .select-header {
+  position: relative;
+  z-index: 3;
+  height: 14.5%;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 2px 6px 6px;
+  padding: 2% 5.5% 0 6.8%;
   gap: 8px;
 }
 
-.select-title-plaque {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 2px 12px;
-  border-radius: 8px;
-  background: linear-gradient(180deg, #3e1f0e 0%, #2d1508 100%);
-  border: 1.5px solid #d4a14c;
-  box-shadow: inset 0 1px 0 rgba(255, 224, 148, 0.25);
-}
-
-.select-title-plaque h2 {
+.select-header-title {
   margin: 0;
-  font-family: 'Playfair Display', var(--font-display);
-  font-size: clamp(0.76rem, 1.55vw, 1.05rem);
+  width: 41%;
+  text-align: center;
+  font-family: var(--font-body);
+  font-size: clamp(0.74rem, min(1.48vw, 3.1vh), 1.02rem);
   font-weight: 800;
-  letter-spacing: 0.06em;
-  color: #fde3a1;
-  text-shadow: 0 1.5px 0 #1e0c03;
-}
-
-.jade-gem {
-  width: 8px;
-  height: 8px;
-  border-radius: 2px;
-  transform: rotate(45deg);
-  background: radial-gradient(circle at 35% 35%, #9af5c4, #2b8a62);
-  border: 1px solid #f4cf7a;
+  letter-spacing: 0.04em;
+  color: #fce2a6;
+  text-shadow: 0 1.5px 0 #261005, 0 0 8px rgba(255, 224, 130, 0.25);
+  white-space: nowrap;
 }
 
 .wood-back-btn {
   position: relative;
-  height: clamp(26px, 6.2vh, 33px);
-  min-width: 112px;
+  height: 62%;
+  min-height: 24px;
+  min-width: 108px;
   padding: 0 12px;
   border: none;
   background: transparent;
@@ -2174,25 +2147,26 @@ html, body {
   z-index: 2;
   white-space: nowrap;
   font-family: var(--font-body);
-  font-size: clamp(0.56rem, 1.02vw, 0.7rem);
+  font-size: clamp(0.56rem, 1.02vw, 0.72rem);
   font-weight: 800;
   letter-spacing: 0.03em;
   color: #fce5ad;
   text-shadow: 0 1px 0 #2b1306;
 }
 
-/* Warm Cream Parchment Interior */
+/* Content area cleanly nested inside m3_ui_panel.png's hand-painted parchment interior */
 .select-scroll-body {
+  position: relative;
+  z-index: 3;
   flex: 1;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 5px;
-  background: linear-gradient(180deg, #fcf4df 0%, #f5e5c2 100%);
-  border: 1.5px solid #c9984c;
-  border-radius: 9px;
-  padding: clamp(6px, 1.4vh, 10px) clamp(8px, 1.4vw, 12px);
-  box-shadow: inset 0 2px 8px rgba(96, 56, 22, 0.14);
+  gap: 4px;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 2.2% 6.5% 4.8% 6.5%;
   min-height: 0;
 }
 
@@ -2207,7 +2181,7 @@ html, body {
 .screen-select .roster-card {
   border: none;
   background: transparent;
-  padding: 2px 0;
+  padding: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -2222,16 +2196,17 @@ html, body {
 }
 
 .screen-select .roster-thumb {
-  width: clamp(46px, min(7.6vw, 14vh), 68px);
-  height: clamp(46px, min(7.6vw, 14vh), 68px);
+  position: relative;
+  width: clamp(48px, min(7.6vw, 15vh), 70px);
+  height: clamp(48px, min(7.6vw, 15vh), 70px);
   border-radius: 50%;
-  border: 2.5px solid #a87b3e;
-  background: radial-gradient(circle at 50% 42%, #fff8e4 0%, #ebd4a4 100%);
+  border: 2.2px solid #9c6e34;
+  background: radial-gradient(circle at 50% 42%, #fff8e4 0%, #ead3a1 100%);
   overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 2px 5px rgba(56, 32, 12, 0.25);
+  box-shadow: 0 2px 5px rgba(56, 32, 12, 0.22);
   transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
 }
 
@@ -2242,32 +2217,33 @@ html, body {
   object-position: center top;
 }
 
+/* Active hero golden glowing frame with jade accent matching image.png */
 .screen-select .roster-card.selected .roster-thumb {
-  border-color: #f4c85b;
+  border: 3px solid #f2c659;
   box-shadow:
-    0 0 0 2.5px #388864,
-    0 0 14px rgba(247, 206, 98, 0.92);
+    0 0 0 2px #58a67b,
+    0 0 16px rgba(255, 220, 108, 0.95);
   transform: scale(1.06);
 }
 
 .screen-select .roster-name {
   font-family: var(--font-body);
-  font-size: clamp(0.58rem, 1.05vw, 0.74rem);
+  font-size: clamp(0.58rem, 1.04vw, 0.75rem);
   font-weight: 800;
-  color: #4a2a14;
+  color: #462713;
   white-space: nowrap;
   text-align: center;
 }
 
 .screen-select .roster-card.selected .roster-name {
-  color: #21573f;
+  color: #2c180a;
 }
 
 /* Character Detail Area */
 .screen-select .char-detail {
   background: transparent;
   border: none;
-  border-top: 1px solid rgba(138, 92, 46, 0.28);
+  border-top: 1px solid rgba(154, 114, 62, 0.34);
   border-radius: 0;
   padding: 5px 2px 2px;
   display: flex;
@@ -2278,37 +2254,38 @@ html, body {
 .screen-select .char-title-row {
   display: flex;
   align-items: center;
+  justify-content: flex-start;
   gap: 8px;
   flex-wrap: wrap;
 }
 
 .screen-select .char-title-row h3 {
   margin: 0;
-  font-family: 'Playfair Display', var(--font-display);
-  font-size: clamp(0.9rem, 1.8vw, 1.18rem);
+  font-family: var(--font-body);
+  font-size: clamp(0.92rem, 1.75vw, 1.2rem);
   font-weight: 800;
   color: #3d210f;
 }
 
 .screen-select .role-tag {
-  background: linear-gradient(180deg, #e0f1e5 0%, #c7e4d1 100%);
-  border: 1px solid #6ba282;
-  color: #25573e;
+  background: linear-gradient(180deg, #ddeee2 0%, #c8e2d0 100%);
+  border: 1px solid #8eb69b;
+  color: #2f5c43;
   border-radius: 999px;
-  padding: 1px 9px;
-  font-size: clamp(0.56rem, 1vw, 0.7rem);
-  font-weight: 800;
+  padding: 1px 10px;
+  font-size: clamp(0.56rem, 0.98vw, 0.7rem);
+  font-weight: 700;
 }
 
 .screen-select .detail-bio {
   margin: 0;
-  font-size: clamp(0.6rem, 1.08vw, 0.74rem);
-  line-height: 1.3;
-  color: #543620;
+  font-size: clamp(0.58rem, 1.04vw, 0.73rem);
+  line-height: 1.32;
+  color: #4d301a;
   font-weight: 600;
 }
 
-/* 4 Hand-Painted Stat Bars (2x2 Grid) */
+/* 4 Hand-Painted Stat Bars with Extracted Jade Icons */
 .screen-select .stats-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -2323,30 +2300,30 @@ html, body {
   gap: 5px;
   font-size: clamp(0.58rem, 1.02vw, 0.72rem);
   font-weight: 800;
-  color: #462814;
+  color: #422512;
 }
 
-.screen-select .stat-row .stat-ico {
-  width: 18px;
+.screen-select .stat-ico-img {
+  width: 17px;
+  height: 17px;
   flex-shrink: 0;
-  text-align: center;
-  font-size: 0.78rem;
-  line-height: 1;
+  object-fit: contain;
 }
 
 .screen-select .stat-row .stat-name {
   width: auto;
-  min-width: 54px;
+  min-width: 52px;
   flex-shrink: 0;
   white-space: nowrap;
 }
 
 .screen-select .stat-bar {
   flex: 1;
-  height: 8px;
+  height: 9px;
   border-radius: 999px;
-  background: #53311a;
-  border: 1.5px solid #b5843c;
+  background: #8a6d48;
+  border: 1.5px solid #966b38;
+  box-shadow: inset 0 1px 2px rgba(48, 26, 10, 0.45);
   overflow: hidden;
   padding: 1px;
 }
@@ -2354,50 +2331,51 @@ html, body {
 .screen-select .stat-fill {
   height: 100%;
   border-radius: 999px;
-  background: linear-gradient(90deg, #c67724 0%, #ebb44a 55%, #fff0a8 100%);
+  background: linear-gradient(90deg, #d08c32 0%, #f1c661 62%, #fff4bd 100%);
   transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Jade-Bordered Talent Box */
+/* Jade-Bordered Talent Box matching image.png */
 .screen-select .talent-box {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 9px;
   margin-top: 2px;
-  padding: 4px 8px;
-  border-radius: 8px;
-  background: linear-gradient(180deg, rgba(226, 244, 232, 0.85) 0%, rgba(208, 234, 218, 0.85) 100%);
-  border: 1.5px solid #6aa483;
+  padding: 5px 9px;
+  border-radius: 6px;
+  background: linear-gradient(180deg, rgba(220, 238, 224, 0.88) 0%, rgba(206, 229, 212, 0.88) 100%);
+  border: 1.5px solid #8eb59c;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35);
 }
 
 .talent-badge-ico {
-  width: 28px;
-  height: 28px;
+  width: 30px;
+  height: 30px;
   flex-shrink: 0;
-  border-radius: 7px;
-  background: radial-gradient(circle at 40% 35%, #55a676, #255a3e);
-  border: 1.5px solid #e7bf68;
+  border-radius: 6px;
+  background: radial-gradient(circle at 50% 45%, #79cf8d 0%, #2d6c45 68%, #1d442d 100%);
+  border: 2px solid #dfae52;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 0.92rem;
-  box-shadow: 0 2px 5px rgba(24, 58, 38, 0.3);
+  font-size: 0.96rem;
+  box-shadow: 0 2px 6px rgba(26, 56, 38, 0.35), inset 0 0 8px rgba(170, 255, 195, 0.45);
 }
 
 .talent-copy {
   display: flex;
   flex-direction: column;
-  line-height: 1.22;
-  font-size: clamp(0.58rem, 1.02vw, 0.72rem);
-  color: #244c37;
+  line-height: 1.24;
+  font-size: clamp(0.58rem, 1vw, 0.72rem);
+  color: #2f4e3a;
 }
 
 .talent-copy strong {
-  color: #1c442f;
+  color: #2a241a;
   font-weight: 800;
 }
 
-/* Bottom Scroll Input + Golden Enter Button */
+/* Bottom Hand-Painted Scroll Input (m3_ui_scroll_input.png) + Golden Enter Button */
 .screen-select .select-footer {
   display: flex;
   align-items: center;
@@ -2408,33 +2386,38 @@ html, body {
 .scroll-name-field {
   flex: 1;
   position: relative;
+  height: clamp(32px, 7.6vh, 42px);
+  display: flex;
+  align-items: center;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+}
+
+.scroll-input-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  pointer-events: none;
+}
+
+.scroll-input-inner {
+  position: relative;
+  z-index: 2;
+  width: 100%;
   display: flex;
   align-items: center;
   gap: 5px;
-  height: clamp(30px, 7vh, 38px);
-  padding: 0 12px;
-  background: linear-gradient(180deg, #fff9ea 0%, #eed9ad 100%);
-  border: 1.5px solid #8a5a2c;
-  border-radius: 6px;
-  box-shadow: inset 0 1px 4px rgba(84, 48, 18, 0.16);
+  padding: 0 16px;
 }
-
-.scroll-roller {
-  position: absolute;
-  top: -3px;
-  bottom: -3px;
-  width: 7px;
-  border-radius: 4px;
-  background: linear-gradient(90deg, #5e3418, #b88142, #5e3418);
-  border: 1px solid #3c1e0c;
-}
-.scroll-roller.left { left: -3px; }
-.scroll-roller.right { right: -3px; }
 
 .scroll-label {
-  font-size: clamp(0.58rem, 1.05vw, 0.74rem);
-  font-weight: 800;
-  color: #5b361a;
+  font-size: clamp(0.58rem, 1.04vw, 0.75rem);
+  font-weight: 700;
+  color: #4f2f17;
   white-space: nowrap;
 }
 
@@ -2452,9 +2435,8 @@ html, body {
 
 .select-enter-art-btn {
   position: relative;
-  height: clamp(34px, 7.8vh, 42px);
-  aspect-ratio: 640 / 122;
-  min-width: 148px;
+  height: clamp(34px, 8vh, 44px);
+  width: clamp(132px, 16vw, 178px);
   border: none;
   background: transparent;
   padding: 0;
@@ -2463,8 +2445,12 @@ html, body {
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  filter: drop-shadow(0 3px 8px rgba(34, 17, 6, 0.42));
+  filter: drop-shadow(0 3px 7px rgba(34, 17, 6, 0.38));
   transition: transform 0.13s ease;
+}
+
+.select-enter-art-btn .title-btn-bg {
+  object-fit: fill;
 }
 
 .select-enter-art-btn:active {
@@ -2476,9 +2462,9 @@ html, body {
   z-index: 2;
   white-space: nowrap;
   font-family: var(--font-body);
-  font-size: clamp(0.66rem, 1.25vw, 0.86rem);
+  font-size: clamp(0.66rem, 1.24vw, 0.86rem);
   font-weight: 800;
-  letter-spacing: 0.04em;
-  color: #3d1d0a;
+  letter-spacing: 0.03em;
+  color: #3c1e0c;
   text-shadow: 0 1px 0 rgba(255, 246, 214, 0.78);
 }

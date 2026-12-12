@@ -89,45 +89,29 @@
       </div>
     </section>
 
-    <!-- SCREEN 2: MÀN 3 — CHARACTER SELECT (1:1 m3_select_master_concept: LOTUS PEDESTAL LEFT, CARVED WOOD SCROLL PANEL RIGHT) -->
+    <!-- SCREEN 2: MÀN 3 — CHARACTER SELECT (1:1 m3_select_master_concept: HAND-PAINTED RIBBON, LOTUS PEDESTAL & CARVED WOOD PANEL) -->
     <section id="screen-select" class="screen screen-select">
       <canvas id="select-fx-canvas" class="select-fx-canvas"></canvas>
 
       <div class="select-left">
         <div class="select-ribbon-banner">
-          <svg class="select-ribbon-svg" viewBox="0 0 360 88" preserveAspectRatio="none" aria-hidden="true">
+          <img class="select-ribbon-art" src="./art/m3_ui_ribbon.png" alt="" aria-hidden="true">
+          <svg class="select-ribbon-text-svg" viewBox="0 0 414 108" aria-hidden="false">
             <defs>
-              <linearGradient id="m3RibbonGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="#fdf5dd"/>
-                <stop offset="65%" stop-color="#f3e0b5"/>
-                <stop offset="100%" stop-color="#dcc189"/>
-              </linearGradient>
+              <path id="m3QuoteCurve" d="M 60,55 Q 207,23 354,55" fill="none"/>
             </defs>
-            <!-- Left & right curled scroll tails -->
-            <path d="M40,30 L10,38 L22,56 L8,74 L46,66 Z" fill="#cfb074" stroke="#472814" stroke-width="2.2" stroke-linejoin="round"/>
-            <path d="M320,30 L350,38 L338,56 L352,74 L314,66 Z" fill="#cfb074" stroke="#472814" stroke-width="2.2" stroke-linejoin="round"/>
-            <!-- Main fuller arched parchment scroll -->
-            <path d="M34,18 Q180,-2 326,18 L318,74 Q180,56 42,74 Z" fill="url(#m3RibbonGrad)" stroke="#472814" stroke-width="2.4" stroke-linejoin="round"/>
-            <path d="M40,22 Q180,4 320,22" fill="none" stroke="rgba(255,252,240,0.8)" stroke-width="1.3"/>
+            <text class="select-ribbon-curved-text">
+              <textPath id="select-quote" href="#m3QuoteCurve" startOffset="50%" text-anchor="middle">Chậm một chút cũng không sao...</textPath>
+            </text>
           </svg>
-          <div id="select-quote" class="select-ribbon-text"></div>
         </div>
-        <span id="lbl-tap-hint" class="tap-hint">Chạm nhân vật để xem sở trường</span>
       </div>
 
       <div class="select-panel">
-        <!-- Corner gold ornaments -->
-        <span class="panel-corner tl" aria-hidden="true"></span>
-        <span class="panel-corner tr" aria-hidden="true"></span>
-        <span class="panel-corner bl" aria-hidden="true"></span>
-        <span class="panel-corner br" aria-hidden="true"></span>
+        <img class="select-panel-art" src="./art/m3_ui_panel.png" alt="" aria-hidden="true">
 
         <div class="select-header">
-          <div class="select-title-plaque">
-            <span class="jade-gem" aria-hidden="true"></span>
-            <h2 id="lbl-select-header">CHỌN NHÂN VẬT</h2>
-            <span class="jade-gem" aria-hidden="true"></span>
-          </div>
+          <h2 id="lbl-select-header" class="select-header-title">CHỌN NHÂN VẬT</h2>
           <button type="button" id="btn-back-title" class="wood-back-btn">
             <img class="wood-btn-bg" src="./art/m2_ui_lang_box.png" alt="" aria-hidden="true">
             <span id="lbl-back-title" class="wood-back-label">← TRANG ĐẦU</span>
@@ -146,22 +130,22 @@
 
             <div class="stats-grid">
               <div class="stat-row">
-                <span class="stat-ico" aria-hidden="true">🍃</span>
+                <img class="stat-ico-img" src="./art/m3_ico_linh.png" alt="" aria-hidden="true">
                 <span id="lbl-stat-linh" class="stat-name">Linh Căn</span>
                 <div class="stat-bar"><div id="bar-linh" class="stat-fill"></div></div>
               </div>
               <div class="stat-row">
-                <span class="stat-ico" aria-hidden="true">🌿</span>
+                <img class="stat-ico-img" src="./art/m3_ico_duoc.png" alt="" aria-hidden="true">
                 <span id="lbl-stat-duoc" class="stat-name">Dược Lý</span>
                 <div class="stat-bar"><div id="bar-duoc" class="stat-fill"></div></div>
               </div>
               <div class="stat-row">
-                <span class="stat-ico" aria-hidden="true">⚔️</span>
+                <img class="stat-ico-img" src="./art/m3_ico_vo.png" alt="" aria-hidden="true">
                 <span id="lbl-stat-vo" class="stat-name">Võ Đạo</span>
                 <div class="stat-bar"><div id="bar-vo" class="stat-fill"></div></div>
               </div>
               <div class="stat-row">
-                <span class="stat-ico" aria-hidden="true">🎵</span>
+                <img class="stat-ico-img" src="./art/m3_ico_cam.png" alt="" aria-hidden="true">
                 <span id="lbl-stat-cam" class="stat-name">Cầm Kỳ</span>
                 <div class="stat-bar"><div id="bar-cam" class="stat-fill"></div></div>
               </div>
@@ -178,10 +162,11 @@
 
           <div class="select-footer">
             <label class="scroll-name-field">
-              <span class="scroll-roller left" aria-hidden="true"></span>
-              <span id="lbl-dao-hieu" class="scroll-label">Đạo hiệu:</span>
-              <input type="text" id="input-dao-hieu" maxlength="18" placeholder="Nhập đạo hiệu...">
-              <span class="scroll-roller right" aria-hidden="true"></span>
+              <img class="scroll-input-art" src="./art/m3_ui_scroll_input.png" alt="" aria-hidden="true">
+              <span class="scroll-input-inner">
+                <span id="lbl-dao-hieu" class="scroll-label">Đạo hiệu:</span>
+                <input type="text" id="input-dao-hieu" maxlength="18" placeholder="Nhập đạo hiệu...">
+              </span>
             </label>
             <button type="button" id="btn-enter-world" class="select-enter-art-btn">
               <img class="title-btn-bg" src="./art/m2_ui_btn_gold.png" alt="" aria-hidden="true">

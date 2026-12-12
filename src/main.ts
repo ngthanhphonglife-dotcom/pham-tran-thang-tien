@@ -96,7 +96,6 @@ function applyLanguage(): void {
   $('lbl-start-new').textContent = t(UI_TEXT.btnStartNew);
 
   // Character Select (Màn 3)
-  $('lbl-tap-hint').textContent = t(UI_TEXT.tapHint);
   $('lbl-select-header').textContent = t(UI_TEXT.selectHeader);
   $('lbl-back-title').textContent = t(UI_TEXT.btnBackTitle);
   $('lbl-stat-linh').textContent = t(UI_TEXT.statLinh);
@@ -213,7 +212,7 @@ function selectCharacter(idx: number, withFeedback: boolean): void {
   const c = CHARACTERS[idx];
   renderRoster();
 
-  $('select-quote').textContent = bi(c.quote);
+  $('select-quote').textContent = bi(c.shortQuote);
   $('detail-name').textContent = c.name;
   $('detail-role').textContent = bi(c.role);
   $('detail-bio').textContent = bi(c.bio);
@@ -222,7 +221,8 @@ function selectCharacter(idx: number, withFeedback: boolean): void {
   $('bar-vo').style.width = `${c.stats.voDao}%`;
   $('bar-cam').style.width = `${c.stats.camKy}%`;
   $('detail-talent-icon').textContent = c.emblem;
-  $('detail-talent-name').textContent = bi(c.talentName);
+  const talentPrefix = getLang() === 'en' ? 'Talent: ' : 'Thiên Phú: ';
+  $('detail-talent-name').textContent = `${talentPrefix}${bi(c.talentName)}`;
   $('detail-talent-desc').textContent = bi(c.talentDesc);
 
   $<HTMLInputElement>('input-dao-hieu').value = c.name;

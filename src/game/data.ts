@@ -16,6 +16,7 @@ export interface CharacterDef {
   role: BiText;
   bio: BiText;
   quote: BiText;
+  shortQuote: BiText;
   talentName: BiText;
   talentDesc: BiText;
   sprite: string | null;
@@ -67,6 +68,10 @@ export const CHARACTERS: CharacterDef[] = [
       vi: '“Chậm một chút cũng không sao, miễn mỗi ngày đều tiến về phía trước.”',
       en: '“Going slow is fine, as long as I move forward every single day.”',
     },
+    shortQuote: {
+      vi: 'Chậm một chút cũng không sao...',
+      en: 'Going slow is completely fine...',
+    },
     talentName: { vi: 'Hạt Giống Kỳ Lạ', en: 'Mysterious Seed' },
     talentDesc: {
       vi: 'Tốc độ lớn của Linh Thảo +30%, tu luyện offline bền bỉ.',
@@ -112,6 +117,10 @@ export const CHARACTERS: CharacterDef[] = [
     quote: {
       vi: '“Một khúc cổ cầm giữa sương sớm, lòng tĩnh tự khắc linh khí quy tụ.”',
       en: '“One guqin melody in morning mist — when the heart is still, Qi gathers.”',
+    },
+    shortQuote: {
+      vi: 'Một khúc cổ cầm giữa sương sớm...',
+      en: 'One guqin song in morning mist...',
     },
     talentName: { vi: 'Cầm Âm Dẫn Duyên', en: 'Resonant Melody' },
     talentDesc: {
@@ -159,6 +168,10 @@ export const CHARACTERS: CharacterDef[] = [
       vi: '“Thảo mộc hữu linh, biết lắng nghe đất trời sẽ chế được tiên đan.”',
       en: '“Every herb holds spirit — listen to heaven and earth to brew immortal pills.”',
     },
+    shortQuote: {
+      vi: 'Thảo mộc hữu linh, đất trời hòa điệu...',
+      en: 'Every herb holds gentle spirit...',
+    },
     talentName: { vi: 'Diệu Thủ Hồi Xuân', en: 'Healing Touch' },
     talentDesc: {
       vi: 'Chẩn bệnh nhận thêm Danh Vọng, luyện đan có tỷ lệ ra Thượng Phẩm.',
@@ -204,6 +217,10 @@ export const CHARACTERS: CharacterDef[] = [
     quote: {
       vi: '“Kiếm trong tay không để tranh thắng, mà để bảo vệ người bên cạnh.”',
       en: '“A blade is not for pride, but to protect those standing beside me.”',
+    },
+    shortQuote: {
+      vi: 'Kiếm trong tay bảo vệ người thân...',
+      en: 'This blade protects those I cherish...',
     },
     talentName: { vi: 'Kiếm Tâm Thông Minh', en: 'Clear Sword Heart' },
     talentDesc: {
