@@ -15,7 +15,7 @@
     <!-- Fullscreen PixiJS 8 Canvas Backdrop & Character Stage -->
     <div id="pixi-host" class="pixi-host"></div>
 
-    <!-- SCREEN 0: LOADING SCREEN (DEEP STORYBOOK ART + LIVE FX + LOTUS PROGRESS) -->
+    <!-- SCREEN 0: LOADING SCREEN (6-LAYER LIVING ART + 6-FRAME CHIBI WALKER) -->
     <section id="screen-loading" class="screen screen-loading active">
       <div class="loading-backdrop" style="background-image:url('./art/loading_bg.jpg');"></div>
       <canvas id="loading-fx-canvas" class="loading-fx-canvas"></canvas>
@@ -23,6 +23,10 @@
 
       <div class="loading-plaque">
         <span class="plaque-gem">◆</span>
+        <span class="plaque-corner tl"></span>
+        <span class="plaque-corner tr"></span>
+        <span class="plaque-corner bl"></span>
+        <span class="plaque-corner br"></span>
         <h2 class="loading-title">PHÀM TRẦN THĂNG TIÊN</h2>
         <p class="loading-sub">Một Bước Phàm Trần · Bốn Lối Tiên Duyên</p>
       </div>
@@ -33,7 +37,10 @@
           <span id="loading-pct">0%</span>
         </div>
         <div class="loading-track">
+          <span class="scroll-cap left"></span>
+          <span class="scroll-cap right"></span>
           <div id="loading-fill" class="loading-fill" style="width:6%;">
+            <canvas id="loading-walker" class="loading-walker" width="72" height="68"></canvas>
             <span class="lotus-orb">🪷</span>
           </div>
         </div>
@@ -43,7 +50,7 @@
 
     <!-- Top Utility Bar -->
     <div id="top-utility" class="top-utility" style="display:none;">
-      <span class="phase-badge">Phase 2 · v0.7.0</span>
+      <span class="phase-badge">Phase 2 · v0.7.1</span>
       <button type="button" id="btn-sound" class="icon-btn" aria-label="Âm thanh">🔊</button>
       <button type="button" id="btn-settings" class="icon-btn" aria-label="Cài đặt">⚙️</button>
     </div>
@@ -233,7 +240,7 @@
           </div>
         </div>
         <div class="modal-foot">
-          <span class="ver-note">Phàm Trần Thăng Tiên · v0.7.0</span>
+          <span class="ver-note">Phàm Trần Thăng Tiên · v0.7.1</span>
           <button type="button" id="btn-reset-save" class="mini-btn danger">Xóa dữ liệu</button>
         </div>
       </div>
