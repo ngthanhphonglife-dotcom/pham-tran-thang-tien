@@ -45,7 +45,7 @@ export class WorldStage {
       resizeTo: host,
       backgroundColor: 0x3b2a19,
       antialias: true,
-      resolution: Math.min(window.devicePixelRatio || 1, 2),
+      resolution: Math.min(window.devicePixelRatio || 1, 3),
       autoDensity: true,
     });
     host.appendChild(this.app.canvas);
@@ -62,9 +62,9 @@ export class WorldStage {
     this.heroAnims.set('to_mien', sliceHeroSheet24(sheetTM));
     this.heroAnims.set('lam_thanh_dao', sliceHeroSheet24(sheetTD));
     this.heroAnims.set('tham_mac', sliceHeroSheet24(sheetTY));
-    onProgress?.(52);
+    onProgress?.(46);
 
-    // Load 4K-enhanced hand-painted 2.5D region maps, NPCs & Y-sorted foreground depth occluders
+    // Load native-4K (3840x2160) region maps, NPCs & 6-frame hand-painted flying cranes
     const [
       mapThanhKhe,
       mapVanMoc,
@@ -72,14 +72,12 @@ export class WorldStage {
       npcDuocSu,
       npcTraChu,
       npcChuSap,
-      occWillow,
-      occPeachTop,
-      occMidTree,
-      occStallLeft,
-      occStallMid,
-      occStallBot,
-      occBambooTop,
-      occTeaPeach,
+      crane1,
+      crane2,
+      crane3,
+      crane4,
+      crane5,
+      crane6,
     ] = await Promise.all([
       Assets.load<Texture>('./art/m5_map_thanh_khe.jpg'),
       Assets.load<Texture>('./art/m5_map_van_moc.jpg'),
@@ -87,15 +85,48 @@ export class WorldStage {
       Assets.load<Texture>('./art/npc_duoc_su.png'),
       Assets.load<Texture>('./art/npc_tra_chu.png'),
       Assets.load<Texture>('./art/npc_chu_sap.png'),
-      Assets.load<Texture>('./art/m5_occ_willow.png'),
-      Assets.load<Texture>('./art/m5_occ_peach_top.png'),
-      Assets.load<Texture>('./art/m5_occ_mid_tree.png'),
-      Assets.load<Texture>('./art/m5_occ_stall_left.png'),
-      Assets.load<Texture>('./art/m5_occ_stall_mid.png'),
-      Assets.load<Texture>('./art/m5_occ_stall_bot.png'),
-      Assets.load<Texture>('./art/m5_occ_bamboo_top.png'),
-      Assets.load<Texture>('./art/m5_occ_tea_peach.png'),
+      Assets.load<Texture>('./art/m1_crane_1.png'),
+      Assets.load<Texture>('./art/m1_crane_2.png'),
+      Assets.load<Texture>('./art/m1_crane_3.png'),
+      Assets.load<Texture>('./art/m1_crane_4.png'),
+      Assets.load<Texture>('./art/m1_crane_5.png'),
+      Assets.load<Texture>('./art/m1_crane_6.png'),
     ]);
+    onProgress?.(72);
+
+    // Load all 22 native-4K Y-sorted 2.5D foreground depth occluders (13 Thanh Khê + 9 Vân Mộc)
+    const occKeys = [
+      'willow',
+      'peach_top',
+      'courtyard_wall',
+      'bridge_upper_rail',
+      'apoth_wall',
+      'tea_fence',
+      'tea_peach',
+      'mid_tree',
+      'stall_left',
+      'stall_mid',
+      'stall_bot',
+      'bridge_lower_rail',
+      'bamboo_top',
+      'vm_left_pine',
+      'vm_lantern_l',
+      'vm_lantern_r',
+      'vm_bridge_rail',
+      'vm_monolith_l',
+      'vm_monolith_r',
+      'vm_mine_fg',
+      'vm_cliff_pine',
+      'vm_weapon_fg',
+    ] as const;
+
+    const occTextures = await Promise.all(
+      occKeys.map((k) => Assets.load<Texture>(`./art/m5_occ_${k}.png`))
+    );
+    const occluders: Record<string, Texture> = {};
+    occKeys.forEach((k, idx) => {
+      occluders[k] = occTextures[idx];
+    });
     onProgress?.(94);
 
     const pack: VillageAssetPack = {
@@ -105,16 +136,8 @@ export class WorldStage {
       npcDuocSu,
       npcTraChu,
       npcChuSap,
-      occluders: {
-        willow: occWillow,
-        peach_top: occPeachTop,
-        mid_tree: occMidTree,
-        stall_left: occStallLeft,
-        stall_mid: occStallMid,
-        stall_bot: occStallBot,
-        bamboo_top: occBambooTop,
-        tea_peach: occTeaPeach,
-      },
+      craneFrames: [crane1, crane2, crane3, crane4, crane5, crane6],
+      occluders,
     };
 
     this.village = new VillageWorld(this.heroAnims.get('diep_van_sinh')!, pack);

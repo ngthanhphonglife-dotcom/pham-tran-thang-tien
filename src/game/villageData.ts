@@ -41,6 +41,8 @@ export interface DepthOccluderDef {
   key: string;
   x: number;
   y: number;
+  w: number;
+  h: number;
   baseY: number;
 }
 
@@ -55,17 +57,23 @@ export interface RegionWorldConfig {
   interactables: InteractableDef[];
   /** Exact walkable cobblestone road / courtyard / stair / bridge polygons in world px */
   walkPolys: Array<Array<[number, number]>>;
-  /** Y-sorted 2.5D foreground roof / tree canopy / stall occluders */
+  /** Interior obstacle cutouts (tables, mortars, altars) subtracted from walkPolys */
+  blockedPolys?: Array<Array<[number, number]>>;
+  /** Y-sorted 2.5D foreground roof / tree canopy / bridge handrail / wall / monolith occluders */
   occluders: DepthOccluderDef[];
   lanterns: Array<{ x: number; y: number; r: number }>;
   koiPath?: Array<{ x: number; y: number }>;
+  waterShimmerPath?: Array<{ x: number; y: number; w: number }>;
+  waterfalls?: Array<{ x: number; y: number; w: number; h: number }>;
+  chimneys?: Array<{ x: number; y: number }>;
+  mistZones?: Array<{ x: number; y: number; rx: number; ry: number }>;
   seedPotPos?: { x: number; y: number };
   petalsColor: number;
 }
 
 export const WORLD_W = 2400;
 export const WORLD_H = 1350;
-export const PLAYER_START = { x: 528, y: 472 };
+export const PLAYER_START = { x: 516, y: 486 };
 
 const ux = (u: number) => Math.round(u * WORLD_W);
 const vy = (v: number) => Math.round(v * WORLD_H);
@@ -83,23 +91,45 @@ export const REGION_WORLDS: Record<'thanh_khe_thon' | 'van_moc_son_coc', RegionW
     petalsColor: 0xf7b2c4,
     seedPotPos: { x: ux(0.165), y: vy(0.365) },
     occluders: [
-      // True 2.5D Y-sorted foreground canopies & stall roofs (player walks BEHIND when playerY < baseY!)
-      { key: 'willow', x: ux(0.285), y: vy(0.11), baseY: vy(0.29) },
-      { key: 'peach_top', x: ux(0.185), y: vy(0.04), baseY: vy(0.21) },
-      { key: 'mid_tree', x: ux(0.285), y: vy(0.50), baseY: vy(0.655) },
-      { key: 'stall_left', x: ux(0.055), y: vy(0.625), baseY: vy(0.75) },
-      { key: 'stall_mid', x: ux(0.245), y: vy(0.625), baseY: vy(0.745) },
-      { key: 'stall_bot', x: ux(0.065), y: vy(0.825), baseY: vy(0.955) },
-      { key: 'bamboo_top', x: ux(0.705), y: vy(0.515), baseY: vy(0.735) },
-      { key: 'tea_peach', x: ux(0.905), y: vy(0.22), baseY: vy(0.39) },
+      // 13 native-4K Y-sorted 2.5D foreground occluders (bridge handrails, stone walls, fences, stalls, canopies!)
+      { key: 'willow', x: 676.88, y: 153.75, w: 232.5, h: 223.12, baseY: 394 },
+      { key: 'peach_top', x: 441.88, y: 59.38, w: 275.62, h: 218.75, baseY: 286 },
+      { key: 'courtyard_wall', x: 273.75, y: 500.62, w: 292.5, h: 163.75, baseY: 583 },
+      { key: 'bridge_upper_rail', x: 816.25, y: 548.12, w: 340.62, h: 110.62, baseY: 616 },
+      { key: 'apoth_wall', x: 1322.5, y: 505.0, w: 290.0, h: 159.38, baseY: 605 },
+      { key: 'tea_fence', x: 1934.38, y: 585.62, w: 367.5, h: 115.0, baseY: 659 },
+      { key: 'tea_peach', x: 2179.38, y: 302.5, w: 220.62, h: 205.0, baseY: 533 },
+      { key: 'mid_tree', x: 681.88, y: 680.62, w: 220.62, h: 191.25, baseY: 884 },
+      { key: 'stall_left', x: 125.0, y: 842.5, w: 302.5, h: 155.0, baseY: 1019 },
+      { key: 'stall_mid', x: 580.62, y: 842.5, w: 256.88, h: 145.62, baseY: 1012 },
+      { key: 'stall_bot', x: 153.75, y: 1117.5, w: 263.75, h: 163.75, baseY: 1289 },
+      { key: 'bridge_lower_rail', x: 1099.38, y: 1023.12, w: 393.12, h: 146.25, baseY: 1110 },
+      { key: 'bamboo_top', x: 1689.38, y: 693.75, w: 427.5, h: 250.0, baseY: 1002 },
     ],
     lanterns: [
-      { x: ux(0.125), y: vy(0.29), r: 58 },
-      { x: ux(0.222), y: vy(0.225), r: 54 },
-      { x: ux(0.555), y: vy(0.215), r: 54 },
-      { x: ux(0.635), y: vy(0.275), r: 56 },
-      { x: ux(0.168), y: vy(0.69), r: 54 },
-      { x: ux(0.252), y: vy(0.69), r: 54 },
+      { x: ux(0.125), y: vy(0.29), r: 62 },
+      { x: ux(0.222), y: vy(0.225), r: 58 },
+      { x: ux(0.555), y: vy(0.215), r: 58 },
+      { x: ux(0.635), y: vy(0.275), r: 60 },
+      { x: ux(0.168), y: vy(0.69), r: 58 },
+      { x: ux(0.252), y: vy(0.69), r: 58 },
+    ],
+    chimneys: [
+      { x: ux(0.175), y: vy(0.115) },
+      { x: ux(0.655), y: vy(0.135) },
+    ],
+    mistZones: [
+      { x: ux(0.45), y: vy(0.08), rx: 320, ry: 72 },
+      { x: ux(0.79), y: vy(0.09), rx: 360, ry: 76 },
+      { x: ux(0.49), y: vy(0.62), rx: 190, ry: 55 },
+    ],
+    waterShimmerPath: [
+      { x: ux(0.43), y: vy(0.06), w: 55 },
+      { x: ux(0.46), y: vy(0.16), w: 80 },
+      { x: ux(0.39), y: vy(0.31), w: 95 },
+      { x: ux(0.42), y: vy(0.52), w: 120 },
+      { x: ux(0.52), y: vy(0.69), w: 150 },
+      { x: ux(0.57), y: vy(0.92), w: 145 },
     ],
     koiPath: [
       { x: ux(0.44), y: vy(0.15) },
@@ -153,34 +183,43 @@ export const REGION_WORLDS: Record<'thanh_khe_thon' | 'van_moc_son_coc', RegionW
         x: ux(0.57), y: vy(0.52), w: ux(0.43), h: vy(0.48),
       },
     ],
-    // Pixel-exact walkable cobblestone paths, courtyards, stairs & bridges (ZERO clipping through walls/houses/stalls/river!)
+    // Pixel-tight walkable cobblestone paths, courtyards, stairs & bridge decks (ZERO wall/fence/stall/water clipping!)
     walkPolys: [
-      // 1. Home Courtyard paved stone (strictly inside courtyard walls, outside cottage roof & wooden picnic table)
-      poly([[0.125, 0.355], [0.205, 0.308], [0.232, 0.335], [0.242, 0.392], [0.215, 0.422], [0.145, 0.395]]),
-      // 2. Courtyard Stone Gate opening -> Central Crossroads -> Teleportation Array
-      poly([[0.212, 0.388], [0.258, 0.392], [0.262, 0.44], [0.205, 0.44]]),
-      poly([[0.19, 0.425], [0.352, 0.425], [0.355, 0.505], [0.275, 0.538], [0.185, 0.555], [0.175, 0.475]]),
-      // 3. Upper Wooden Bridge deck
-      poly([[0.325, 0.415], [0.415, 0.388], [0.505, 0.405], [0.51, 0.462], [0.415, 0.442], [0.328, 0.472]]),
-      // 4. East Bank stone trail (Upper Bridge -> Apothecary Gate -> Stairs -> Stepping Stones -> Lower Bridge)
-      poly([[0.475, 0.40], [0.565, 0.415], [0.755, 0.515], [0.708, 0.655], [0.642, 0.785], [0.585, 0.755], [0.642, 0.625], [0.658, 0.525], [0.482, 0.462]]),
-      // 5. Apothecary Courtyard (inside courtyard gate, off house roof & outer stone wall)
-      poly([[0.512, 0.35], [0.582, 0.298], [0.645, 0.345], [0.588, 0.405], [0.522, 0.425], [0.505, 0.385]]),
-      // 6. Tea Pavilion stone stairs & stone tea table terrace
-      poly([[0.715, 0.52], [0.768, 0.428], [0.812, 0.45], [0.76, 0.545]]),
-      poly([[0.765, 0.412], [0.812, 0.362], [0.912, 0.372], [0.935, 0.462], [0.842, 0.482], [0.765, 0.455]]),
-      // 7. Market stone stairs going south from crossroads
-      poly([[0.182, 0.52], [0.238, 0.52], [0.242, 0.668], [0.178, 0.668]]),
-      // 8. Sương Lam Market cobblestone plaza (strictly around the 3 stalls, NEVER on stall roofs!)
-      poly([[0.168, 0.655], [0.245, 0.655], [0.248, 0.755], [0.355, 0.798], [0.475, 0.792], [0.475, 0.868], [0.265, 0.908], [0.172, 0.87], [0.155, 0.772]]),
-      // 9. Dirt path from east of market stalls out onto the wooden Fishing Pier (avoids tree & wall!)
-      poly([[0.335, 0.795], [0.365, 0.675], [0.435, 0.615], [0.412, 0.665], [0.385, 0.735], [0.385, 0.815]]),
-      // 10. Lower Wooden Bridge deck
-      poly([[0.452, 0.782], [0.55, 0.738], [0.635, 0.748], [0.64, 0.805], [0.55, 0.80], [0.462, 0.848]]),
-      // 11. Bamboo Grove clearing & meditation mat (stays off boulders & stele)
-      poly([[0.615, 0.745], [0.745, 0.735], [0.882, 0.785], [0.892, 0.892], [0.755, 0.908], [0.635, 0.835]]),
-      // 12. Side clearing to Bamboo gather cluster
-      poly([[0.665, 0.655], [0.745, 0.66], [0.745, 0.755], [0.665, 0.755]]),
+      // 1. Home Courtyard flagstones (off cottage, wooden picket fence, vegetable beds & wooden picnic table)
+      poly([[0.145, 0.362], [0.168, 0.335], [0.222, 0.304], [0.236, 0.315], [0.234, 0.362], [0.262, 0.388], [0.256, 0.418], [0.214, 0.416], [0.184, 0.392]]),
+      // 2. Courtyard Gate opening strictly between the two stone posts
+      poly([[0.224, 0.398], [0.258, 0.398], [0.262, 0.456], [0.218, 0.456]]),
+      // 3. Central Crossroads & Teleport Array (strictly south of courtyard wall & north of market wall)
+      poly([[0.214, 0.452], [0.342, 0.435], [0.348, 0.495], [0.268, 0.532], [0.232, 0.562], [0.182, 0.562], [0.185, 0.492]]),
+      // 4. Upper Wooden Bridge deck (strictly between handrails)
+      poly([[0.332, 0.432], [0.412, 0.402], [0.482, 0.418], [0.482, 0.446], [0.412, 0.430], [0.335, 0.464]]),
+      // 5. East Bank dirt & stepping-stone trail (strictly south of Apothecary front stone wall)
+      poly([[0.472, 0.418], [0.525, 0.415], [0.558, 0.445], [0.652, 0.495], [0.742, 0.515], [0.715, 0.565], [0.695, 0.672], [0.635, 0.778], [0.598, 0.752], [0.648, 0.665], [0.658, 0.555], [0.545, 0.485], [0.475, 0.452]]),
+      // 6. Apothecary Gate opening (west gate) & courtyard flagstones
+      poly([[0.516, 0.372], [0.556, 0.372], [0.560, 0.432], [0.514, 0.432]]),
+      poly([[0.524, 0.345], [0.585, 0.308], [0.642, 0.345], [0.612, 0.382], [0.554, 0.398], [0.520, 0.378]]),
+      // 7. Tea Pavilion stone stairs & terrace (strictly inside wooden fence)
+      poly([[0.718, 0.515], [0.768, 0.432], [0.808, 0.452], [0.755, 0.535]]),
+      poly([[0.765, 0.432], [0.812, 0.378], [0.904, 0.382], [0.916, 0.442], [0.842, 0.448], [0.775, 0.458]]),
+      // 8. Market stone stairs
+      poly([[0.184, 0.552], [0.232, 0.552], [0.232, 0.662], [0.184, 0.662]]),
+      // 9. Sương Lam Market cobblestone avenue & plaza (strictly around all 3 stalls, baskets & cart)
+      poly([[0.184, 0.655], [0.238, 0.655], [0.242, 0.808], [0.178, 0.808]]),
+      poly([[0.175, 0.802], [0.285, 0.802], [0.395, 0.822], [0.468, 0.805], [0.468, 0.858], [0.362, 0.888], [0.205, 0.892], [0.175, 0.845]]),
+      // 10. Market east dirt bank -> wooden fishing pier deck (off mid-tree & drying rack)
+      poly([[0.388, 0.825], [0.382, 0.678], [0.432, 0.612], [0.456, 0.630], [0.408, 0.688], [0.422, 0.742], [0.462, 0.815]]),
+      // 11. Lower Wooden Bridge deck (strictly between handrails)
+      poly([[0.452, 0.812], [0.545, 0.752], [0.618, 0.758], [0.618, 0.788], [0.545, 0.782], [0.462, 0.842]]),
+      // 12. Bamboo Grove clearing & meditation mat (strictly off bamboo trunks, rocks & ancient stele)
+      poly([[0.610, 0.762], [0.672, 0.752], [0.728, 0.788], [0.798, 0.812], [0.892, 0.822], [0.882, 0.895], [0.768, 0.902], [0.665, 0.845], [0.615, 0.798]]),
+      // 13. Open alcove in front of Bamboo gather node
+      poly([[0.655, 0.715], [0.718, 0.715], [0.718, 0.785], [0.655, 0.785]]),
+    ],
+    blockedPolys: [
+      // Tea stone table + stools
+      poly([[0.888, 0.400], [0.945, 0.400], [0.945, 0.452], [0.888, 0.452]]),
+      // Apothecary stone mortar & herb bowls
+      poly([[0.578, 0.352], [0.616, 0.352], [0.616, 0.392], [0.578, 0.392]]),
     ],
     interactables: [
       {
@@ -348,8 +387,8 @@ export const REGION_WORLDS: Record<'thanh_khe_thon' | 'van_moc_son_coc', RegionW
         questHook: 'gather_any',
         name: { vi: 'Bụi Thanh Tâm Thảo', en: 'Clear-Heart Herb Patch' },
         actionLabel: { vi: 'Hái Thanh Tâm Thảo', en: 'Harvest Herb' },
-        x: ux(0.14),
-        y: vy(0.388),
+        x: ux(0.178),
+        y: vy(0.382),
         radius: 95,
         dropItemId: 'thanh_tam_thao',
         dropQty: 2,
@@ -370,8 +409,8 @@ export const REGION_WORLDS: Record<'thanh_khe_thon' | 'van_moc_son_coc', RegionW
         questHook: 'gather_any',
         name: { vi: 'Vườn Dược Thảo', en: 'Apothecary Herb Bed' },
         actionLabel: { vi: 'Hái Linh Thảo', en: 'Harvest Herb' },
-        x: ux(0.625),
-        y: vy(0.365),
+        x: ux(0.624),
+        y: vy(0.345),
         radius: 95,
         dropItemId: 'thanh_tam_thao',
         dropQty: 2,
@@ -392,8 +431,8 @@ export const REGION_WORLDS: Record<'thanh_khe_thon' | 'van_moc_son_coc', RegionW
         questHook: 'gather_any',
         name: { vi: 'Mỏ Đá Linh Thạch', en: 'Spirit Stone Outcrop' },
         actionLabel: { vi: 'Khai Đá Linh Thạch', en: 'Mine Spirit Ore' },
-        x: ux(0.715),
-        y: vy(0.51),
+        x: ux(0.688),
+        y: vy(0.555),
         radius: 95,
         dropItemId: 'da_linh_thach',
         dropQty: 2,
@@ -414,8 +453,8 @@ export const REGION_WORLDS: Record<'thanh_khe_thon' | 'van_moc_son_coc', RegionW
         questHook: 'gather_any',
         name: { vi: 'Khóm Trúc Thanh Tâm', en: 'Jade Bamboo Cluster' },
         actionLabel: { vi: 'Chặt Trúc Thanh Tâm', en: 'Gather Bamboo' },
-        x: ux(0.72),
-        y: vy(0.69),
+        x: ux(0.692),
+        y: vy(0.742),
         radius: 95,
         dropItemId: 'truc_thanh_tam',
         dropQty: 2,
@@ -440,12 +479,47 @@ export const REGION_WORLDS: Record<'thanh_khe_thon' | 'van_moc_son_coc', RegionW
     playerStart: { x: ux(0.15), y: vy(0.48) },
     teleportPos: { x: ux(0.15), y: vy(0.48) },
     petalsColor: 0xaef2c0,
-    occluders: [],
+    occluders: [
+      // 9 native-4K Y-sorted 2.5D foreground occluders (bridge parapet, monoliths, lanterns, cliff pines, weapon rack!)
+      { key: 'vm_left_pine', x: 0.0, y: 217.5, w: 422.5, h: 266.88, baseY: 537 },
+      { key: 'vm_lantern_l', x: 98.12, y: 690.0, w: 163.75, h: 159.38, baseY: 807 },
+      { key: 'vm_lantern_r', x: 499.38, y: 645.0, w: 186.88, h: 195.0, baseY: 799 },
+      { key: 'vm_bridge_rail', x: 1113.75, y: 415.62, w: 403.12, h: 123.12, baseY: 497 },
+      { key: 'vm_monolith_l', x: 578.12, y: 1018.12, w: 170.62, h: 191.25, baseY: 1164 },
+      { key: 'vm_monolith_r', x: 835.0, y: 1013.75, w: 250.0, h: 236.25, baseY: 1195 },
+      { key: 'vm_mine_fg', x: 1610.62, y: 446.88, w: 434.38, h: 176.88, baseY: 556 },
+      { key: 'vm_cliff_pine', x: 1291.25, y: 680.62, w: 417.5, h: 294.38, baseY: 975 },
+      { key: 'vm_weapon_fg', x: 1915.0, y: 1031.25, w: 485.0, h: 317.5, baseY: 1245 },
+    ],
     lanterns: [
-      { x: ux(0.842), y: vy(0.205), r: 58 },
-      { x: ux(0.902), y: vy(0.22), r: 54 },
-      { x: ux(0.792), y: vy(0.38), r: 58 },
-      { x: ux(0.912), y: vy(0.435), r: 58 },
+      { x: ux(0.842), y: vy(0.205), r: 62 },
+      { x: ux(0.902), y: vy(0.22), r: 58 },
+      { x: ux(0.792), y: vy(0.38), r: 60 },
+      { x: ux(0.912), y: vy(0.435), r: 60 },
+    ],
+    chimneys: [
+      // Rising incense smoke from the two bronze cauldrons at Teleport Plaza
+      { x: ux(0.112), y: vy(0.358) },
+      { x: ux(0.188), y: vy(0.358) },
+    ],
+    waterfalls: [
+      // Upper mountain waterfall, middle cascade under stone bridge, lower gorge falls!
+      { x: ux(0.205), y: vy(0.055), w: 96, h: 185 },
+      { x: ux(0.568), y: vy(0.422), w: 155, h: 98 },
+      { x: ux(0.545), y: vy(0.855), w: 135, h: 175 },
+    ],
+    mistZones: [
+      { x: ux(0.08), y: vy(0.12), rx: 320, ry: 92 },
+      { x: ux(0.55), y: vy(0.08), rx: 340, ry: 78 },
+      { x: ux(0.56), y: vy(0.49), rx: 220, ry: 68 },
+      { x: ux(0.36), y: vy(0.78), rx: 240, ry: 76 },
+      { x: ux(0.55), y: vy(0.95), rx: 240, ry: 74 },
+    ],
+    waterShimmerPath: [
+      { x: ux(0.55), y: vy(0.17), w: 85 },
+      { x: ux(0.53), y: vy(0.27), w: 110 },
+      { x: ux(0.55), y: vy(0.56), w: 145 },
+      { x: ux(0.54), y: vy(0.74), w: 130 },
     ],
     zones: [
       {
@@ -485,13 +559,34 @@ export const REGION_WORLDS: Record<'thanh_khe_thon' | 'van_moc_son_coc', RegionW
         x: ux(0.58), y: vy(0.52), w: ux(0.42), h: vy(0.48),
       },
     ],
+    // Pixel-tight walkable stone plazas, cliff stairs, bridge deck & martial courtyard (ZERO cliff/monolith/crystal/cart clipping!)
     walkPolys: [
-      poly([[0.04, 0.42], [0.24, 0.39], [0.29, 0.48], [0.24, 0.60], [0.06, 0.58]]),
-      poly([[0.18, 0.42], [0.25, 0.25], [0.34, 0.26], [0.28, 0.44]]),
-      poly([[0.24, 0.44], [0.43, 0.36], [0.56, 0.29], [0.65, 0.31], [0.64, 0.37], [0.55, 0.36], [0.45, 0.43], [0.27, 0.51]]),
-      poly([[0.09, 0.56], [0.19, 0.58], [0.21, 0.76], [0.42, 0.71], [0.47, 0.83], [0.28, 0.93], [0.11, 0.88], [0.08, 0.70]]),
-      poly([[0.60, 0.29], [0.86, 0.24], [0.92, 0.43], [0.82, 0.47], [0.66, 0.38]]),
-      poly([[0.83, 0.42], [0.91, 0.44], [0.90, 0.65], [0.93, 0.82], [0.75, 0.91], [0.63, 0.82], [0.67, 0.66], [0.80, 0.58]]),
+      // 1. Teleport Circle Plaza (strictly inside carved circle, off cauldrons, crystals & stone lanterns)
+      poly([[0.072, 0.445], [0.125, 0.408], [0.205, 0.412], [0.245, 0.458], [0.242, 0.515], [0.205, 0.562], [0.168, 0.608], [0.118, 0.608], [0.088, 0.545], [0.064, 0.495]]),
+      // 2. East stone steps & cobbled road to Stone Bridge
+      poly([[0.236, 0.452], [0.335, 0.422], [0.462, 0.348], [0.482, 0.382], [0.365, 0.478], [0.255, 0.502]]),
+      // 3. Side trail up to lower Herb Terrace edge (off giant crystal!)
+      poly([[0.305, 0.432], [0.285, 0.348], [0.348, 0.348], [0.372, 0.405]]),
+      // 4. Arched Stone Bridge Deck (strictly between front & back stone railings)
+      poly([[0.455, 0.348], [0.545, 0.302], [0.628, 0.328], [0.628, 0.355], [0.545, 0.328], [0.465, 0.378]]),
+      // 5. Upper cliff stairs down from Teleport Plaza -> dirt path -> lower stairs -> Spirit Array entry steps
+      poly([[0.105, 0.595], [0.162, 0.602], [0.148, 0.728], [0.088, 0.722]]),
+      poly([[0.082, 0.715], [0.155, 0.722], [0.172, 0.835], [0.095, 0.842]]),
+      poly([[0.115, 0.828], [0.195, 0.838], [0.245, 0.905], [0.342, 0.872], [0.345, 0.932], [0.205, 0.945], [0.135, 0.895]]),
+      // 6. Spirit Array interior grass ring (strictly inside monolith pillars!)
+      poly([[0.295, 0.745], [0.352, 0.718], [0.435, 0.735], [0.442, 0.818], [0.348, 0.888], [0.292, 0.825]]),
+      // 7. Mine forecourt open dirt road (off tents, barrels, boulders, crystals & rails!)
+      poly([[0.618, 0.322], [0.688, 0.298], [0.805, 0.285], [0.825, 0.325], [0.785, 0.358], [0.665, 0.355], [0.618, 0.355]]),
+      // 8. Curve between mine rails & timber logs down to highland stairs
+      poly([[0.782, 0.335], [0.822, 0.332], [0.880, 0.420], [0.896, 0.525], [0.845, 0.522], [0.838, 0.432], [0.775, 0.355]]),
+      // 9. Stone stairs descending to Martial Courtyard
+      poly([[0.842, 0.505], [0.895, 0.518], [0.865, 0.635], [0.805, 0.622]]),
+      // 10. Highland Martial Courtyard (strictly off cliff pine, weapon racks, benches & wooden dummies!)
+      poly([[0.778, 0.615], [0.868, 0.625], [0.872, 0.798], [0.768, 0.862], [0.658, 0.798], [0.682, 0.708], [0.772, 0.658]]),
+    ],
+    blockedPolys: [
+      // Spirit Array center mossy stone altar
+      poly([[0.328, 0.738], [0.390, 0.738], [0.390, 0.795], [0.328, 0.795]]),
     ],
     interactables: [
       {
@@ -521,8 +616,8 @@ export const REGION_WORLDS: Record<'thanh_khe_thon' | 'van_moc_son_coc', RegionW
         name: { vi: 'Tụ Linh Trận Cổ', en: 'Ancient Spirit Array' },
         actionLabel: { vi: 'Hấp Thu Tụ Linh Trận', en: 'Channel Qi Array' },
         x: ux(0.355),
-        y: vy(0.755),
-        radius: 135,
+        y: vy(0.765),
+        radius: 140,
         speaker: { vi: 'Tụ Linh Trận Cổ', en: 'Ancient Spirit Array' },
         dialogue: {
           vi: 'Những trụ đá khắc cổ văn tỏa sương linh khí dày đặc gấp đôi sơn thôn! Ngồi dẫn khí tại đây giúp đột phá cực nhanh.',
@@ -540,7 +635,7 @@ export const REGION_WORLDS: Record<'thanh_khe_thon' | 'van_moc_son_coc', RegionW
         kind: 'landmark',
         name: { vi: 'Bãi Thí Luyện Vân Mộc', en: 'Valley Martial Dummies' },
         actionLabel: { vi: 'Thí Luyện Võ Đạo', en: 'Martial Sparring' },
-        x: ux(0.83),
+        x: ux(0.81),
         y: vy(0.73),
         radius: 140,
         speaker: { vi: 'Bãi Thí Luyện Sơn Cốc', en: 'Valley Martial Grounds' },
@@ -561,8 +656,8 @@ export const REGION_WORLDS: Record<'thanh_khe_thon' | 'van_moc_son_coc', RegionW
         questHook: 'gather_any',
         name: { vi: 'Khóm Tử Kim Sâm', en: 'Violet Gold Ginseng' },
         actionLabel: { vi: 'Hái Tử Kim Sâm', en: 'Harvest Ginseng' },
-        x: ux(0.28),
-        y: vy(0.295),
+        x: ux(0.318),
+        y: vy(0.365),
         radius: 110,
         dropItemId: 'tu_kim_sam',
         dropQty: 2,
@@ -583,8 +678,8 @@ export const REGION_WORLDS: Record<'thanh_khe_thon' | 'van_moc_son_coc', RegionW
         questHook: 'gather_any',
         name: { vi: 'Mạch Bích Ngọc Khoáng', en: 'Emerald Crystal Vein' },
         actionLabel: { vi: 'Khai Bích Ngọc', en: 'Mine Jade Crystal' },
-        x: ux(0.695),
-        y: vy(0.355),
+        x: ux(0.688),
+        y: vy(0.332),
         radius: 110,
         dropItemId: 'bich_ngoc_khoang',
         dropQty: 2,
@@ -605,8 +700,8 @@ export const REGION_WORLDS: Record<'thanh_khe_thon' | 'van_moc_son_coc', RegionW
         questHook: 'gather_any',
         name: { vi: 'Quặng Huyền Thiết Thô', en: 'Mystic Iron Mine' },
         actionLabel: { vi: 'Khai Huyền Thiết', en: 'Mine Dark Iron' },
-        x: ux(0.84),
-        y: vy(0.30),
+        x: ux(0.812),
+        y: vy(0.308),
         radius: 115,
         dropItemId: 'huyen_thiet',
         dropQty: 2,

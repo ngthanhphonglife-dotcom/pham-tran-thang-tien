@@ -23,6 +23,7 @@ export interface VillageAssetPack {
   npcDuocSu: Texture;
   npcTraChu: Texture;
   npcChuSap: Texture;
+  craneFrames: Texture[];
   occluders: Record<string, Texture>;
 }
 
@@ -71,6 +72,88 @@ interface KoiFish {
   speed: number;
   lateral: number;
   phase: number;
+}
+
+interface WaterShimmer {
+  gfx: Graphics;
+  progress: number;
+  speed: number;
+  lateral: number;
+  phase: number;
+}
+
+interface WaterRing {
+  gfx: Graphics;
+  x: number;
+  y: number;
+  phase: number;
+  speed: number;
+}
+
+interface WaterfallStreak {
+  gfx: Graphics;
+  originX: number;
+  originY: number;
+  fallH: number;
+  progress: number;
+  speed: number;
+}
+
+interface WaterfallSpray {
+  gfx: Graphics;
+  baseX: number;
+  baseY: number;
+  phase: number;
+  drift: number;
+}
+
+interface MistCloud {
+  gfx: Graphics;
+  baseX: number;
+  baseY: number;
+  ampX: number;
+  speed: number;
+  phase: number;
+}
+
+interface SmokePuff {
+  gfx: Graphics;
+  originX: number;
+  originY: number;
+  age: number;
+  maxAge: number;
+  driftX: number;
+}
+
+interface SkyCrane {
+  sp: Sprite;
+  shadow: Graphics;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  animPhase: number;
+  scale: number;
+}
+
+interface Butterfly {
+  wrap: Container;
+  wingL: Graphics;
+  wingR: Graphics;
+  anchorX: number;
+  anchorY: number;
+  radX: number;
+  radY: number;
+  speed: number;
+  phase: number;
+}
+
+interface Firefly {
+  gfx: Graphics;
+  baseX: number;
+  baseY: number;
+  phase: number;
+  speed: number;
 }
 
 interface Petal {
@@ -156,8 +239,8 @@ export class VillageWorld {
   private playerNameTxt: Text;
   private playerAura = new Graphics();
   private heroBaseScale = 1;
-  private playerX = 528;
-  private playerY = 472;
+  private playerX = 516;
+  private playerY = 486;
   private inputX = 0;
   private inputY = 0;
   private keys = new Set<string>();
@@ -179,8 +262,8 @@ export class VillageWorld {
   private dashDirY = 0;
 
   // Camera
-  private camX = 528;
-  private camY = 472;
+  private camX = 516;
+  private camY = 486;
 
   // World living elements
   private teleportArrayNode: Container | null = null;
@@ -194,6 +277,15 @@ export class VillageWorld {
   private npcs: Array<{ sp: Sprite; baseScale: number; phase: number }> = [];
   private lanterns: LanternGlow[] = [];
   private koiList: KoiFish[] = [];
+  private waterShimmers: WaterShimmer[] = [];
+  private waterRings: WaterRing[] = [];
+  private waterfallStreaks: WaterfallStreak[] = [];
+  private waterfallSprays: WaterfallSpray[] = [];
+  private mistClouds: MistCloud[] = [];
+  private smokePuffs: SmokePuff[] = [];
+  private skyCranes: SkyCrane[] = [];
+  private butterflies: Butterfly[] = [];
+  private fireflies: Firefly[] = [];
   private qiOrbs: QiOrb[] = [];
   private petals: Petal[] = [];
   private fgPetals: ParallaxPetal[] = [];
@@ -377,6 +469,15 @@ export class VillageWorld {
     this.npcs = [];
     this.lanterns = [];
     this.koiList = [];
+    this.waterShimmers = [];
+    this.waterRings = [];
+    this.waterfallStreaks = [];
+    this.waterfallSprays = [];
+    this.mistClouds = [];
+    this.smokePuffs = [];
+    this.skyCranes = [];
+    this.butterflies = [];
+    this.fireflies = [];
     this.qiOrbs = [];
     this.petals = [];
     this.fgPetals = [];
@@ -553,28 +654,132 @@ export class VillageWorld {
       }
     }
 
-    // 6. Y-Sorted 2.5D Foreground Depth Occluders (tree canopies, bamboo foliage, market stall roofs)
+    // 6. Y-Sorted 4K 2.5D Foreground Depth Occluders (bridge handrails, stone walls, fences, stalls, canopies, monoliths!)
     for (const occ of this.regionCfg.occluders) {
       const tex = this.assets.occluders[occ.key];
       if (!tex) continue;
       const sp = new Sprite(tex);
       sp.position.set(occ.x, occ.y);
+      sp.width = occ.w;
+      sp.height = occ.h;
       sp.zIndex = occ.baseY;
       this.ySortLayer.addChild(sp);
     }
 
-    // 7. Warm flickering golden lantern halos
+    // 7. Animated Shimmering Water Ripples & Concentric Pond Rings
+    if (this.regionCfg.waterShimmerPath && this.regionCfg.waterShimmerPath.length >= 2) {
+      for (let i = 0; i < 24; i++) {
+        const g = new Graphics();
+        const rw = 16 + (i % 4) * 7;
+        g.moveTo(-rw / 2, 0)
+          .quadraticCurveTo(0, -3.2, rw / 2, 0)
+          .stroke({ color: 0xeafffb, width: 2.1, alpha: 0.62 });
+        this.waterFxLayer.addChild(g);
+        this.waterShimmers.push({
+          gfx: g,
+          progress: i / 24,
+          speed: 0.036 + (i % 4) * 0.008,
+          lateral: ((i % 5) - 2) * 0.22,
+          phase: i * 0.9,
+        });
+      }
+      // Expanding subtle pond rings around stream pools & lotus pads
+      for (let i = 0; i < 6; i++) {
+        const seg = this.regionCfg.waterShimmerPath[Math.min(this.regionCfg.waterShimmerPath.length - 1, 1 + (i % 3))];
+        const rx = seg.x + ((i % 2 === 0 ? -1 : 1) * seg.w * 0.24);
+        const ry = seg.y + ((i % 3) - 1) * 38;
+        const rg = new Graphics();
+        rg.ellipse(0, 0, 22, 11).stroke({ color: 0xf0fffc, width: 1.5, alpha: 0.55 });
+        rg.position.set(rx, ry);
+        this.waterFxLayer.addChild(rg);
+        this.waterRings.push({ gfx: rg, x: rx, y: ry, phase: i * 1.15, speed: 0.42 + (i % 3) * 0.09 });
+      }
+    }
+
+    // 8. Animated Cascading Waterfalls + Billowing Mist Spray (Vân Mộc Sơn Cốc!)
+    if (this.regionCfg.waterfalls) {
+      for (const wf of this.regionCfg.waterfalls) {
+        for (let i = 0; i < 12; i++) {
+          const g = new Graphics();
+          const sw = 3.5 + (i % 3) * 2.2;
+          const sh = 24 + (i % 4) * 14;
+          g.roundRect(-sw / 2, 0, sw, sh, sw / 2).fill({ color: i % 2 === 0 ? 0xf2ffff : 0xcbf7ff, alpha: 0.58 });
+          const ox = wf.x + (Math.random() - 0.5) * wf.w * 0.82;
+          this.waterFxLayer.addChild(g);
+          this.waterfallStreaks.push({
+            gfx: g,
+            originX: ox,
+            originY: wf.y,
+            fallH: wf.h,
+            progress: i / 12,
+            speed: 0.95 + (i % 4) * 0.22,
+          });
+        }
+        // Boiling white foam spray clouds at waterfall base
+        for (let j = 0; j < 5; j++) {
+          const sp = new Graphics();
+          sp.ellipse(0, 0, 24 + j * 5, 11 + j * 2).fill({ color: 0xf5ffff, alpha: 0.34 });
+          const bx = wf.x + (j - 2) * (wf.w * 0.22);
+          const by = wf.y + wf.h;
+          sp.position.set(bx, by);
+          this.waterFxLayer.addChild(sp);
+          this.waterfallSprays.push({ gfx: sp, baseX: bx, baseY: by, phase: j * 1.3, drift: 8 + j * 3 });
+        }
+      }
+    }
+
+    // 9. Warm flickering golden lantern halos
     for (let i = 0; i < this.regionCfg.lanterns.length; i++) {
       const l = this.regionCfg.lanterns[i];
       const g = new Graphics();
-      g.circle(0, 0, l.r).fill({ color: 0xffd26a, alpha: 0.14 });
-      g.circle(0, 0, l.r * 0.45).fill({ color: 0xffeba0, alpha: 0.22 });
+      g.circle(0, 0, l.r).fill({ color: 0xffd26a, alpha: 0.16 });
+      g.circle(0, 0, l.r * 0.45).fill({ color: 0xffeba0, alpha: 0.26 });
       g.position.set(l.x, l.y);
       this.ambientLayer.addChild(g);
       this.lanterns.push({ gfx: g, phase: i * 1.1 });
     }
 
-    // 8. Soft drifting cloud shadows & volumetric golden morning sunbeams (2.5D atmosphere)
+    // 10. Drifting Valley Mist Ribbons (Aerial Perspective Depth!)
+    if (this.regionCfg.mistZones) {
+      for (let i = 0; i < this.regionCfg.mistZones.length; i++) {
+        const mz = this.regionCfg.mistZones[i];
+        const mg = new Graphics();
+        mg.ellipse(0, 0, mz.rx, mz.ry).fill({ color: 0xf7fbf2, alpha: 0.14 });
+        mg.ellipse(mz.rx * 0.35, -mz.ry * 0.18, mz.rx * 0.65, mz.ry * 0.72).fill({ color: 0xffffff, alpha: 0.11 });
+        mg.position.set(mz.x, mz.y);
+        this.ambientLayer.addChild(mg);
+        this.mistClouds.push({
+          gfx: mg,
+          baseX: mz.x,
+          baseY: mz.y,
+          ampX: 48 + (i % 3) * 26,
+          speed: 0.18 + (i % 3) * 0.06,
+          phase: i * 1.7,
+        });
+      }
+    }
+
+    // 11. Rising Hearth Chimney / Bronze Cauldron Incense Smoke Wisps
+    if (this.regionCfg.chimneys) {
+      for (const ch of this.regionCfg.chimneys) {
+        for (let i = 0; i < 6; i++) {
+          const sg = new Graphics();
+          sg.circle(0, 0, 11).fill({ color: 0xf7f1e3, alpha: 0.36 });
+          sg.circle(6, -4, 8).fill({ color: 0xffffff, alpha: 0.24 });
+          this.ambientLayer.addChild(sg);
+          this.smokePuffs.push({
+            gfx: sg,
+            originX: ch.x,
+            originY: ch.y,
+            age: (i / 6) * 4.5,
+            maxAge: 4.5,
+            driftX: 28 + (i % 3) * 8,
+          });
+        }
+      }
+    }
+
+    // 12. Soft drifting cloud shadows & volumetric golden morning sunbeams (2.5D atmosphere)
     for (let i = 0; i < 3; i++) {
       const cg = new Graphics();
       cg.ellipse(0, 0, 260 + i * 70, 95 + i * 24).fill({ color: 0x1b2b22, alpha: 0.055 });
@@ -588,10 +793,10 @@ export class VillageWorld {
     const beams = new Graphics();
     const beamColor = regionId === 'van_moc_son_coc' ? 0xd8fff0 : 0xffe8a8;
     const beamSpecs = [
-      { x: 420, w: 170, alpha: 0.065 },
-      { x: 1020, w: 220, alpha: 0.075 },
-      { x: 1620, w: 190, alpha: 0.065 },
-      { x: 2140, w: 180, alpha: 0.055 },
+      { x: 420, w: 170, alpha: 0.07 },
+      { x: 1020, w: 220, alpha: 0.08 },
+      { x: 1620, w: 190, alpha: 0.07 },
+      { x: 2140, w: 180, alpha: 0.06 },
     ];
     for (const b of beamSpecs) {
       beams
@@ -601,7 +806,79 @@ export class VillageWorld {
     this.ambientLayer.addChild(beams);
     this.sunbeamLayer = beams;
 
-    // 9. Collectible floating Spirit Qi Orbs (guaranteed on walkable paths!)
+    // 13. Live Hand-Painted 6-Frame Flying White Cranes WITH Ground Shadows (Instant 2.5D Altitude!)
+    if (this.assets.craneFrames.length > 0) {
+      const craneConfigs = [
+        { x: 320, y: 240, vx: 68, vy: -14, scale: 0.42, phase: 0 },
+        { x: 1420, y: 520, vx: 56, vy: -11, scale: 0.36, phase: 2.7 },
+      ];
+      for (const cc of craneConfigs) {
+        const sh = new Graphics();
+        sh.ellipse(0, 0, 28, 10).fill({ color: 0x1a2820, alpha: 0.22 });
+        this.groundFxLayer.addChild(sh);
+        const sp = new Sprite(this.assets.craneFrames[0]);
+        sp.anchor.set(0.5);
+        sp.scale.set(cc.scale);
+        this.ambientLayer.addChild(sp);
+        this.skyCranes.push({
+          sp,
+          shadow: sh,
+          x: cc.x,
+          y: cc.y,
+          vx: cc.vx,
+          vy: cc.vy,
+          animPhase: cc.phase,
+          scale: cc.scale,
+        });
+      }
+    }
+
+    // 14. Fluttering Colorful Butterflies & Glowing Golden-Jade Spirit Fireflies
+    const bColors = [0xffdf78, 0xffb3c8, 0x9cecff, 0xfff3b8];
+    for (let i = 0; i < 8; i++) {
+      const col = bColors[i % bColors.length];
+      const wrap = new Container();
+      const wingL = new Graphics();
+      wingL.ellipse(-4, -1, 4.8, 3.2).fill({ color: col, alpha: 0.92 }).stroke({ color: 0x5c3b1e, width: 0.7 });
+      const wingR = new Graphics();
+      wingR.ellipse(4, -1, 4.8, 3.2).fill({ color: col, alpha: 0.92 }).stroke({ color: 0x5c3b1e, width: 0.7 });
+      wrap.addChild(wingL, wingR);
+      const ax = 260 + (i % 4) * 520 + (Math.random() - 0.5) * 140;
+      const ay = 360 + Math.floor(i / 4) * 540 + (Math.random() - 0.5) * 140;
+      wrap.position.set(ax, ay);
+      this.fxLayer.addChild(wrap);
+      this.butterflies.push({
+        wrap,
+        wingL,
+        wingR,
+        anchorX: ax,
+        anchorY: ay,
+        radX: 48 + (i % 3) * 26,
+        radY: 28 + (i % 2) * 18,
+        speed: 0.85 + (i % 4) * 0.22,
+        phase: i * 1.4,
+      });
+    }
+
+    for (let i = 0; i < 16; i++) {
+      const fg = new Graphics();
+      const col = i % 2 === 0 ? 0xffe98a : 0x7ef5c6;
+      fg.circle(0, 0, 7.5).fill({ color: col, alpha: 0.22 });
+      fg.circle(0, 0, 2.6).fill({ color: 0xfffce0, alpha: 0.95 });
+      const fx = 220 + Math.random() * (this.regionCfg.worldW - 440);
+      const fy = 320 + Math.random() * (this.regionCfg.worldH - 420);
+      fg.position.set(fx, fy);
+      this.ambientLayer.addChild(fg);
+      this.fireflies.push({
+        gfx: fg,
+        baseX: fx,
+        baseY: fy,
+        phase: Math.random() * Math.PI * 2,
+        speed: 0.7 + Math.random() * 0.8,
+      });
+    }
+
+    // 15. Collectible floating Spirit Qi Orbs (guaranteed strictly on walkable paths!)
     for (let i = 0; i < 12; i++) {
       const pt = this.randomWalkablePoint();
       const g = new Graphics();
@@ -619,10 +896,10 @@ export class VillageWorld {
       });
     }
 
-    // 10. Mid-plane drifting peach petals / bamboo leaves
-    for (let i = 0; i < 24; i++) {
+    // 16. Mid-plane drifting peach petals / bamboo leaves
+    for (let i = 0; i < 26; i++) {
       const g = new Graphics();
-      g.ellipse(0, 0, 5.5, 2.5).fill({ color: this.regionCfg.petalsColor, alpha: 0.78 });
+      g.ellipse(0, 0, 5.5, 2.5).fill({ color: this.regionCfg.petalsColor, alpha: 0.8 });
       g.position.set(Math.random() * this.regionCfg.worldW, Math.random() * this.regionCfg.worldH);
       this.ambientLayer.addChild(g);
       this.petals.push({
@@ -634,21 +911,28 @@ export class VillageWorld {
       });
     }
 
-    // 11. Foreground Parallax Plane (larger closer petals moving faster than camera for true 2.5D depth!)
-    for (let i = 0; i < 12; i++) {
+    // 17. Multi-Plane Foreground Parallax (closer drifting petals & golden sunlit pollen at 1.20x–1.34x camera speed!)
+    for (let i = 0; i < 20; i++) {
       const g = new Graphics();
-      const sz = 7.5 + Math.random() * 4.5;
-      g.ellipse(0, 0, sz, sz * 0.48).fill({ color: this.regionCfg.petalsColor, alpha: 0.52 });
+      if (i % 3 === 0) {
+        // Soft foreground sunlit pollen mote
+        const r = 3.5 + (i % 3) * 1.6;
+        g.circle(0, 0, r * 2.2).fill({ color: 0xfff0b5, alpha: 0.16 });
+        g.circle(0, 0, r).fill({ color: 0xfff8d6, alpha: 0.52 });
+      } else {
+        const sz = 8.5 + (i % 4) * 2.6;
+        g.ellipse(0, 0, sz, sz * 0.46).fill({ color: this.regionCfg.petalsColor, alpha: 0.58 });
+      }
       this.fgParallaxLayer.addChild(g);
       this.fgPetals.push({
         gfx: g,
         baseX: Math.random() * 1600,
         baseY: Math.random() * 900,
-        vx: 26 + Math.random() * 18,
-        vy: 14 + Math.random() * 12,
+        vx: 24 + Math.random() * 20,
+        vy: 12 + Math.random() * 14,
         phase: Math.random() * Math.PI * 2,
         rotSpeed: (Math.random() - 0.5) * 3.1,
-        depth: 1.15 + (i % 3) * 0.06,
+        depth: 1.20 + (i % 4) * 0.045,
       });
     }
 
@@ -780,17 +1064,36 @@ export class VillageWorld {
     this.floats.push({ txt, vy: -46, life: 1.25, maxLife: 1.25 });
   }
 
-  private isWalkable(nx: number, ny: number): boolean {
+  private isPointWalkable(px: number, py: number): boolean {
     const pad = 28;
-    if (nx < pad || nx > this.regionCfg.worldW - pad || ny < 160 || ny > this.regionCfg.worldH - 28) {
+    if (px < pad || px > this.regionCfg.worldW - pad || py < 160 || py > this.regionCfg.worldH - 28) {
       return false;
     }
+    let insideWalk = false;
     for (const polyPts of this.regionCfg.walkPolys) {
-      if (pointInPoly(nx, ny, polyPts)) {
-        return true;
+      if (pointInPoly(px, py, polyPts)) {
+        insideWalk = true;
+        break;
       }
     }
-    return false;
+    if (!insideWalk) return false;
+    if (this.regionCfg.blockedPolys) {
+      for (const blk of this.regionCfg.blockedPolys) {
+        if (pointInPoly(px, py, blk)) return false;
+      }
+    }
+    return true;
+  }
+
+  private isWalkable(nx: number, ny: number): boolean {
+    // Check hero foot footprint (center + ±12px X + -6/+5px Y) so shoulders/feet NEVER visibly clip into walls or fences!
+    return (
+      this.isPointWalkable(nx, ny) &&
+      this.isPointWalkable(nx - 12, ny) &&
+      this.isPointWalkable(nx + 12, ny) &&
+      this.isPointWalkable(nx, ny - 6) &&
+      this.isPointWalkable(nx, ny + 5)
+    );
   }
 
   private randomWalkablePoint(): { x: number; y: number } {
@@ -1047,6 +1350,98 @@ export class VillageWorld {
       c.gfx.x += c.vx * dt;
       c.gfx.y = c.baseY + Math.sin(this.elapsed * 0.35 + c.phase) * 18;
       if (c.gfx.x > this.regionCfg.worldW + 380) c.gfx.x = -380;
+    }
+
+    // Animate Flowing Stream Water Shimmers & Expanding Pond Rings
+    const shimPath = this.regionCfg.waterShimmerPath;
+    if (shimPath && shimPath.length >= 2) {
+      for (const s of this.waterShimmers) {
+        s.progress = (s.progress + s.speed * dt) % 1;
+        const scaled = s.progress * (shimPath.length - 1);
+        const idx = Math.min(shimPath.length - 2, Math.floor(scaled));
+        const frac = scaled - idx;
+        const p0 = shimPath[idx];
+        const p1 = shimPath[idx + 1];
+        const w = p0.w + (p1.w - p0.w) * frac;
+        const sx = p0.x + (p1.x - p0.x) * frac + s.lateral * w + Math.sin(this.elapsed * 2.1 + s.phase) * 6;
+        const sy = p0.y + (p1.y - p0.y) * frac;
+        s.gfx.position.set(sx, sy);
+        s.gfx.alpha = 0.32 + Math.sin(this.elapsed * 3.8 + s.phase) * 0.34;
+        s.gfx.scale.set(0.82 + Math.sin(this.elapsed * 2.6 + s.phase) * 0.22, 1);
+      }
+      for (const r of this.waterRings) {
+        const cyc = (this.elapsed * r.speed + r.phase) % 1;
+        r.gfx.scale.set(0.35 + cyc * 1.15);
+        r.gfx.alpha = (1 - cyc) * 0.45;
+      }
+    }
+
+    // Animate Cascading Waterfalls & Boiling Base Foam Spray
+    for (const wf of this.waterfallStreaks) {
+      wf.progress = (wf.progress + wf.speed * dt) % 1;
+      wf.gfx.position.set(wf.originX, wf.originY + wf.progress * wf.fallH);
+      wf.gfx.alpha = Math.sin(wf.progress * Math.PI) * 0.72;
+    }
+    for (const sp of this.waterfallSprays) {
+      const pulse = Math.sin(this.elapsed * 3.4 + sp.phase);
+      sp.gfx.position.set(sp.baseX + Math.sin(this.elapsed * 1.7 + sp.phase) * sp.drift, sp.baseY + pulse * 4);
+      sp.gfx.scale.set(0.88 + pulse * 0.18);
+      sp.gfx.alpha = 0.38 + pulse * 0.18;
+    }
+
+    // Animate Drifting Valley Mist Ribbons
+    for (const m of this.mistClouds) {
+      m.gfx.x = m.baseX + Math.sin(this.elapsed * m.speed + m.phase) * m.ampX;
+      m.gfx.y = m.baseY + Math.cos(this.elapsed * m.speed * 0.7 + m.phase) * 10;
+      m.gfx.alpha = 0.72 + Math.sin(this.elapsed * 0.5 + m.phase) * 0.24;
+    }
+
+    // Animate Rising Hearth Chimney / Bronze Cauldron Incense Smoke
+    for (const sm of this.smokePuffs) {
+      sm.age = (sm.age + dt) % sm.maxAge;
+      const p = sm.age / sm.maxAge;
+      sm.gfx.position.set(
+        sm.originX + p * sm.driftX + Math.sin(p * Math.PI * 2.5) * 9,
+        sm.originY - p * 115
+      );
+      sm.gfx.scale.set(0.45 + p * 1.55);
+      sm.gfx.alpha = Math.sin(p * Math.PI) * 0.58;
+    }
+
+    // Animate Live 6-Frame Flying White Cranes + Synchronized Ground Shadows
+    const cFrames = this.assets.craneFrames;
+    if (cFrames.length > 0) {
+      for (const cr of this.skyCranes) {
+        cr.x += cr.vx * dt;
+        cr.y += cr.vy * dt + Math.sin(this.elapsed * 1.6 + cr.animPhase) * 8 * dt;
+        if (cr.x > this.regionCfg.worldW + 180 || cr.y < -140) {
+          cr.x = -160;
+          cr.y = 260 + Math.random() * 580;
+        }
+        const fIdx = Math.floor(this.elapsed * 7.5 + cr.animPhase * 3) % cFrames.length;
+        cr.sp.texture = cFrames[fIdx];
+        cr.sp.position.set(cr.x, cr.y);
+        cr.shadow.position.set(cr.x - 44, cr.y + 92);
+        const wingStretch = 0.85 + Math.sin(this.elapsed * 7.5 + cr.animPhase * 3) * 0.16;
+        cr.shadow.scale.set(wingStretch, 0.9);
+      }
+    }
+
+    // Animate Fluttering Colorful Butterflies & Glowing Spirit Fireflies
+    for (const bf of this.butterflies) {
+      const t = this.elapsed * bf.speed + bf.phase;
+      const bx = bf.anchorX + Math.sin(t) * bf.radX;
+      const by = bf.anchorY + Math.sin(t * 2) * bf.radY;
+      bf.wrap.position.set(bx, by);
+      const flap = 0.28 + Math.abs(Math.sin(this.elapsed * 16 + bf.phase)) * 0.85;
+      bf.wingL.scale.set(flap, 1);
+      bf.wingR.scale.set(flap, 1);
+      bf.wrap.rotation = Math.cos(t) * 0.25;
+    }
+    for (const ff of this.fireflies) {
+      const t = this.elapsed * ff.speed + ff.phase;
+      ff.gfx.position.set(ff.baseX + Math.sin(t) * 28, ff.baseY + Math.cos(t * 1.3) * 20);
+      ff.gfx.alpha = 0.25 + (Math.sin(this.elapsed * 3.1 + ff.phase) * 0.5 + 0.5) * 0.72;
     }
 
     // Animate Teleportation Array rotation
