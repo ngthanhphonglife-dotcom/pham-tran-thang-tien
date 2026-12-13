@@ -136,7 +136,7 @@ export const MODULAR_BLUEPRINTS: Record<'thanh_khe_thon' | 'van_moc_son_coc', Mo
         kind: 'cobble',
         borderColor: 0x7e7660,
         pts: [
-          [270, 395], [670, 395], [695, 585], [615, 625], [320, 625], [260, 545],
+          [270, 395], [665, 395], [680, 560], [600, 588], [320, 588], [260, 535],
         ],
       },
       // 2. Teleportation Array circular stone forecourt
@@ -144,7 +144,7 @@ export const MODULAR_BLUEPRINTS: Record<'thanh_khe_thon' | 'van_moc_son_coc', Mo
         kind: 'cobble',
         borderColor: 0x7e7660,
         pts: [
-          [595, 580], [775, 580], [805, 655], [765, 725], [605, 725], [575, 655],
+          [605, 608], [768, 608], [795, 672], [755, 738], [615, 738], [585, 672],
         ],
       },
       // 3. Village Apothecary (Y Quán) cobblestone courtyard
@@ -302,7 +302,7 @@ export const MODULAR_BLUEPRINTS: Record<'thanh_khe_thon' | 'van_moc_son_coc', Mo
 
       // Mid-west trees framing path to Market & Fishing Bank
       { sprite: 'green_tree', x: 155, y: 785, width: 248, sway: 0.021, swaySpeed: 1.25, shadowRx: 84, shadowRy: 22, solid: { ox: 0, oy: -18, hw: 28, hh: 18 } },
-      { sprite: 'peach_tree', x: 742, y: 808, width: 218, sway: 0.025, swaySpeed: 1.4, shadowRx: 74, shadowRy: 20, solid: { ox: 0, oy: -16, hw: 24, hh: 16 } },
+      { sprite: 'peach_tree', x: 925, y: 875, width: 218, sway: 0.025, swaySpeed: 1.4, shadowRx: 74, shadowRy: 20, solid: { ox: 0, oy: -16, hw: 24, hh: 16 } },
       { sprite: 'green_tree', x: 135, y: 1155, width: 235, flipX: true, sway: 0.02, swaySpeed: 1.2, shadowRx: 80, shadowRy: 22, solid: { ox: 0, oy: -18, hw: 26, hh: 18 } },
       { sprite: 'gold_tree', x: 965, y: 1245, width: 215, sway: 0.024, swaySpeed: 1.35, shadowRx: 74, shadowRy: 20, solid: { ox: 0, oy: -16, hw: 24, hh: 16 } },
 
@@ -319,7 +319,7 @@ export const MODULAR_BLUEPRINTS: Record<'thanh_khe_thon' | 'van_moc_son_coc', Mo
       { sprite: 'bamboo_clump', x: 2260, y: 1030, width: 215, flipX: true, sway: 0.03, swaySpeed: 1.6, shadowRx: 68, shadowRy: 18, solid: { ox: 0, oy: -14, hw: 36, hh: 16 } },
       { sprite: 'bamboo_clump', x: 2240, y: 1235, width: 220, sway: 0.032, swaySpeed: 1.7, shadowRx: 70, shadowRy: 18, solid: { ox: 0, oy: -14, hw: 38, hh: 16 } },
       { sprite: 'bamboo_clump', x: 1685, y: 1275, width: 195, flipX: true, sway: 0.028, swaySpeed: 1.5, shadowRx: 64, shadowRy: 18, solid: { ox: 0, oy: -14, hw: 34, hh: 16 } },
-      { sprite: 'jade_tree', x: 1585, y: 785, width: 185, sway: 0.021, swaySpeed: 1.3, shadowRx: 66, shadowRy: 18, solid: { ox: 0, oy: -16, hw: 24, hh: 16 } },
+      { sprite: 'jade_tree', x: 1465, y: 820, width: 190, sway: 0.021, swaySpeed: 1.3, shadowRx: 66, shadowRy: 18, solid: { ox: 0, oy: -16, hw: 24, hh: 16 } },
     ],
   },
 
@@ -472,7 +472,9 @@ export const MODULAR_BLUEPRINTS: Record<'thanh_khe_thon' | 'van_moc_son_coc', Mo
       { sprite: 'stone_lantern', x: 1625, y: 890, width: 68, shadowRx: 24, shadowRy: 9, solid: { ox: 0, oy: -10, hw: 18, hh: 12 }, glowColor: 0xffd578, glowOffsetY: -66, glowRadius: 58 },
       { sprite: 'stone_lantern', x: 2155, y: 890, width: 68, shadowRx: 24, shadowRy: 9, solid: { ox: 0, oy: -10, hw: 18, hh: 12 }, glowColor: 0xffd578, glowOffsetY: -66, glowRadius: 58 },
 
-      // 6. Highland Martial Arena Centerpiece (Ancient Sword-Stele & Meditation Mat)
+      // 6. Highland Martial Arena Centerpiece (Symmetric Twin Ancient Sword-Steles & Central Meditation Mat)
+      { sprite: 'meditate_mat', x: 1905, y: 1035, width: 148, flatOnGround: true },
+      { sprite: 'ancient_stele', x: 1705, y: 1025, width: 148, flipX: true, shadowRx: 52, shadowRy: 18, solid: { ox: 0, oy: -20, hw: 38, hh: 22 }, glowColor: 0xffd878, glowOffsetY: -86, glowRadius: 62 },
       { sprite: 'ancient_stele', x: 2100, y: 1025, width: 152, shadowRx: 54, shadowRy: 18, solid: { ox: 0, oy: -20, hw: 40, hh: 22 }, glowColor: 0xffd878, glowOffsetY: -88, glowRadius: 62 },
 
       // === MISTY JADE PINES, GOLD TREES & HIGHLAND BAMBOO (Swaying in Mountain Breeze!) ===
