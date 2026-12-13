@@ -4,6 +4,7 @@ import { audioEngine, hapticLight, hapticSuccess, playTone, type HeroAudioId } f
 import { SceneMode, WorldStage } from './game/titleStage';
 import { VirtualJoystick } from './game/joystick';
 import { InteractableDef } from './game/villageData';
+import { MODULAR_BLUEPRINTS } from './game/modularData';
 import { VillageHudState } from './game/villageWorld';
 import { LoadingScene } from './game/loadingScene';
 import { TitleScene } from './game/titleScene';
@@ -73,17 +74,27 @@ let activeQuestTab: 'main' | 'daily' = 'main';
 let activeCraftTab: 'alchemy' | 'forge' = 'alchemy';
 let selectedWorldRegion: RegionId = 'thanh_khe_thon';
 
-// Minimap painted artwork cache
-const minimapImgs: Record<'thanh_khe_thon' | 'van_moc_son_coc', HTMLImageElement> = {
-  thanh_khe_thon: Object.assign(new Image(), { src: './art/m5_map_thanh_khe.jpg' }),
-  van_moc_son_coc: Object.assign(new Image(), { src: './art/m5_map_van_moc.jpg' }),
-};
-
 function loadProfile(): PlayerProfile | null {
   try {
     const raw = localStorage.getItem(PROFILE_KEY);
     if (!raw) return null;
-    const parsed = JSON.parse(raw) as PlayerProfile;
+    const parsed = JSON.parse(raw) as PlayerProfile & { realmIndex?: number };
+    const rawRealm = Number.isFinite(parsed.realm)
+      ? parsed.realm
+      : Number.isFinite(parsed.realmIndex)
+        ? Number(parsed.realmIndex)
+        : 0;
+    parsed.realm = Math.max(0, Math.min(REALMS.length - 1, Math.floor(rawRealm)));
+    parsed.qi = Number.isFinite(parsed.qi) ? Math.max(0, parsed.qi) : 0;
+    parsed.stones = Number.isFinite(parsed.stones) ? Math.max(0, parsed.stones) : 0;
+    parsed.stamina = Number.isFinite(parsed.stamina) ? Math.max(0, parsed.stamina) : 100;
+    if (!CHARACTERS.some((c) => c.id === parsed.characterId)) {
+      parsed.characterId = CHARACTERS[0].id;
+    }
+    if (!parsed.daoHieu) {
+      const ch = CHARACTERS.find((c) => c.id === parsed.characterId) || CHARACTERS[0];
+      parsed.daoHieu = ch.name;
+    }
     parsed.rpg = ensureRpgState(parsed.rpg);
     return parsed;
   } catch {
@@ -488,9 +499,12 @@ function renderHub(): void {
 function addRewards(qi: number, stones: number, staminaDelta: number, floatMsg?: string): void {
   if (!profile) return;
   const maxStam = getMaxStamina();
-  profile.qi += qi;
-  profile.stones += stones;
-  profile.stamina = Math.max(0, Math.min(maxStam, profile.stamina + staminaDelta));
+  const safeQi = Number.isFinite(qi) ? qi : 0;
+  const safeStones = Number.isFinite(stones) ? stones : 0;
+  const safeStam = Number.isFinite(staminaDelta) ? staminaDelta : 0;
+  profile.qi = Math.max(0, (Number.isFinite(profile.qi) ? profile.qi : 0) + safeQi);
+  profile.stones = Math.max(0, (Number.isFinite(profile.stones) ? profile.stones : 0) + safeStones);
+  profile.stamina = Math.max(0, Math.min(maxStam, (Number.isFinite(profile.stamina) ? profile.stamina : maxStam) + safeStam));
 
   const v = stage.getVillage();
   if (floatMsg && v) {
@@ -523,14 +537,68 @@ function drawMinimap(state: VillageHudState): void {
   const h = canvas.height;
   const sx = w / state.worldW;
   const sy = h / state.worldH;
+  const regKey: 'thanh_khe_thon' | 'van_moc_son_coc' =
+    state.regionId === 'van_moc_son_coc' ? 'van_moc_son_coc' : 'thanh_khe_thon';
+  const bp = MODULAR_BLUEPRINTS[regKey];
 
   ctx.clearRect(0, 0, w, h);
-  const mapImg = state.regionId === 'van_moc_son_coc' ? minimapImgs.van_moc_son_coc : minimapImgs.thanh_khe_thon;
-  if (mapImg.complete && mapImg.naturalWidth > 0) {
-    ctx.drawImage(mapImg, 0, 0, w, h);
-  } else {
-    ctx.fillStyle = '#a8c284';
-    ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = regKey === 'van_moc_son_coc' ? '#7ea38e' : '#8eb26e';
+  ctx.fillRect(0, 0, w, h);
+
+  // Dirt trails & cobblestone plazas
+  for (const patch of bp.groundPatches) {
+    ctx.beginPath();
+    patch.pts.forEach(([px, py], i) => {
+      if (i === 0) ctx.moveTo(px * sx, py * sy);
+      else ctx.lineTo(px * sx, py * sy);
+    });
+    ctx.closePath();
+    ctx.fillStyle = patch.kind === 'cobble' ? '#e5d8b4' : patch.kind === 'cliff' ? '#aebfb4' : '#d8bf8c';
+    ctx.fill();
+  }
+
+  // Flowing turquoise stream
+  ctx.beginPath();
+  bp.riverPoly.forEach(([px, py], i) => {
+    if (i === 0) ctx.moveTo(px * sx, py * sy);
+    else ctx.lineTo(px * sx, py * sy);
+  });
+  ctx.closePath();
+  ctx.fillStyle = '#5ac6c2';
+  ctx.fill();
+  ctx.strokeStyle = '#3c857d';
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
+
+  // Bridges
+  for (const br of bp.bridges) {
+    ctx.fillStyle = br.kind === 'stone' ? '#d4dcd4' : '#a87544';
+    ctx.fillRect(br.deck.x * sx, br.deck.y * sy, br.deck.w * sx, br.deck.h * sy);
+  }
+
+  // Modular buildings & tree canopies
+  for (const prop of bp.props) {
+    if (prop.flatOnGround) continue;
+    const isBuilding = ['cottage', 'apothecary', 'teahouse', 'vm_pavilion', 'market_stall'].includes(prop.sprite);
+    if (isBuilding) {
+      ctx.fillStyle = prop.sprite === 'apothecary' || prop.sprite === 'vm_pavilion' ? '#3d826e' : '#c9884c';
+      ctx.strokeStyle = '#3b200c';
+      ctx.lineWidth = 1;
+      const bw = Math.max(8, prop.width * sx * 0.72);
+      const bh = Math.max(6, prop.width * sy * 0.48);
+      ctx.fillRect(prop.x * sx - bw / 2, prop.y * sy - bh, bw, bh);
+      ctx.strokeRect(prop.x * sx - bw / 2, prop.y * sy - bh, bw, bh);
+    } else if (prop.sprite.includes('tree') || prop.sprite === 'bamboo_clump') {
+      ctx.beginPath();
+      ctx.fillStyle =
+        prop.sprite === 'peach_tree'
+          ? 'rgba(244, 152, 178, 0.85)'
+          : prop.sprite === 'gold_tree'
+            ? 'rgba(232, 178, 72, 0.85)'
+            : 'rgba(66, 128, 72, 0.8)';
+      ctx.arc(prop.x * sx, (prop.y - prop.width * 0.35) * sy, Math.max(3, prop.width * sx * 0.32), 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
 
   // Subtle vignette edge

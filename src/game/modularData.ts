@@ -1,0 +1,493 @@
+import type { RegionId } from './rpgSystems';
+
+export interface ModularPropDef {
+  sprite:
+    | 'cottage'
+    | 'apothecary'
+    | 'teahouse'
+    | 'vm_pavilion'
+    | 'market_stall'
+    | 'peach_tree'
+    | 'green_tree'
+    | 'jade_tree'
+    | 'gold_tree'
+    | 'bamboo_clump'
+    | 'ancient_stele'
+    | 'stone_lantern'
+    | 'vm_crystal'
+    | 'meditate_mat'
+    | 'lotus_pad';
+  x: number;
+  y: number;
+  width: number;
+  flipX?: boolean;
+  /** Gentle wind sway amplitude in radians (for trees & bamboo) */
+  sway?: number;
+  swaySpeed?: number;
+  /** Soft grounded ambient-occlusion shadow */
+  shadowRx?: number;
+  shadowRy?: number;
+  /** Solid ground footprint collider centered at (x + ox, y + oy) with half-sizes (hw, hh) */
+  solid?: { ox: number; oy: number; hw: number; hh: number };
+  /** Optional warm lantern or jade crystal ambient glow */
+  glowColor?: number;
+  glowOffsetY?: number;
+  glowRadius?: number;
+  /** Render flat on ground (zIndex below hero) — e.g. meditation mat */
+  flatOnGround?: boolean;
+}
+
+export interface ModularBridgeDef {
+  kind: 'wood' | 'stone';
+  x: number;
+  y: number;
+  width: number;
+  flipX?: boolean;
+  /** Walkable deck bounds overriding water river blocking */
+  deck: { x: number; y: number; w: number; h: number };
+  /** Y baseline for front curved handrail occluder (hero stands BEHIND rail when playerY < railBaseY!) */
+  railBaseY: number;
+}
+
+export interface ModularGroundPatch {
+  kind: 'cobble' | 'dirt' | 'cliff';
+  pts: Array<[number, number]>;
+  borderColor?: number;
+}
+
+export interface ModularRegionBlueprint {
+  id: RegionId;
+  baseTile: 'grass' | 'cliff';
+  baseTint: number;
+  riverPoly: Array<[number, number]>;
+  riverFoamColor: number;
+  riverTint: number;
+  waterFlowVy: number;
+  groundPatches: ModularGroundPatch[];
+  bridges: ModularBridgeDef[];
+  props: ModularPropDef[];
+  lotusSpots: Array<{ x: number; y: number; scale: number; flipX?: boolean }>;
+}
+
+/**
+ * Hand-crafted Modular 2.5D Studio Ghibli Layouts for both playable regions (2400 x 1350 world units).
+ * Every building, bridge, tree, stall, lantern, crystal, and stele is an isolated crisp sprite
+ * with automatic Y-sorting, gentle wind sway, grounded shadow, and exact base footprint collision!
+ */
+export const MODULAR_BLUEPRINTS: Record<'thanh_khe_thon' | 'van_moc_son_coc', ModularRegionBlueprint> = {
+  thanh_khe_thon: {
+    id: 'thanh_khe_thon',
+    baseTile: 'grass',
+    baseTint: 0xffffff,
+    riverTint: 0xffffff,
+    riverFoamColor: 0xe6fff8,
+    waterFlowVy: 28,
+    // Winding turquoise Thanh Khê mountain stream flowing north -> south through valley center
+    riverPoly: [
+      [965, -40],
+      [1135, -40],
+      [1120, 210],
+      [1085, 420],
+      [1110, 620],
+      [1215, 810],
+      [1365, 1020],
+      [1455, 1220],
+      [1510, 1400],
+      [1270, 1400],
+      [1215, 1210],
+      [1105, 1010],
+      [975, 820],
+      [885, 620],
+      [875, 420],
+      [920, 210],
+    ],
+    groundPatches: [
+      // Winding village dirt trails connecting Courtyard -> Crossroads -> Market & East Bank -> Tea Pavilion -> Bamboo Grove
+      {
+        kind: 'dirt',
+        borderColor: 0x9c8b5a,
+        pts: [
+          [420, 560], [660, 560], [870, 540], [880, 645], [645, 680], [580, 860], [455, 860], [470, 665], [405, 620],
+        ],
+      },
+      {
+        kind: 'dirt',
+        borderColor: 0x9c8b5a,
+        pts: [
+          [1100, 540], [1420, 520], [1760, 610], [1980, 560], [2020, 650], [1710, 725], [1635, 965], [1510, 1085], [1410, 1030], [1525, 885], [1555, 685], [1345, 635], [1095, 635],
+        ],
+      },
+      {
+        kind: 'dirt',
+        borderColor: 0x9c8b5a,
+        pts: [
+          [820, 1080], [1185, 1035], [1195, 1135], [840, 1180],
+        ],
+      },
+      {
+        kind: 'dirt',
+        borderColor: 0x9c8b5a,
+        pts: [
+          [1430, 1015], [1720, 1015], [2080, 1085], [2110, 1225], [1760, 1235], [1465, 1125],
+        ],
+      },
+      // 1. Home Courtyard ancient cobblestone plaza
+      {
+        kind: 'cobble',
+        borderColor: 0x7e7660,
+        pts: [
+          [270, 395], [670, 395], [695, 585], [615, 625], [320, 625], [260, 545],
+        ],
+      },
+      // 2. Teleportation Array circular stone forecourt
+      {
+        kind: 'cobble',
+        borderColor: 0x7e7660,
+        pts: [
+          [595, 580], [775, 580], [805, 655], [765, 725], [605, 725], [575, 655],
+        ],
+      },
+      // 3. Village Apothecary (Y Quán) cobblestone courtyard
+      {
+        kind: 'cobble',
+        borderColor: 0x7e7660,
+        pts: [
+          [1235, 365], [1625, 365], [1640, 560], [1220, 560],
+        ],
+      },
+      // 4. Tea Pavilion (Trà Quán) stone terrace
+      {
+        kind: 'cobble',
+        borderColor: 0x7e7660,
+        pts: [
+          [1840, 425], [2210, 425], [2225, 635], [1830, 635],
+        ],
+      },
+      // 5. Sương Lam Market wide sunlit cobblestone square
+      {
+        kind: 'cobble',
+        borderColor: 0x7e7660,
+        pts: [
+          [220, 880], [895, 880], [920, 1175], [205, 1175],
+        ],
+      },
+    ],
+    bridges: [
+      // Upper Wooden Bridge (Courtyard / Crossroads <-> Village Apothecary)
+      {
+        kind: 'wood',
+        x: 992,
+        y: 590,
+        width: 315,
+        deck: { x: 830, y: 545, w: 325, h: 92 },
+        railBaseY: 626,
+      },
+      // Lower Wooden Bridge (Sương Lam Market <-> Emerald Bamboo Grove)
+      {
+        kind: 'wood',
+        x: 1310,
+        y: 1068,
+        width: 325,
+        deck: { x: 1140, y: 1022, w: 335, h: 94 },
+        railBaseY: 1106,
+      },
+    ],
+    lotusSpots: [
+      { x: 1010, y: 265, scale: 0.72 },
+      { x: 965, y: 745, scale: 0.88 },
+      { x: 1085, y: 830, scale: 0.96, flipX: true },
+      { x: 1190, y: 945, scale: 0.82 },
+      { x: 1375, y: 1215, scale: 0.92, flipX: true },
+    ],
+    props: [
+      // === HERO LANDMARK BUILDINGS (100% crisp hand-painted sprites with exact base solid boxes!) ===
+      // 1. Diệp Vân Sinh's Thatched Cottage (north of Courtyard)
+      {
+        sprite: 'cottage',
+        x: 470,
+        y: 412,
+        width: 356,
+        shadowRx: 148,
+        shadowRy: 36,
+        solid: { ox: 0, oy: -48, hw: 145, hh: 52 },
+        glowColor: 0xffc668,
+        glowOffsetY: -102,
+        glowRadius: 72,
+      },
+      // 2. Village Apothecary (Y Quán Thảo Dược)
+      {
+        sprite: 'apothecary',
+        x: 1445,
+        y: 392,
+        width: 368,
+        shadowRx: 152,
+        shadowRy: 36,
+        solid: { ox: 0, oy: -46, hw: 150, hh: 52 },
+        glowColor: 0xffcf72,
+        glowOffsetY: -108,
+        glowRadius: 70,
+      },
+      // 3. Roadside Bamboo Tea Pavilion (Trà Quán)
+      {
+        sprite: 'teahouse',
+        x: 2040,
+        y: 465,
+        width: 356,
+        shadowRx: 148,
+        shadowRy: 36,
+        solid: { ox: 0, oy: -46, hw: 142, hh: 50 },
+        glowColor: 0xffd27a,
+        glowOffsetY: -96,
+        glowRadius: 68,
+      },
+      // 4. Sương Lam Market Stalls (Left & Right of Market Square)
+      {
+        sprite: 'market_stall',
+        x: 345,
+        y: 940,
+        width: 288,
+        shadowRx: 120,
+        shadowRy: 30,
+        solid: { ox: 0, oy: -38, hw: 112, hh: 44 },
+        glowColor: 0xffce6e,
+        glowOffsetY: -94,
+        glowRadius: 62,
+      },
+      {
+        sprite: 'market_stall',
+        x: 740,
+        y: 942,
+        width: 280,
+        flipX: true,
+        shadowRx: 118,
+        shadowRy: 30,
+        solid: { ox: 0, oy: -38, hw: 108, hh: 44 },
+        glowColor: 0xffce6e,
+        glowOffsetY: -94,
+        glowRadius: 62,
+      },
+      // 5. Bamboo Grove Ancient Sword-Stele & Woven Meditation Mat
+      {
+        sprite: 'ancient_stele',
+        x: 2010,
+        y: 1072,
+        width: 158,
+        shadowRx: 58,
+        shadowRy: 18,
+        solid: { ox: 0, oy: -22, hw: 44, hh: 24 },
+        glowColor: 0x72f2c0,
+        glowOffsetY: -90,
+        glowRadius: 64,
+      },
+      {
+        sprite: 'meditate_mat',
+        x: 1935,
+        y: 1152,
+        width: 130,
+        flatOnGround: true,
+      },
+
+      // === STONE VILLAGE LANTERNS (with warm flickering glow halos!) ===
+      { sprite: 'stone_lantern', x: 678, y: 528, width: 66, shadowRx: 22, shadowRy: 9, solid: { ox: 0, oy: -10, hw: 18, hh: 12 }, glowColor: 0xffd578, glowOffsetY: -66, glowRadius: 56 },
+      { sprite: 'stone_lantern', x: 1245, y: 525, width: 66, shadowRx: 22, shadowRy: 9, solid: { ox: 0, oy: -10, hw: 18, hh: 12 }, glowColor: 0xffd578, glowOffsetY: -66, glowRadius: 56 },
+      { sprite: 'stone_lantern', x: 1848, y: 585, width: 66, shadowRx: 22, shadowRy: 9, solid: { ox: 0, oy: -10, hw: 18, hh: 12 }, glowColor: 0xffd578, glowOffsetY: -66, glowRadius: 56 },
+      { sprite: 'stone_lantern', x: 540, y: 882, width: 64, shadowRx: 22, shadowRy: 9, solid: { ox: 0, oy: -10, hw: 18, hh: 12 }, glowColor: 0xffd578, glowOffsetY: -64, glowRadius: 56 },
+
+      // === SWAYING PEACH BLOSSOM, EMERALD SHADE, GOLD & BAMBOO GROVES (True 2.5D Wind Motion!) ===
+      // North-west Peach Blossom Orchard behind cottage
+      { sprite: 'peach_tree', x: 175, y: 295, width: 255, sway: 0.022, swaySpeed: 1.3, shadowRx: 88, shadowRy: 24, solid: { ox: 0, oy: -18, hw: 28, hh: 18 } },
+      { sprite: 'peach_tree', x: 745, y: 318, width: 240, flipX: true, sway: 0.024, swaySpeed: 1.45, shadowRx: 82, shadowRy: 22, solid: { ox: 0, oy: -18, hw: 26, hh: 18 } },
+      { sprite: 'green_tree', x: 120, y: 530, width: 235, sway: 0.02, swaySpeed: 1.15, shadowRx: 80, shadowRy: 22, solid: { ox: 0, oy: -18, hw: 26, hh: 18 } },
+      { sprite: 'gold_tree', x: 830, y: 425, width: 200, sway: 0.022, swaySpeed: 1.5, shadowRx: 72, shadowRy: 20, solid: { ox: 0, oy: -16, hw: 24, hh: 16 } },
+
+      // Mid-west trees framing path to Market & Fishing Bank
+      { sprite: 'green_tree', x: 155, y: 785, width: 248, sway: 0.021, swaySpeed: 1.25, shadowRx: 84, shadowRy: 22, solid: { ox: 0, oy: -18, hw: 28, hh: 18 } },
+      { sprite: 'peach_tree', x: 742, y: 808, width: 218, sway: 0.025, swaySpeed: 1.4, shadowRx: 74, shadowRy: 20, solid: { ox: 0, oy: -16, hw: 24, hh: 16 } },
+      { sprite: 'green_tree', x: 135, y: 1155, width: 235, flipX: true, sway: 0.02, swaySpeed: 1.2, shadowRx: 80, shadowRy: 22, solid: { ox: 0, oy: -18, hw: 26, hh: 18 } },
+      { sprite: 'gold_tree', x: 965, y: 1245, width: 215, sway: 0.024, swaySpeed: 1.35, shadowRx: 74, shadowRy: 20, solid: { ox: 0, oy: -16, hw: 24, hh: 16 } },
+
+      // North-east trees behind Apothecary & Tea Pavilion
+      { sprite: 'green_tree', x: 1220, y: 248, width: 240, sway: 0.02, swaySpeed: 1.2, shadowRx: 82, shadowRy: 22, solid: { ox: 0, oy: -18, hw: 26, hh: 18 } },
+      { sprite: 'gold_tree', x: 1715, y: 272, width: 230, flipX: true, sway: 0.022, swaySpeed: 1.35, shadowRx: 78, shadowRy: 22, solid: { ox: 0, oy: -18, hw: 26, hh: 18 } },
+      { sprite: 'peach_tree', x: 2265, y: 390, width: 245, sway: 0.025, swaySpeed: 1.5, shadowRx: 84, shadowRy: 22, solid: { ox: 0, oy: -18, hw: 26, hh: 18 } },
+      { sprite: 'peach_tree', x: 2275, y: 655, width: 220, flipX: true, sway: 0.023, swaySpeed: 1.4, shadowRx: 76, shadowRy: 20, solid: { ox: 0, oy: -16, hw: 24, hh: 16 } },
+
+      // Lush Emerald Bamboo Grove (South-East)
+      { sprite: 'bamboo_clump', x: 1795, y: 845, width: 195, sway: 0.032, swaySpeed: 1.65, shadowRx: 64, shadowRy: 18, solid: { ox: 0, oy: -14, hw: 34, hh: 16 } },
+      { sprite: 'bamboo_clump', x: 1955, y: 825, width: 205, flipX: true, sway: 0.03, swaySpeed: 1.55, shadowRx: 66, shadowRy: 18, solid: { ox: 0, oy: -14, hw: 36, hh: 16 } },
+      { sprite: 'bamboo_clump', x: 2135, y: 865, width: 210, sway: 0.032, swaySpeed: 1.75, shadowRx: 68, shadowRy: 18, solid: { ox: 0, oy: -14, hw: 36, hh: 16 } },
+      { sprite: 'bamboo_clump', x: 2260, y: 1030, width: 215, flipX: true, sway: 0.03, swaySpeed: 1.6, shadowRx: 68, shadowRy: 18, solid: { ox: 0, oy: -14, hw: 36, hh: 16 } },
+      { sprite: 'bamboo_clump', x: 2240, y: 1235, width: 220, sway: 0.032, swaySpeed: 1.7, shadowRx: 70, shadowRy: 18, solid: { ox: 0, oy: -14, hw: 38, hh: 16 } },
+      { sprite: 'bamboo_clump', x: 1685, y: 1275, width: 195, flipX: true, sway: 0.028, swaySpeed: 1.5, shadowRx: 64, shadowRy: 18, solid: { ox: 0, oy: -14, hw: 34, hh: 16 } },
+      { sprite: 'jade_tree', x: 1585, y: 785, width: 185, sway: 0.021, swaySpeed: 1.3, shadowRx: 66, shadowRy: 18, solid: { ox: 0, oy: -16, hw: 24, hh: 16 } },
+    ],
+  },
+
+  van_moc_son_coc: {
+    id: 'van_moc_son_coc',
+    baseTile: 'grass',
+    baseTint: 0xdff2e8,
+    riverTint: 0xe6fffc,
+    riverFoamColor: 0xf2ffff,
+    waterFlowVy: 42,
+    // Deep misty mountain gorge river bisecting Cloudwood Valley
+    riverPoly: [
+      [1215, -40],
+      [1425, -40],
+      [1395, 250],
+      [1415, 510],
+      [1465, 760],
+      [1440, 1020],
+      [1495, 1400],
+      [1215, 1400],
+      [1185, 1020],
+      [1215, 760],
+      [1175, 510],
+      [1165, 250],
+    ],
+    groundPatches: [
+      // Highland stone cliff terrace trails connecting Teleport Plaza -> Herb Terraces -> Stone Bridge -> Spirit Mines -> Martial Grounds
+      {
+        kind: 'dirt',
+        borderColor: 0x7b8c7c,
+        pts: [
+          [480, 625], [820, 520], [1185, 445], [1195, 550], [860, 635], [510, 720],
+        ],
+      },
+      {
+        kind: 'dirt',
+        borderColor: 0x7b8c7c,
+        pts: [
+          [1410, 445], [1860, 425], [2065, 560], [2085, 895], [1935, 920], [1915, 610], [1765, 540], [1405, 545],
+        ],
+      },
+      {
+        kind: 'dirt',
+        borderColor: 0x7b8c7c,
+        pts: [
+          [285, 765], [445, 765], [465, 1065], [685, 1065], [705, 1185], [315, 1185],
+        ],
+      },
+      // 1. Teleportation Circle carved highland slate plaza
+      {
+        kind: 'cliff',
+        borderColor: 0x5c756d,
+        pts: [
+          [190, 525], [535, 525], [565, 650], [525, 785], [200, 785], [165, 650],
+        ],
+      },
+      // 2. Ancient Spirit Array (Tụ Linh Trận Cổ) mossy slate sanctuary
+      {
+        kind: 'cliff',
+        borderColor: 0x5c756d,
+        pts: [
+          [645, 915], [1065, 915], [1095, 1185], [625, 1185],
+        ],
+      },
+      // 3. Jade & Iron Mine forecourt slate yard
+      {
+        kind: 'cliff',
+        borderColor: 0x5c756d,
+        pts: [
+          [1540, 325], [2160, 325], [2180, 565], [1530, 565],
+        ],
+      },
+      // 4. Valley Martial Trial Courtyard (Bãi Thí Luyện)
+      {
+        kind: 'cliff',
+        borderColor: 0x5c756d,
+        pts: [
+          [1610, 860], [2195, 860], [2210, 1185], [1595, 1185],
+        ],
+      },
+    ],
+    bridges: [
+      // Arched Carved Stone Mountain Bridge crossing the waterfall gorge!
+      {
+        kind: 'stone',
+        x: 1300,
+        y: 492,
+        width: 345,
+        deck: { x: 1125, y: 444, w: 350, h: 96 },
+        railBaseY: 530,
+      },
+    ],
+    lotusSpots: [
+      { x: 1295, y: 245, scale: 0.78 },
+      { x: 1335, y: 725, scale: 0.92, flipX: true },
+      { x: 1285, y: 845, scale: 0.85 },
+      { x: 1365, y: 1185, scale: 0.88 },
+    ],
+    props: [
+      // === HIGHLAND BUILDINGS & MYSTICAL LANDMARKS ===
+      // 1. Jade-Roofed Mountain Pavilion overlooking the Spirit Mines
+      {
+        sprite: 'vm_pavilion',
+        x: 1930,
+        y: 365,
+        width: 348,
+        shadowRx: 145,
+        shadowRy: 34,
+        solid: { ox: 0, oy: -46, hw: 140, hh: 48 },
+        glowColor: 0x72f5cc,
+        glowOffsetY: -96,
+        glowRadius: 72,
+      },
+      // 2. Mountain Supply & Alchemy Outpost beside the Spirit Mine
+      {
+        sprite: 'market_stall',
+        x: 1620,
+        y: 375,
+        width: 268,
+        shadowRx: 112,
+        shadowRy: 28,
+        solid: { ox: 0, oy: -36, hw: 105, hh: 42 },
+        glowColor: 0xffd27a,
+        glowOffsetY: -92,
+        glowRadius: 62,
+      },
+      // 3. Ancient Spirit Array Ring (4 Tall Glowing Runed Sword-Steles surrounding the Meditation Mat!)
+      {
+        sprite: 'meditate_mat',
+        x: 855,
+        y: 1045,
+        width: 145,
+        flatOnGround: true,
+      },
+      { sprite: 'ancient_stele', x: 705, y: 970, width: 132, shadowRx: 46, shadowRy: 15, solid: { ox: 0, oy: -18, hw: 34, hh: 20 }, glowColor: 0x62f2c2, glowOffsetY: -82, glowRadius: 56 },
+      { sprite: 'ancient_stele', x: 1005, y: 970, width: 132, flipX: true, shadowRx: 46, shadowRy: 15, solid: { ox: 0, oy: -18, hw: 34, hh: 20 }, glowColor: 0x62f2c2, glowOffsetY: -82, glowRadius: 56 },
+      { sprite: 'ancient_stele', x: 715, y: 1160, width: 138, flipX: true, shadowRx: 48, shadowRy: 16, solid: { ox: 0, oy: -18, hw: 34, hh: 20 }, glowColor: 0x62f2c2, glowOffsetY: -86, glowRadius: 58 },
+      { sprite: 'ancient_stele', x: 998, y: 1162, width: 138, shadowRx: 48, shadowRy: 16, solid: { ox: 0, oy: -18, hw: 34, hh: 20 }, glowColor: 0x62f2c2, glowOffsetY: -86, glowRadius: 58 },
+
+      // 4. Luminous Spirit Jade Crystal Clusters around Teleport Plaza, Herb Terraces & Mines!
+      { sprite: 'vm_crystal', x: 205, y: 555, width: 115, shadowRx: 42, shadowRy: 14, solid: { ox: 0, oy: -14, hw: 32, hh: 18 }, glowColor: 0x4ef5bc, glowOffsetY: -55, glowRadius: 68 },
+      { sprite: 'vm_crystal', x: 525, y: 540, width: 122, flipX: true, shadowRx: 44, shadowRy: 14, solid: { ox: 0, oy: -14, hw: 32, hh: 18 }, glowColor: 0x4ef5bc, glowOffsetY: -58, glowRadius: 72 },
+      { sprite: 'vm_crystal', x: 760, y: 395, width: 110, shadowRx: 40, shadowRy: 14, solid: { ox: 0, oy: -14, hw: 30, hh: 18 }, glowColor: 0xb985ff, glowOffsetY: -52, glowRadius: 68 },
+      { sprite: 'vm_crystal', x: 1685, y: 525, width: 132, shadowRx: 46, shadowRy: 16, solid: { ox: 0, oy: -16, hw: 36, hh: 20 }, glowColor: 0x42f5be, glowOffsetY: -62, glowRadius: 76 },
+      { sprite: 'vm_crystal', x: 2135, y: 465, width: 138, flipX: true, shadowRx: 48, shadowRy: 16, solid: { ox: 0, oy: -16, hw: 38, hh: 20 }, glowColor: 0x62d4ff, glowOffsetY: -66, glowRadius: 76 },
+
+      // 5. Carved Stone Temple Lanterns
+      { sprite: 'stone_lantern', x: 225, y: 745, width: 70, shadowRx: 24, shadowRy: 9, solid: { ox: 0, oy: -10, hw: 18, hh: 12 }, glowColor: 0x86ffd8, glowOffsetY: -68, glowRadius: 58 },
+      { sprite: 'stone_lantern', x: 505, y: 745, width: 70, shadowRx: 24, shadowRy: 9, solid: { ox: 0, oy: -10, hw: 18, hh: 12 }, glowColor: 0x86ffd8, glowOffsetY: -68, glowRadius: 58 },
+      { sprite: 'stone_lantern', x: 1625, y: 890, width: 68, shadowRx: 24, shadowRy: 9, solid: { ox: 0, oy: -10, hw: 18, hh: 12 }, glowColor: 0xffd578, glowOffsetY: -66, glowRadius: 58 },
+      { sprite: 'stone_lantern', x: 2155, y: 890, width: 68, shadowRx: 24, shadowRy: 9, solid: { ox: 0, oy: -10, hw: 18, hh: 12 }, glowColor: 0xffd578, glowOffsetY: -66, glowRadius: 58 },
+
+      // 6. Highland Martial Arena Centerpiece (Ancient Sword-Stele & Meditation Mat)
+      { sprite: 'ancient_stele', x: 2100, y: 1025, width: 152, shadowRx: 54, shadowRy: 18, solid: { ox: 0, oy: -20, hw: 40, hh: 22 }, glowColor: 0xffd878, glowOffsetY: -88, glowRadius: 62 },
+
+      // === MISTY JADE PINES, GOLD TREES & HIGHLAND BAMBOO (Swaying in Mountain Breeze!) ===
+      { sprite: 'jade_tree', x: 155, y: 410, width: 270, sway: 0.022, swaySpeed: 1.25, shadowRx: 92, shadowRy: 24, solid: { ox: 0, oy: -18, hw: 30, hh: 18 } },
+      { sprite: 'jade_tree', x: 585, y: 310, width: 235, flipX: true, sway: 0.024, swaySpeed: 1.35, shadowRx: 80, shadowRy: 22, solid: { ox: 0, oy: -18, hw: 26, hh: 18 } },
+      { sprite: 'gold_tree', x: 985, y: 315, width: 220, sway: 0.025, swaySpeed: 1.45, shadowRx: 76, shadowRy: 20, solid: { ox: 0, oy: -16, hw: 24, hh: 16 } },
+      { sprite: 'jade_tree', x: 1510, y: 265, width: 245, sway: 0.021, swaySpeed: 1.2, shadowRx: 84, shadowRy: 22, solid: { ox: 0, oy: -18, hw: 28, hh: 18 } },
+      { sprite: 'jade_tree', x: 2265, y: 315, width: 255, flipX: true, sway: 0.023, swaySpeed: 1.3, shadowRx: 86, shadowRy: 22, solid: { ox: 0, oy: -18, hw: 28, hh: 18 } },
+      { sprite: 'jade_tree', x: 1525, y: 790, width: 240, sway: 0.022, swaySpeed: 1.25, shadowRx: 82, shadowRy: 22, solid: { ox: 0, oy: -18, hw: 28, hh: 18 } },
+      { sprite: 'peach_tree', x: 165, y: 985, width: 240, sway: 0.024, swaySpeed: 1.4, shadowRx: 82, shadowRy: 22, solid: { ox: 0, oy: -18, hw: 26, hh: 18 } },
+      { sprite: 'jade_tree', x: 1125, y: 845, width: 215, flipX: true, sway: 0.022, swaySpeed: 1.3, shadowRx: 74, shadowRy: 20, solid: { ox: 0, oy: -16, hw: 24, hh: 16 } },
+      { sprite: 'bamboo_clump', x: 1815, y: 725, width: 195, sway: 0.032, swaySpeed: 1.7, shadowRx: 64, shadowRy: 18, solid: { ox: 0, oy: -14, hw: 34, hh: 16 } },
+      { sprite: 'bamboo_clump', x: 2265, y: 760, width: 215, flipX: true, sway: 0.032, swaySpeed: 1.65, shadowRx: 68, shadowRy: 18, solid: { ox: 0, oy: -14, hw: 36, hh: 16 } },
+      { sprite: 'bamboo_clump', x: 2275, y: 1125, width: 220, sway: 0.03, swaySpeed: 1.6, shadowRx: 70, shadowRy: 18, solid: { ox: 0, oy: -14, hw: 36, hh: 16 } },
+      { sprite: 'bamboo_clump', x: 545, y: 1245, width: 195, flipX: true, sway: 0.03, swaySpeed: 1.55, shadowRx: 64, shadowRy: 18, solid: { ox: 0, oy: -14, hw: 34, hh: 16 } },
+    ],
+  },
+};

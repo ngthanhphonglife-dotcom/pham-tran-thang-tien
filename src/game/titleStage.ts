@@ -64,10 +64,14 @@ export class WorldStage {
     this.heroAnims.set('tham_mac', sliceHeroSheet24(sheetTY));
     onProgress?.(46);
 
-    // Load native-4K (3840x2160) region maps, NPCs & 6-frame hand-painted flying cranes
+    // Load Seamless High-Res Studio Ghibli Terrain Tiles, Water Shader Map, NPCs & 6-Frame Flying Cranes
     const [
-      mapThanhKhe,
-      mapVanMoc,
+      tileGrass,
+      tileCobble,
+      tileDirt,
+      tileWater,
+      tileCliff,
+      waterDisp,
       seedPot,
       npcDuocSu,
       npcTraChu,
@@ -79,8 +83,12 @@ export class WorldStage {
       crane5,
       crane6,
     ] = await Promise.all([
-      Assets.load<Texture>('./art/m5_map_thanh_khe.jpg'),
-      Assets.load<Texture>('./art/m5_map_van_moc.jpg'),
+      Assets.load<Texture>('./art/mod_tile_grass.jpg'),
+      Assets.load<Texture>('./art/mod_tile_cobble.jpg'),
+      Assets.load<Texture>('./art/mod_tile_dirt.jpg'),
+      Assets.load<Texture>('./art/mod_tile_water.jpg'),
+      Assets.load<Texture>('./art/mod_tile_cliff.jpg'),
+      Assets.load<Texture>('./art/mod_water_disp.png'),
       Assets.load<Texture>('./art/hat_giong_ky_la.png'),
       Assets.load<Texture>('./art/npc_duoc_su.png'),
       Assets.load<Texture>('./art/npc_tra_chu.png'),
@@ -94,50 +102,51 @@ export class WorldStage {
     ]);
     onProgress?.(72);
 
-    // Load all 22 native-4K Y-sorted 2.5D foreground depth occluders (13 Thanh Khê + 9 Vân Mộc)
-    const occKeys = [
-      'willow',
-      'peach_top',
-      'courtyard_wall',
-      'bridge_upper_rail',
-      'apoth_wall',
-      'tea_fence',
-      'tea_peach',
-      'mid_tree',
-      'stall_left',
-      'stall_mid',
-      'stall_bot',
-      'bridge_lower_rail',
-      'bamboo_top',
-      'vm_left_pine',
-      'vm_lantern_l',
-      'vm_lantern_r',
-      'vm_bridge_rail',
-      'vm_monolith_l',
-      'vm_monolith_r',
-      'vm_mine_fg',
-      'vm_cliff_pine',
-      'vm_weapon_fg',
+    // Load all 19 Isolated Hand-Painted Studio Ghibli Modular Props (buildings, split-handrail bridges, swaying trees, landmarks)
+    const propKeys = [
+      'cottage',
+      'apothecary',
+      'teahouse',
+      'vm_pavilion',
+      'market_stall',
+      'bridge_wood',
+      'bridge_wood_rail',
+      'bridge_stone',
+      'bridge_stone_rail',
+      'peach_tree',
+      'green_tree',
+      'jade_tree',
+      'gold_tree',
+      'bamboo_clump',
+      'ancient_stele',
+      'stone_lantern',
+      'vm_crystal',
+      'lotus_pad',
+      'meditate_mat',
     ] as const;
 
-    const occTextures = await Promise.all(
-      occKeys.map((k) => Assets.load<Texture>(`./art/m5_occ_${k}.png`))
+    const propTextures = await Promise.all(
+      propKeys.map((k) => Assets.load<Texture>(`./art/mod_${k}.png`))
     );
-    const occluders: Record<string, Texture> = {};
-    occKeys.forEach((k, idx) => {
-      occluders[k] = occTextures[idx];
+    const props: Record<string, Texture> = {};
+    propKeys.forEach((k, idx) => {
+      props[k] = propTextures[idx];
     });
     onProgress?.(94);
 
     const pack: VillageAssetPack = {
-      mapThanhKhe,
-      mapVanMoc,
+      tileGrass,
+      tileCobble,
+      tileDirt,
+      tileWater,
+      tileCliff,
+      waterDisp,
       seedPot,
       npcDuocSu,
       npcTraChu,
       npcChuSap,
       craneFrames: [crane1, crane2, crane3, crane4, crane5, crane6],
-      occluders,
+      props,
     };
 
     this.village = new VillageWorld(this.heroAnims.get('diep_van_sinh')!, pack);

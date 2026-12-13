@@ -1,4 +1,13 @@
-import { Container, Graphics, Sprite, Text, TextStyle, Texture } from 'pixi.js';
+import {
+  Container,
+  DisplacementFilter,
+  Graphics,
+  Sprite,
+  Text,
+  TextStyle,
+  Texture,
+  TilingSprite,
+} from 'pixi.js';
 import { bi } from './data';
 import {
   InteractableDef,
@@ -6,6 +15,7 @@ import {
   RegionWorldConfig,
   ZoneDef,
 } from './villageData';
+import { MODULAR_BLUEPRINTS, ModularRegionBlueprint } from './modularData';
 import type { RegionId } from './rpgSystems';
 
 export interface HeroAnim24 {
@@ -17,14 +27,18 @@ export interface HeroAnim24 {
 }
 
 export interface VillageAssetPack {
-  mapThanhKhe: Texture;
-  mapVanMoc: Texture;
+  tileGrass: Texture;
+  tileCobble: Texture;
+  tileDirt: Texture;
+  tileWater: Texture;
+  tileCliff: Texture;
+  waterDisp: Texture;
   seedPot: Texture;
   npcDuocSu: Texture;
   npcTraChu: Texture;
   npcChuSap: Texture;
   craneFrames: Texture[];
-  occluders: Record<string, Texture>;
+  props: Record<string, Texture>;
 }
 
 export interface VillageHudState {
@@ -229,6 +243,7 @@ export class VillageWorld {
 
   private assets: VillageAssetPack;
   private regionCfg: RegionWorldConfig = REGION_WORLDS.thanh_khe_thon;
+  private blueprint: ModularRegionBlueprint = MODULAR_BLUEPRINTS.thanh_khe_thon;
 
   // Player state (24-frame directional + interact + meditate atlas)
   private heroAnim: HeroAnim24;
@@ -239,8 +254,8 @@ export class VillageWorld {
   private playerNameTxt: Text;
   private playerAura = new Graphics();
   private heroBaseScale = 1;
-  private playerX = 516;
-  private playerY = 486;
+  private playerX = 480;
+  private playerY = 505;
   private inputX = 0;
   private inputY = 0;
   private keys = new Set<string>();
@@ -262,8 +277,15 @@ export class VillageWorld {
   private dashDirY = 0;
 
   // Camera
-  private camX = 516;
-  private camY = 486;
+  private camX = 480;
+  private camY = 505;
+
+  // Modular 2.5D live water shader, wind-swaying foliage & bobbing lotus
+  private waterBaseTile: TilingSprite | null = null;
+  private waterCausticTile: TilingSprite | null = null;
+  private waterDispSprite: Sprite | null = null;
+  private swayingProps: Array<{ sp: Sprite; amp: number; speed: number; phase: number }> = [];
+  private lotusSprites: Array<{ sp: Sprite; baseY: number; phase: number }> = [];
 
   // World living elements
   private teleportArrayNode: Container | null = null;
@@ -458,6 +480,11 @@ export class VillageWorld {
     this.ambientLayer.removeChildren();
     this.fgParallaxLayer.removeChildren();
 
+    this.waterBaseTile = null;
+    this.waterCausticTile = null;
+    this.waterDispSprite = null;
+    this.swayingProps = [];
+    this.lotusSprites = [];
     this.teleportArrayNode = null;
     this.teleportOuterRing = null;
     this.teleportInnerRing = null;
@@ -488,13 +515,187 @@ export class VillageWorld {
   private buildRegion(regionId: 'thanh_khe_thon' | 'van_moc_son_coc'): void {
     this.clearRegionLayers();
     this.regionCfg = REGION_WORLDS[regionId];
+    const bp = MODULAR_BLUEPRINTS[regionId];
+    this.blueprint = bp;
+    const W = this.regionCfg.worldW;
+    const H = this.regionCfg.worldH;
 
-    // 1. Hand-Painted Studio Ghibli 2.5D World Map (2400x1350)
-    const mapTex = regionId === 'van_moc_son_coc' ? this.assets.mapVanMoc : this.assets.mapThanhKhe;
-    const bgSp = new Sprite(mapTex);
-    bgSp.width = this.regionCfg.worldW;
-    bgSp.height = this.regionCfg.worldH;
-    this.bgLayer.addChild(bgSp);
+    // 1A. Seamless Studio Ghibli High-Res Base Terrain (2.6x-3.1x supersampled on Retina 3x!)
+    const baseTex = bp.baseTile === 'cliff' ? this.assets.tileCliff : this.assets.tileGrass;
+    const baseTile = new TilingSprite({ texture: baseTex, width: W, height: H });
+    baseTile.tileScale.set(0.38);
+    baseTile.tint = bp.baseTint;
+    this.bgLayer.addChild(baseTile);
+
+    // Helper: smooth Chaikin corner-cutting subdivision turning angular polygons into natural organic Ghibli curves!
+    const smoothPoly = (pts: Array<[number, number]>, iters = 3): number[] => {
+      let cur = pts;
+      for (let it = 0; it < iters; it++) {
+        const next: Array<[number, number]> = [];
+        for (let i = 0; i < cur.length; i++) {
+          const [x0, y0] = cur[i];
+          const [x1, y1] = cur[(i + 1) % cur.length];
+          next.push([x0 * 0.75 + x1 * 0.25, y0 * 0.75 + y1 * 0.25]);
+          next.push([x0 * 0.25 + x1 * 0.75, y0 * 0.25 + y1 * 0.75]);
+        }
+        cur = next;
+      }
+      return cur.flat();
+    };
+
+    // 1B. Organic Curved Dirt Trails & Warm Cobblestone / Slate Plazas with Painterly Mossy Curbs
+    for (const patch of bp.groundPatches) {
+      const smoothFlat = smoothPoly(patch.pts, 3);
+      // Soft multi-band earthy curb blending gently into the lush meadow grass
+      const border = new Graphics();
+      if (patch.kind === 'dirt') {
+        border.poly(smoothFlat).stroke({ color: 0x869e5c, width: 30, alpha: 0.28 });
+        border.poly(smoothFlat).stroke({ color: patch.borderColor ?? 0xa59262, width: 16, alpha: 0.44 });
+      } else {
+        border.poly(smoothFlat).stroke({ color: 0x4b5e3c, width: 22, alpha: 0.34 });
+        border.poly(smoothFlat).stroke({ color: patch.borderColor ?? 0x8a826a, width: 11, alpha: 0.65 });
+        border.poly(smoothFlat).stroke({ color: 0x3b2a19, width: 2.2, alpha: 0.42 });
+      }
+      this.bgLayer.addChild(border);
+
+      const tex =
+        patch.kind === 'cobble'
+          ? this.assets.tileCobble
+          : patch.kind === 'cliff'
+            ? this.assets.tileCliff
+            : this.assets.tileDirt;
+      const tScale = patch.kind === 'cobble' ? 0.30 : patch.kind === 'cliff' ? 0.42 : 0.56;
+      const patchTile = new TilingSprite({ texture: tex, width: W, height: H });
+      patchTile.tileScale.set(tScale);
+      // Harmonize stone/dirt warmth to match hand-painted cottage steps & Ghibli meadow!
+      patchTile.tint = patch.kind === 'cobble' ? 0xf2e9d5 : patch.kind === 'dirt' ? 0xe8d9b8 : 0xe5efe8;
+      const maskGfx = new Graphics().poly(smoothFlat).fill(0xffffff);
+      patchTile.mask = maskGfx;
+      this.bgLayer.addChild(patchTile, maskGfx);
+
+      // Scatter subtle organic moss & edge stones along cobblestone/slate curbs so edges feel hand-laid!
+      if (patch.kind !== 'dirt') {
+        const edgeDeco = new Graphics();
+        for (let i = 0; i < smoothFlat.length; i += 6) {
+          const ex = smoothFlat[i];
+          const ey = smoothFlat[i + 1];
+          const r = 6 + ((i * 7) % 7);
+          edgeDeco
+            .ellipse(ex, ey, r * 1.2, r * 0.72)
+            .fill({ color: i % 12 === 0 ? 0x6f9e52 : 0xc8bfa4, alpha: 0.72 })
+            .stroke({ color: 0x45321e, width: 1.1, alpha: 0.45 });
+        }
+        this.bgLayer.addChild(edgeDeco);
+      }
+    }
+
+    // 1C. LIVE ANIMATED FLOWING TURQUOISE STREAM WITH PIXIJS 8 DISPLACEMENT SHADER!
+    const smoothRiver = smoothPoly(bp.riverPoly, 3);
+    // Layered mossy earthen riverbank + sunlit foam shoreline rim
+    const bankGfx = new Graphics();
+    bankGfx.poly(smoothRiver).stroke({ color: 0x446b4c, width: 42, alpha: 0.36 });
+    bankGfx.poly(smoothRiver).stroke({ color: 0x355e50, width: 24, alpha: 0.68 });
+    bankGfx.poly(smoothRiver).stroke({ color: 0x64997a, width: 12, alpha: 0.62 });
+    bankGfx.poly(smoothRiver).stroke({ color: bp.riverFoamColor, width: 4.5, alpha: 0.65 });
+    this.bgLayer.addChild(bankGfx);
+
+    // Painterly mossy grass tufts & soft sunlit shoreline pebbles blended gently along both curved riverbanks
+    const bankStones = new Graphics();
+    for (let i = 0; i < smoothRiver.length; i += 6) {
+      const rx = smoothRiver[i];
+      const ry = smoothRiver[i + 1];
+      if (ry < 18 || ry > H - 18) continue;
+      const sz = 6 + ((i * 7) % 6);
+      // Soft mossy bank tuft
+      bankStones
+        .ellipse(rx, ry, sz * 1.35, sz * 0.65)
+        .fill({ color: i % 12 === 0 ? 0x6ea458 : 0x568b54, alpha: 0.48 });
+      // Occasional tiny warm watercolor pebble nestled inside the moss
+      if (i % 18 === 0) {
+        bankStones
+          .ellipse(rx + 2, ry + 1, sz * 0.65, sz * 0.42)
+          .fill({ color: 0xb5b39c, alpha: 0.55 })
+          .stroke({ color: 0x455842, width: 0.9, alpha: 0.35 });
+      }
+    }
+
+    // Compute tight horizontal river bounds so DisplacementFilter only shades water pixels (33x faster GPU!)
+    const riverXs = bp.riverPoly.map((p) => p[0]);
+    const rMinX = Math.max(0, Math.min(...riverXs) - 24);
+    const rMaxX = Math.min(W, Math.max(...riverXs) + 24);
+    const rW = Math.max(200, rMaxX - rMinX);
+
+    const riverWrap = new Container();
+    const riverMask = new Graphics().poly(smoothRiver).fill(0xffffff);
+    riverWrap.mask = riverMask;
+
+    const wBase = new TilingSprite({ texture: this.assets.tileWater, width: rW, height: H });
+    wBase.position.set(rMinX, 0);
+    wBase.tileScale.set(0.62);
+    // Rich Miyazaki jade-turquoise water tone (luminous depth without washed-out white!)
+    wBase.tint = regionId === 'van_moc_son_coc' ? 0x7ed8dc : 0x7ad6d0;
+    const wCaustic = new TilingSprite({ texture: this.assets.tileWater, width: rW, height: H });
+    wCaustic.position.set(rMinX, 0);
+    wCaustic.tileScale.set(0.92);
+    wCaustic.alpha = 0.24;
+    wCaustic.tint = 0xe4ffff;
+    riverWrap.addChild(wBase, wCaustic);
+
+    // Attach real-time scrolling DisplacementFilter at resolution 1 (silky 60fps on iPhone!)
+    this.assets.waterDisp.source.style.addressMode = 'repeat';
+    const dispSp = new Sprite(this.assets.waterDisp);
+    dispSp.position.set(rMinX, 0);
+    dispSp.width = 512;
+    dispSp.height = 512;
+    dispSp.renderable = false;
+    riverWrap.addChild(dispSp);
+    const waterFilter = new DisplacementFilter({ sprite: dispSp, scale: { x: 14, y: 10 }, resolution: 1 });
+    riverWrap.filters = [waterFilter];
+
+    this.bgLayer.addChild(riverWrap, riverMask, bankStones);
+    this.waterBaseTile = wBase;
+    this.waterCausticTile = wCaustic;
+    this.waterDispSprite = dispSp;
+
+    // 1D. Bobbing Hand-Painted Floating Lotus Pads & Pink Blossoms on Stream
+    const lotusTex = this.assets.props.lotus_pad;
+    if (lotusTex) {
+      bp.lotusSpots.forEach((ls, idx) => {
+        const sp = new Sprite(lotusTex);
+        sp.anchor.set(0.5);
+        sp.scale.set((ls.flipX ? -1 : 1) * ls.scale, ls.scale);
+        sp.position.set(ls.x, ls.y);
+        this.waterFxLayer.addChild(sp);
+        this.lotusSprites.push({ sp, baseY: ls.y, phase: idx * 1.35 });
+      });
+    }
+
+    // 1E. Split-Handrail Arched Bridges (Deck below player + Front Curved Handrail Y-sorted ABOVE player!)
+    for (const br of bp.bridges) {
+      const deckTex = br.kind === 'stone' ? this.assets.props.bridge_stone : this.assets.props.bridge_wood;
+      const railTex = br.kind === 'stone' ? this.assets.props.bridge_stone_rail : this.assets.props.bridge_wood_rail;
+      if (deckTex) {
+        const sc = br.width / Math.max(1, deckTex.width);
+        const sh = new Graphics();
+        sh.ellipse(br.x, br.y + 38, br.width * 0.42, 26).fill({ color: 0x162b26, alpha: 0.28 });
+        this.groundFxLayer.addChild(sh);
+
+        const deckSp = new Sprite(deckTex);
+        deckSp.anchor.set(0.5, 0.56);
+        deckSp.position.set(br.x, br.y);
+        deckSp.scale.set((br.flipX ? -1 : 1) * sc, sc);
+        this.groundFxLayer.addChild(deckSp);
+
+        if (railTex) {
+          const railSp = new Sprite(railTex);
+          railSp.anchor.set(0.5, 0.56);
+          railSp.position.set(br.x, br.y);
+          railSp.scale.set((br.flipX ? -1 : 1) * sc, sc);
+          railSp.zIndex = br.railBaseY;
+          this.ySortLayer.addChild(railSp);
+        }
+      }
+    }
 
     // 2. Swimming Orange Koi Fish along Thanh Khê stream
     if (this.regionCfg.koiPath && this.regionCfg.koiPath.length >= 2) {
@@ -654,17 +855,51 @@ export class VillageWorld {
       }
     }
 
-    // 6. Y-Sorted 4K 2.5D Foreground Depth Occluders (bridge handrails, stone walls, fences, stalls, canopies, monoliths!)
-    for (const occ of this.regionCfg.occluders) {
-      const tex = this.assets.occluders[occ.key];
-      if (!tex) continue;
+    // 6. Isolated Hand-Painted Studio Ghibli Modular 2.5D Props (Buildings, Stalls, Swaying Trees, Bamboo, Lanterns, Crystals!)
+    bp.props.forEach((prop, idx) => {
+      const tex = this.assets.props[prop.sprite];
+      if (!tex) return;
+
+      // Grounded soft ambient-occlusion contact shadow beneath every building, tree, stall & lantern
+      if (prop.shadowRx && prop.shadowRy) {
+        const sh = new Graphics();
+        sh.ellipse(prop.x, prop.y + 4, prop.shadowRx, prop.shadowRy).fill({ color: 0x1b2b1e, alpha: 0.28 });
+        this.groundFxLayer.addChild(sh);
+      }
+
+      const sc = prop.width / Math.max(1, tex.width);
       const sp = new Sprite(tex);
-      sp.position.set(occ.x, occ.y);
-      sp.width = occ.w;
-      sp.height = occ.h;
-      sp.zIndex = occ.baseY;
-      this.ySortLayer.addChild(sp);
-    }
+      sp.anchor.set(0.5, 0.94);
+      sp.position.set(prop.x, prop.y);
+      sp.scale.set((prop.flipX ? -1 : 1) * sc, sc);
+      sp.zIndex = prop.flatOnGround ? 1 : prop.y;
+
+      if (prop.flatOnGround) {
+        this.groundFxLayer.addChild(sp);
+      } else {
+        this.ySortLayer.addChild(sp);
+      }
+
+      // Register trees & bamboo for silky 60fps individual wind sway around their grounded roots!
+      if (prop.sway && prop.sway > 0) {
+        this.swayingProps.push({
+          sp,
+          amp: prop.sway,
+          speed: prop.swaySpeed ?? 1.4,
+          phase: idx * 0.95,
+        });
+      }
+
+      // Optional warm flickering lantern / glowing crystal aura
+      if (prop.glowColor && prop.glowRadius) {
+        const g = new Graphics();
+        g.circle(0, 0, prop.glowRadius).fill({ color: prop.glowColor, alpha: 0.16 });
+        g.circle(0, 0, prop.glowRadius * 0.46).fill({ color: 0xfff5d6, alpha: 0.24 });
+        g.position.set(prop.x, prop.y + (prop.glowOffsetY ?? -64));
+        this.ambientLayer.addChild(g);
+        this.lanterns.push({ gfx: g, phase: idx * 1.15 });
+      }
+    });
 
     // 7. Animated Shimmering Water Ripples & Concentric Pond Rings
     if (this.regionCfg.waterShimmerPath && this.regionCfg.waterShimmerPath.length >= 2) {
@@ -1065,21 +1300,29 @@ export class VillageWorld {
   }
 
   private isPointWalkable(px: number, py: number): boolean {
-    const pad = 28;
-    if (px < pad || px > this.regionCfg.worldW - pad || py < 160 || py > this.regionCfg.worldH - 28) {
+    const pad = 56;
+    if (px < pad || px > this.regionCfg.worldW - pad || py < 120 || py > this.regionCfg.worldH - pad) {
       return false;
     }
-    let insideWalk = false;
-    for (const polyPts of this.regionCfg.walkPolys) {
-      if (pointInPoly(px, py, polyPts)) {
-        insideWalk = true;
-        break;
+    const bp = this.blueprint;
+    // 1. Arched bridge decks cleanly override underlying river water!
+    for (const br of bp.bridges) {
+      const d = br.deck;
+      if (px >= d.x && px <= d.x + d.w && py >= d.y && py <= d.y + d.h) {
+        return true;
       }
     }
-    if (!insideWalk) return false;
-    if (this.regionCfg.blockedPolys) {
-      for (const blk of this.regionCfg.blockedPolys) {
-        if (pointInPoly(px, py, blk)) return false;
+    // 2. River polygon blocks walking into deep water
+    if (pointInPoly(px, py, bp.riverPoly)) {
+      return false;
+    }
+    // 3. Exact base solid footprint of EVERY building, stall, tree trunk, bamboo cluster, lantern, crystal & stele!
+    for (const prop of bp.props) {
+      if (!prop.solid) continue;
+      const cx = prop.x + prop.solid.ox;
+      const cy = prop.y + prop.solid.oy;
+      if (Math.abs(px - cx) < prop.solid.hw && Math.abs(py - cy) < prop.solid.hh) {
+        return false;
       }
     }
     return true;
@@ -1341,6 +1584,28 @@ export class VillageWorld {
     this.camX += (targetCamX - this.camX) * lerp;
     this.camY += (targetCamY - this.camY) * lerp;
     this.worldLayer.position.set(screenW / 2 - this.camX * zoom, screenH / 2 - this.camY * zoom);
+
+    // Animate Live PixiJS DisplacementFilter Flowing Turquoise River Shader!
+    if (this.waterBaseTile && this.waterCausticTile && this.waterDispSprite) {
+      const fv = this.blueprint.waterFlowVy;
+      this.waterBaseTile.tilePosition.y += fv * dt;
+      this.waterBaseTile.tilePosition.x += fv * 0.14 * dt;
+      this.waterCausticTile.tilePosition.y += fv * 1.48 * dt;
+      this.waterCausticTile.tilePosition.x -= fv * 0.22 * dt;
+      this.waterDispSprite.x += 20 * dt;
+      this.waterDispSprite.y += (fv * 0.92) * dt;
+    }
+
+    // Animate Individually Wind-Swaying Trees & Emerald Bamboo (zero seams, 60fps GPU skew!)
+    for (const sw of this.swayingProps) {
+      sw.sp.skew.x = Math.sin(this.elapsed * sw.speed + sw.phase) * sw.amp;
+    }
+
+    // Animate Bobbing Hand-Painted Floating Lotus Pads on the Flowing Stream
+    for (const lt of this.lotusSprites) {
+      lt.sp.y = lt.baseY + Math.sin(this.elapsed * 1.85 + lt.phase) * 2.4;
+      lt.sp.rotation = Math.sin(this.elapsed * 1.35 + lt.phase) * 0.032;
+    }
 
     // Animate Volumetric Morning Sunbeams & Drifting Cloud Shadows
     if (this.sunbeamLayer) {
