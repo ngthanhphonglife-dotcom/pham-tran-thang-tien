@@ -136,18 +136,10 @@ export const MODULAR_BLUEPRINTS: Record<'thanh_khe_thon' | 'van_moc_son_coc', Mo
         kind: 'cobble',
         borderColor: 0x7e7660,
         pts: [
-          [270, 395], [665, 395], [680, 560], [600, 588], [320, 588], [260, 535],
+          [270, 395], [665, 395], [680, 565], [600, 595], [320, 595], [260, 535],
         ],
       },
-      // 2. Teleportation Array circular stone forecourt
-      {
-        kind: 'cobble',
-        borderColor: 0x7e7660,
-        pts: [
-          [605, 608], [768, 608], [795, 672], [755, 738], [615, 738], [585, 672],
-        ],
-      },
-      // 3. Village Apothecary (Y Quán) cobblestone courtyard
+      // 2. Village Apothecary (Y Quán) cobblestone courtyard
       {
         kind: 'cobble',
         borderColor: 0x7e7660,
@@ -155,7 +147,7 @@ export const MODULAR_BLUEPRINTS: Record<'thanh_khe_thon' | 'van_moc_son_coc', Mo
           [1235, 365], [1625, 365], [1640, 560], [1220, 560],
         ],
       },
-      // 4. Tea Pavilion (Trà Quán) stone terrace
+      // 3. Tea Pavilion (Trà Quán) stone terrace
       {
         kind: 'cobble',
         borderColor: 0x7e7660,
@@ -163,12 +155,20 @@ export const MODULAR_BLUEPRINTS: Record<'thanh_khe_thon' | 'van_moc_son_coc', Mo
           [1840, 425], [2210, 425], [2225, 635], [1830, 635],
         ],
       },
-      // 5. Sương Lam Market wide sunlit cobblestone square
+      // 4. Sương Lam Market wide sunlit cobblestone square
       {
         kind: 'cobble',
         borderColor: 0x7e7660,
         pts: [
           [220, 880], [895, 880], [920, 1175], [205, 1175],
+        ],
+      },
+      // 5. Cổ Trận Bí Cảnh — Secluded ancient slate Teleportation Sanctuary hidden deep behind the Bamboo Grove!
+      {
+        kind: 'cliff',
+        borderColor: 0x56746a,
+        pts: [
+          [1985, 1020], [2245, 1020], [2280, 1150], [2235, 1280], [1995, 1280], [1955, 1150],
         ],
       },
     ],
@@ -266,26 +266,32 @@ export const MODULAR_BLUEPRINTS: Record<'thanh_khe_thon' | 'van_moc_son_coc', Mo
         glowOffsetY: -94,
         glowRadius: 62,
       },
-      // 5. Bamboo Grove Ancient Sword-Stele & Woven Meditation Mat
+      // 5. Bamboo Grove Meditation Spot (relocated along peaceful west bamboo glade)
       {
         sprite: 'ancient_stele',
-        x: 2010,
-        y: 1072,
-        width: 158,
-        shadowRx: 58,
-        shadowRy: 18,
-        solid: { ox: 0, oy: -22, hw: 44, hh: 24 },
+        x: 1730,
+        y: 1035,
+        width: 146,
+        shadowRx: 52,
+        shadowRy: 16,
+        solid: { ox: 0, oy: -20, hw: 40, hh: 22 },
         glowColor: 0x72f2c0,
-        glowOffsetY: -90,
-        glowRadius: 64,
+        glowOffsetY: -84,
+        glowRadius: 58,
       },
       {
         sprite: 'meditate_mat',
-        x: 1935,
-        y: 1152,
-        width: 130,
+        x: 1730,
+        y: 1120,
+        width: 132,
         flatOnGround: true,
       },
+
+      // 6. CỔ TRẬN BÍ CẢNH — Secret Ancient Teleportation Sanctuary hidden deep behind dense Bamboo Forest!
+      { sprite: 'vm_crystal', x: 1968, y: 1038, width: 118, shadowRx: 42, shadowRy: 14, solid: { ox: 0, oy: -14, hw: 30, hh: 18 }, glowColor: 0x4ef5bc, glowOffsetY: -56, glowRadius: 72 },
+      { sprite: 'vm_crystal', x: 2258, y: 1038, width: 122, flipX: true, shadowRx: 44, shadowRy: 14, solid: { ox: 0, oy: -14, hw: 30, hh: 18 }, glowColor: 0x5be8ff, glowOffsetY: -58, glowRadius: 74 },
+      { sprite: 'ancient_stele', x: 1978, y: 1245, width: 128, flipX: true, shadowRx: 44, shadowRy: 15, solid: { ox: 0, oy: -18, hw: 32, hh: 20 }, glowColor: 0x67f2c2, glowOffsetY: -78, glowRadius: 58 },
+      { sprite: 'ancient_stele', x: 2248, y: 1245, width: 128, shadowRx: 44, shadowRy: 15, solid: { ox: 0, oy: -18, hw: 32, hh: 20 }, glowColor: 0x67f2c2, glowOffsetY: -78, glowRadius: 58 },
 
       // === STONE VILLAGE LANTERNS (with warm flickering glow halos!) ===
       { sprite: 'stone_lantern', x: 678, y: 528, width: 66, shadowRx: 22, shadowRy: 9, solid: { ox: 0, oy: -10, hw: 18, hh: 12 }, glowColor: 0xffd578, glowOffsetY: -66, glowRadius: 56 },
@@ -312,13 +318,13 @@ export const MODULAR_BLUEPRINTS: Record<'thanh_khe_thon' | 'van_moc_son_coc', Mo
       { sprite: 'peach_tree', x: 2265, y: 390, width: 245, sway: 0.025, swaySpeed: 1.5, shadowRx: 84, shadowRy: 22, solid: { ox: 0, oy: -18, hw: 26, hh: 18 } },
       { sprite: 'peach_tree', x: 2275, y: 655, width: 220, flipX: true, sway: 0.023, swaySpeed: 1.4, shadowRx: 76, shadowRy: 20, solid: { ox: 0, oy: -16, hw: 24, hh: 16 } },
 
-      // Lush Emerald Bamboo Grove (South-East)
+      // Lush Emerald Bamboo Forest screening the Secret Teleportation Sanctuary!
       { sprite: 'bamboo_clump', x: 1795, y: 845, width: 195, sway: 0.032, swaySpeed: 1.65, shadowRx: 64, shadowRy: 18, solid: { ox: 0, oy: -14, hw: 34, hh: 16 } },
-      { sprite: 'bamboo_clump', x: 1955, y: 825, width: 205, flipX: true, sway: 0.03, swaySpeed: 1.55, shadowRx: 66, shadowRy: 18, solid: { ox: 0, oy: -14, hw: 36, hh: 16 } },
-      { sprite: 'bamboo_clump', x: 2135, y: 865, width: 210, sway: 0.032, swaySpeed: 1.75, shadowRx: 68, shadowRy: 18, solid: { ox: 0, oy: -14, hw: 36, hh: 16 } },
-      { sprite: 'bamboo_clump', x: 2260, y: 1030, width: 215, flipX: true, sway: 0.03, swaySpeed: 1.6, shadowRx: 68, shadowRy: 18, solid: { ox: 0, oy: -14, hw: 36, hh: 16 } },
-      { sprite: 'bamboo_clump', x: 2240, y: 1235, width: 220, sway: 0.032, swaySpeed: 1.7, shadowRx: 70, shadowRy: 18, solid: { ox: 0, oy: -14, hw: 38, hh: 16 } },
-      { sprite: 'bamboo_clump', x: 1685, y: 1275, width: 195, flipX: true, sway: 0.028, swaySpeed: 1.5, shadowRx: 64, shadowRy: 18, solid: { ox: 0, oy: -14, hw: 34, hh: 16 } },
+      { sprite: 'bamboo_clump', x: 1965, y: 835, width: 210, flipX: true, sway: 0.03, swaySpeed: 1.55, shadowRx: 66, shadowRy: 18, solid: { ox: 0, oy: -14, hw: 36, hh: 16 } },
+      { sprite: 'bamboo_clump', x: 2145, y: 855, width: 215, sway: 0.032, swaySpeed: 1.75, shadowRx: 68, shadowRy: 18, solid: { ox: 0, oy: -14, hw: 36, hh: 16 } },
+      { sprite: 'bamboo_clump', x: 2320, y: 955, width: 215, flipX: true, sway: 0.03, swaySpeed: 1.6, shadowRx: 68, shadowRy: 18, solid: { ox: 0, oy: -14, hw: 36, hh: 16 } },
+      { sprite: 'bamboo_clump', x: 1860, y: 985, width: 195, sway: 0.03, swaySpeed: 1.65, shadowRx: 64, shadowRy: 18, solid: { ox: 0, oy: -14, hw: 32, hh: 16 } },
+      { sprite: 'bamboo_clump', x: 1855, y: 1275, width: 195, flipX: true, sway: 0.028, swaySpeed: 1.5, shadowRx: 64, shadowRy: 18, solid: { ox: 0, oy: -14, hw: 34, hh: 16 } },
       { sprite: 'jade_tree', x: 1465, y: 820, width: 190, sway: 0.021, swaySpeed: 1.3, shadowRx: 66, shadowRy: 18, solid: { ox: 0, oy: -16, hw: 24, hh: 16 } },
     ],
   },

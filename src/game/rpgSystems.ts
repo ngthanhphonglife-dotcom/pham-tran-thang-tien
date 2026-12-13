@@ -110,15 +110,15 @@ export const WORLD_REGIONS: RegionDef[] = [
     name: { vi: 'Thanh Khê Thôn', en: 'Thanh Khê Village' },
     realmReq: 0,
     playable: true,
-    mapPin: { xPct: 19.5, yPct: 76.5 },
+    mapPin: { xPct: 24.0, yPct: 58.0 },
     mapArt: './art/m5_map_thanh_khe.jpg',
     desc: {
       vi: 'Sơn thôn yên bình bên dòng suối ngọc — nơi khởi đầu tiên duyên và rèn nền tảng tu đạo.',
       en: 'Peaceful mountain village beside the jade stream — where your immortal path begins.',
     },
     activities: {
-      vi: 'Hạt Giống Kỳ Lạ · Câu Cá · Y Quán · Trà Quán · Phường Thị · Rừng Trúc',
-      en: 'Mysterious Seed · Fishing · Apothecary · Tea House · Market · Bamboo Grove',
+      vi: 'Hạt Giống Kỳ Lạ · Câu Cá · Y Quán · Trà Quán · Phường Thị · Cổ Trận Bí Cảnh',
+      en: 'Mysterious Seed · Fishing · Apothecary · Tea House · Market · Secret Array',
     },
   },
   {
@@ -126,7 +126,7 @@ export const WORLD_REGIONS: RegionDef[] = [
     name: { vi: 'Vân Mộc Sơn Cốc', en: 'Cloudwood Spirit Valley' },
     realmReq: 1,
     playable: true,
-    mapPin: { xPct: 44.5, yPct: 52.0 },
+    mapPin: { xPct: 48.0, yPct: 45.0 },
     mapArt: './art/m5_map_van_moc.jpg',
     desc: {
       vi: 'Thung lũng mây phủ giàu linh thảo quý, quặng Bích Ngọc và Tụ Linh Trận cổ ngàn năm.',
@@ -142,10 +142,10 @@ export const WORLD_REGIONS: RegionDef[] = [
     name: { vi: 'Huyền Ngọc Thủy Các', en: 'Mystic Jade Pavilions' },
     realmReq: 2,
     playable: false,
-    mapPin: { xPct: 69.0, yPct: 73.0 },
+    mapPin: { xPct: 62.0, yPct: 66.0 },
     desc: {
-      vi: 'Hồ sen ngọc bích mờ sương với thủy các nổi, Trân Bảo Các và bí cảnh Trúc Cơ (sắp mở v2.0).',
-      en: 'Misty jade lotus lake with floating water pavilions & Foundation trials (coming v2.0).',
+      vi: 'Hồ sen ngọc bích mờ sương với thủy các nổi, Trân Bảo Các và bí cảnh Trúc Cơ (sắp mở).',
+      en: 'Misty jade lotus lake with floating water pavilions & Foundation trials (coming soon).',
     },
     activities: {
       vi: 'Tầm Bảo Hồ Sen · Linh Ngư Quý · Trân Bảo Các · Thí Luyện Trúc Cơ',
@@ -157,7 +157,7 @@ export const WORLD_REGIONS: RegionDef[] = [
     name: { vi: 'Linh Tiêu Tiên Sơn', en: 'Cloudspire Immortal Peak' },
     realmReq: 3,
     playable: false,
-    mapPin: { xPct: 79.5, yPct: 26.5 },
+    mapPin: { xPct: 74.0, yPct: 30.0 },
     desc: {
       vi: 'Đỉnh tiên sơn vươn trên biển mây hoàng hôn — thánh địa tông môn Kim Đan (sắp mở v2.0).',
       en: 'Towering golden peak above the clouds — Golden Core sect sanctuary (coming v2.0).',

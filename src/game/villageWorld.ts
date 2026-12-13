@@ -268,13 +268,25 @@ export class VillageWorld {
   private meditating = false;
   private speedMult = 1.0;
 
-  // Dash (Khinh Công)
+  // Dash (Khinh Công) + Afterimage Ghosts
   private dashTimer = 0;
   private dashCooldown = 0;
   private readonly dashDuration = 0.24;
   private readonly dashMaxCd = 2.4;
   private dashDirX = 1;
   private dashDirY = 0;
+  private dashGhostTimer = 0;
+  private dashGhosts: Array<{ sp: Sprite; life: number; maxLife: number }> = [];
+
+  // Cinematic 3-Phase Ancient Teleportation Light-Pillar VFX (Phàm Nhân Tu Tiên style!)
+  private tpSeqTimer = 0;
+  private readonly tpSeqDuration = 1.55;
+  private tpSeqSwitched = false;
+  private tpSeqMidCb: (() => void) | null = null;
+  private tpSeqDoneCb: (() => void) | null = null;
+  private tpSeqFlashCb: ((alpha: number, phase: 'charge' | 'peak' | 'arrive') => void) | null = null;
+  private tpBeamGfx: Graphics | null = null;
+  private tpRuneGfx: Graphics | null = null;
 
   // Camera
   private camX = 480;
@@ -411,10 +423,133 @@ export class VillageWorld {
     return this.regionCfg;
   }
 
-  playHeroAction(duration = 0.68): void {
+  playHeroAction(duration = 0.68, targetX?: number): void {
     this.meditating = false;
     this.actionDuration = duration;
     this.actionTimer = duration;
+    if (typeof targetX === 'number' && Math.abs(targetX - this.playerX) > 4) {
+      this.facing = targetX >= this.playerX ? 1 : -1;
+    } else {
+      const near = this.getNearbyInteractable();
+      if (near && Math.abs(near.x - this.playerX) > 4) {
+        this.facing = near.x >= this.playerX ? 1 : -1;
+      }
+    }
+  }
+
+  /**
+   * Plays a 3-phase cinematic Xianxia Ancient Teleportation Array sequence:
+   * 1) Sacred rune spin + spiral Qi ascent + rising Jade-Gold Light Pillar (0..0.72s)
+   * 2) Sky-piercing radiance peak + seamless realm swap (0.72s)
+   * 3) Descending beam + arrival shockwave & petals on destination array (0.72..1.55s)
+   */
+  playTeleportSequence(
+    onMidpointSwitch: () => void,
+    onFlash?: (alpha: number, phase: 'charge' | 'peak' | 'arrive') => void,
+    onComplete?: () => void
+  ): boolean {
+    if (this.tpSeqTimer > 0) return false;
+    this.meditating = false;
+    this.actionTimer = 0;
+    this.dashTimer = 0;
+    this.tpSeqTimer = this.tpSeqDuration;
+    this.tpSeqSwitched = false;
+    this.tpSeqMidCb = onMidpointSwitch;
+    this.tpSeqFlashCb = onFlash ?? null;
+    this.tpSeqDoneCb = onComplete ?? null;
+    this.ensureTeleportBeamNodes();
+    this.spawnTeleportBurst(this.playerX, this.playerY, 0x6ef7c8, 18);
+    return true;
+  }
+
+  isTeleporting(): boolean {
+    return this.tpSeqTimer > 0;
+  }
+
+  private ensureTeleportBeamNodes(): void {
+    if (!this.tpRuneGfx || this.tpRuneGfx.destroyed) {
+      this.tpRuneGfx = new Graphics();
+      this.groundFxLayer.addChild(this.tpRuneGfx);
+    }
+    if (!this.tpBeamGfx || this.tpBeamGfx.destroyed) {
+      this.tpBeamGfx = new Graphics();
+      this.fxLayer.addChild(this.tpBeamGfx);
+    }
+  }
+
+  private spawnTeleportBurst(cx: number, cy: number, color: number, count: number): void {
+    for (let i = 0; i < count; i++) {
+      const g = new Graphics();
+      g.circle(0, 0, 2.5 + Math.random() * 3.5).fill({ color: i % 2 === 0 ? color : 0xffe896, alpha: 0.95 });
+      const ang = (Math.PI * 2 * i) / count + Math.random() * 0.25;
+      const rad = 18 + Math.random() * 44;
+      g.position.set(cx + Math.cos(ang) * rad, cy + Math.sin(ang) * rad * 0.52 - 6);
+      this.fxLayer.addChild(g);
+      this.particles.push({
+        gfx: g,
+        vx: Math.cos(ang) * (22 + Math.random() * 45),
+        vy: -95 - Math.random() * 140,
+        life: 0.72 + Math.random() * 0.3,
+        maxLife: 0.95,
+      });
+    }
+  }
+
+  private renderTeleportBeam(px: number, py: number, p: number, phase: 'charge' | 'arrive'): void {
+    const rune = this.tpRuneGfx;
+    const beam = this.tpBeamGfx;
+    if (!rune || !beam) return;
+    rune.clear();
+    beam.clear();
+
+    const intensity = phase === 'charge' ? Math.sin(p * Math.PI * 0.5) : Math.max(0, 1 - p);
+    const beamW = phase === 'charge' ? 28 + intensity * 68 : 94 * (1 - p * 0.78);
+    const beamH = 680;
+
+    // 1. Expanding Sacred Ancient Rune Circle & Arrival Shockwave on Ground
+    const baseR = phase === 'charge' ? 58 + p * 54 : 84 + p * 75;
+    rune
+      .ellipse(px, py, baseR, baseR * 0.54)
+      .fill({ color: 0x52f2c0, alpha: 0.16 * intensity })
+      .stroke({ color: 0xffe594, width: 3.2, alpha: 0.9 * intensity });
+    rune
+      .ellipse(px, py, baseR * 0.74, baseR * 0.4)
+      .stroke({ color: 0x7ef7ce, width: 2.2, alpha: 0.85 * intensity });
+
+    // Rotating 8-point sacred runes around hero
+    const rot = this.elapsed * (phase === 'charge' ? 5.5 : 3.2);
+    for (let i = 0; i < 8; i++) {
+      const a = rot + (Math.PI * 2 * i) / 8;
+      const rx = px + Math.cos(a) * baseR * 0.88;
+      const ry = py + Math.sin(a) * baseR * 0.88 * 0.54;
+      rune.circle(rx, ry, 4.2).fill({ color: i % 2 === 0 ? 0xfff3ba : 0x7ef7ce, alpha: 0.92 * intensity });
+    }
+
+    // 2. Sky-Piercing Layered Jade-Gold Light Pillar (Phàm Nhân Tu Tiên style!)
+    if (intensity > 0.04) {
+      // Soft wide emerald-jade spiritual halo
+      beam
+        .rect(px - beamW * 1.15, py - beamH, beamW * 2.3, beamH + 12)
+        .fill({ color: 0x3ef0b8, alpha: 0.22 * intensity });
+      // Mid warm golden-jade column
+      beam
+        .rect(px - beamW * 0.68, py - beamH, beamW * 1.36, beamH + 8)
+        .fill({ color: 0xffe48f, alpha: 0.34 * intensity });
+      // Brilliant luminous core
+      beam
+        .rect(px - beamW * 0.3, py - beamH, beamW * 0.6, beamH + 4)
+        .fill({ color: 0xfffdf0, alpha: 0.68 * intensity });
+
+      // 4 Rising Luminous Qi Rings spiraling up the light column!
+      for (let r = 0; r < 4; r++) {
+        const ringProg = (p * 2.2 + r * 0.25) % 1;
+        const ry = py - ringProg * 360;
+        const rr = beamW * (0.72 + Math.sin(ringProg * Math.PI) * 0.35);
+        beam
+          .ellipse(px, ry, rr, rr * 0.34)
+          .stroke({ color: r % 2 === 0 ? 0xffe896 : 0x8efae0, width: 2.6, alpha: (1 - ringProg) * 0.9 * intensity });
+      }
+    }
   }
 
   setPlayer(
@@ -479,6 +614,9 @@ export class VillageWorld {
     this.fxLayer.removeChildren();
     this.ambientLayer.removeChildren();
     this.fgParallaxLayer.removeChildren();
+    this.dashGhosts = [];
+    this.tpBeamGfx = null;
+    this.tpRuneGfx = null;
 
     this.waterBaseTile = null;
     this.waterCausticTile = null;
@@ -715,29 +853,34 @@ export class VillageWorld {
       }
     }
 
-    // 3. Glowing Ancient Stone Teleportation Array (Truyền Tống Trận)
+    // 3. Glowing Secret Ancient Teleportation Array (Cổ Truyền Tống Trận — Phàm Nhân Tu Tiên style!)
     const tp = this.regionCfg.teleportPos;
     const tpNode = new Container();
     tpNode.position.set(tp.x, tp.y);
 
     const tpBase = new Graphics();
-    tpBase.ellipse(0, 0, 62, 34).fill({ color: 0x3b2b1d, alpha: 0.32 });
-    tpBase.ellipse(0, 0, 56, 30).stroke({ color: 0x56e0b0, width: 2.2, alpha: 0.65 });
+    tpBase.ellipse(0, 0, 88, 48).fill({ color: 0x3ef2be, alpha: 0.12 });
+    tpBase.ellipse(0, 0, 72, 39).fill({ color: 0x223831, alpha: 0.36 });
+    tpBase.ellipse(0, 0, 68, 37).stroke({ color: 0x56e8b8, width: 2.5, alpha: 0.78 });
+    tpBase.ellipse(0, 0, 58, 31).stroke({ color: 0xf7d881, width: 1.5, alpha: 0.65 });
     tpNode.addChild(tpBase);
 
     const outer = new Graphics();
     for (let i = 0; i < 8; i++) {
       const a = (Math.PI * 2 * i) / 8;
-      outer.circle(Math.cos(a) * 46, Math.sin(a) * 46, 3.2).fill({ color: 0x9effdc, alpha: 0.85 });
+      outer.circle(Math.cos(a) * 56, Math.sin(a) * 56, 3.8).fill({ color: 0x9effdc, alpha: 0.92 });
+      outer.circle(Math.cos(a) * 56, Math.sin(a) * 56, 6.5).stroke({ color: 0xf7d881, width: 1.1, alpha: 0.6 });
     }
-    outer.circle(0, 0, 46).stroke({ color: 0xf7d881, width: 1.8, alpha: 0.72 });
+    outer.circle(0, 0, 56).stroke({ color: 0xf7d881, width: 2.1, alpha: 0.82 });
+    outer.circle(0, 0, 44).stroke({ color: 0x67f2c2, width: 1.3, alpha: 0.68 });
     outer.scale.set(1, 0.54);
     tpNode.addChild(outer);
 
     const inner = new Graphics();
-    inner.poly([0, -28, 24, 14, -24, 14]).stroke({ color: 0x67f2c2, width: 1.6, alpha: 0.72 });
-    inner.poly([0, 28, 24, -14, -24, -14]).stroke({ color: 0xf6d47e, width: 1.5, alpha: 0.68 });
-    inner.circle(0, 0, 12).fill({ color: 0xa8ffe0, alpha: 0.28 });
+    inner.poly([0, -36, 31, 18, -31, 18]).stroke({ color: 0x67f2c2, width: 1.9, alpha: 0.85 });
+    inner.poly([0, 36, 31, -18, -31, -18]).stroke({ color: 0xf6d47e, width: 1.8, alpha: 0.82 });
+    inner.circle(0, 0, 16).fill({ color: 0xa8ffe0, alpha: 0.35 });
+    inner.circle(0, 0, 16).stroke({ color: 0xffe89e, width: 1.4, alpha: 0.75 });
     inner.scale.set(1, 0.54);
     tpNode.addChild(inner);
 
@@ -1210,14 +1353,28 @@ export class VillageWorld {
   }
 
   triggerDash(): boolean {
-    if (this.dashCooldown > 0) return false;
+    if (this.dashCooldown > 0 || this.tpSeqTimer > 0) return false;
     this.meditating = false;
     this.dashTimer = this.dashDuration;
     this.dashCooldown = this.dashMaxCd;
-    const len = Math.hypot(this.inputX, this.inputY);
+    this.dashGhostTimer = 0;
+
+    let dx = this.inputX;
+    let dy = this.inputY;
+    if (this.keys.has('a') || this.keys.has('arrowleft')) dx -= 1;
+    if (this.keys.has('d') || this.keys.has('arrowright')) dx += 1;
+    if (this.keys.has('w') || this.keys.has('arrowup')) dy -= 1;
+    if (this.keys.has('s') || this.keys.has('arrowdown')) dy += 1;
+    const len = Math.hypot(dx, dy);
     if (len > 0.15) {
-      this.dashDirX = this.inputX / len;
-      this.dashDirY = this.inputY / len;
+      this.dashDirX = dx / len;
+      this.dashDirY = dy / len;
+    } else if (this.dir === 'up') {
+      this.dashDirX = 0;
+      this.dashDirY = -1;
+    } else if (this.dir === 'down') {
+      this.dashDirX = 0;
+      this.dashDirY = 1;
     } else {
       this.dashDirX = this.facing;
       this.dashDirY = 0;
@@ -1393,13 +1550,80 @@ export class VillageWorld {
     if (this.dashCooldown > 0) this.dashCooldown = Math.max(0, this.dashCooldown - dt);
     if (this.actionTimer > 0) this.actionTimer = Math.max(0, this.actionTimer - dt);
 
-    // Combine virtual joystick + keyboard WASD/arrows
-    let mx = this.inputX;
-    let my = this.inputY;
-    if (this.keys.has('a') || this.keys.has('arrowleft')) mx -= 1;
-    if (this.keys.has('d') || this.keys.has('arrowright')) mx += 1;
-    if (this.keys.has('w') || this.keys.has('arrowup')) my -= 1;
-    if (this.keys.has('s') || this.keys.has('arrowdown')) my += 1;
+    // Update fading Khinh Công afterimage ghosts
+    for (let i = this.dashGhosts.length - 1; i >= 0; i--) {
+      const gh = this.dashGhosts[i];
+      gh.life -= dt;
+      if (gh.life <= 0) {
+        gh.sp.parent?.removeChild(gh.sp);
+        gh.sp.destroy();
+        this.dashGhosts.splice(i, 1);
+      } else {
+        gh.sp.alpha = 0.46 * (gh.life / gh.maxLife);
+      }
+    }
+
+    // CINEMATIC 3-PHASE ANCIENT TELEPORTATION LIGHT-PILLAR SEQUENCE
+    const teleporting = this.tpSeqTimer > 0;
+    let tpLiftY = 0;
+    let tpHeroAlpha = 1;
+    if (teleporting) {
+      this.tpSeqTimer = Math.max(0, this.tpSeqTimer - dt);
+      const tNorm = 1 - this.tpSeqTimer / this.tpSeqDuration; // 0 -> 1
+      this.ensureTeleportBeamNodes();
+      const px = this.playerX;
+      const py = this.playerY;
+
+      // Phase 1: Charge & Ascend (0.0 -> 0.46)
+      if (tNorm < 0.46) {
+        const p = tNorm / 0.46; // 0..1
+        const ease = p * p;
+        tpLiftY = -ease * 42;
+        tpHeroAlpha = 1 - ease * 0.72;
+        this.renderTeleportBeam(px, py, p, 'charge');
+        if (Math.random() < 0.65) {
+          this.spawnTeleportBurst(px, py, 0x67f2c2, 2);
+        }
+        const flashAlpha = p > 0.62 ? ((p - 0.62) / 0.38) * 0.88 : 0;
+        this.tpSeqFlashCb?.(flashAlpha, p > 0.88 ? 'peak' : 'charge');
+      } else {
+        // Trigger seamless realm switch at peak radiance!
+        if (!this.tpSeqSwitched) {
+          this.tpSeqSwitched = true;
+          this.tpSeqMidCb?.();
+          this.ensureTeleportBeamNodes();
+          this.spawnTeleportBurst(this.playerX, this.playerY, 0xffe48e, 24);
+        }
+        // Phase 2 & 3: Peak & Arrival Shockwave (0.46 -> 1.0)
+        const p = (tNorm - 0.46) / 0.54; // 0..1
+        const decel = 1 - (1 - p) * (1 - p);
+        tpLiftY = -(1 - decel) * 34;
+        tpHeroAlpha = 0.25 + decel * 0.75;
+        this.renderTeleportBeam(this.playerX, this.playerY, p, 'arrive');
+        const flashAlpha = Math.max(0, (1 - p * 2.1) * 0.9);
+        this.tpSeqFlashCb?.(flashAlpha, p < 0.16 ? 'peak' : 'arrive');
+      }
+
+      if (this.tpSeqTimer <= 0) {
+        this.tpBeamGfx?.clear();
+        this.tpRuneGfx?.clear();
+        this.tpSeqFlashCb?.(0, 'arrive');
+        this.tpSeqDoneCb?.();
+        this.tpSeqMidCb = null;
+        this.tpSeqDoneCb = null;
+        this.tpSeqFlashCb = null;
+      }
+    }
+
+    // Combine virtual joystick + keyboard WASD/arrows (disabled briefly during cinematic teleport)
+    let mx = teleporting ? 0 : this.inputX;
+    let my = teleporting ? 0 : this.inputY;
+    if (!teleporting) {
+      if (this.keys.has('a') || this.keys.has('arrowleft')) mx -= 1;
+      if (this.keys.has('d') || this.keys.has('arrowright')) mx += 1;
+      if (this.keys.has('w') || this.keys.has('arrowup')) my -= 1;
+      if (this.keys.has('s') || this.keys.has('arrowdown')) my += 1;
+    }
     const mag = Math.hypot(mx, my);
     if (mag > 1) {
       mx /= mag;
@@ -1412,12 +1636,28 @@ export class VillageWorld {
     // Movement & Khinh Công Dash
     let vx = 0;
     let vy = 0;
-    const isDashing = this.dashTimer > 0;
+    const isDashing = !teleporting && this.dashTimer > 0;
     if (isDashing) {
       this.dashTimer = Math.max(0, this.dashTimer - dt);
       const dashSpd = 640 * this.speedMult;
       vx = this.dashDirX * dashSpd;
       vy = this.dashDirY * dashSpd;
+
+      // Spawn jade-tinted afterimage ghost every 0.055s during Khinh Công!
+      this.dashGhostTimer -= dt;
+      if (this.dashGhostTimer <= 0) {
+        this.dashGhostTimer = 0.055;
+        const gh = new Sprite(this.playerSprite.texture);
+        gh.anchor.copyFrom(this.playerSprite.anchor);
+        gh.scale.copyFrom(this.playerSprite.scale);
+        gh.rotation = this.playerSprite.rotation;
+        gh.position.set(this.playerX, this.playerY + this.playerSprite.y);
+        gh.zIndex = this.playerY - 1;
+        gh.tint = 0x7ef5ca;
+        gh.alpha = 0.48;
+        this.ySortLayer.addChild(gh);
+        this.dashGhosts.push({ sp: gh, life: 0.24, maxLife: 0.24 });
+      }
       if (Math.random() < 0.72) {
         const g = new Graphics();
         g.circle(0, 0, 5.5).fill({ color: 0x8ef5c8, alpha: 0.65 });
@@ -1434,15 +1674,25 @@ export class VillageWorld {
     const moving = Math.hypot(vx, vy) > 8;
     let actuallyMoved = false;
     if (moving) {
-      // Direction selection with subtle hysteresis so diagonal walking stays crisp
-      if (Math.abs(vy) > Math.abs(vx) * 1.15) {
-        this.dir = vy < 0 ? 'up' : 'down';
-      } else if (Math.abs(vx) > 6) {
-        this.dir = 'side';
-        this.facing = vx >= 0 ? 1 : -1;
+      // Smooth diagonal hysteresis so thumb jitter near 45° never flickers facing direction
+      const avx = Math.abs(vx);
+      const avy = Math.abs(vy);
+      if (this.dir === 'side') {
+        if (avy > avx * 1.28) {
+          this.dir = vy < 0 ? 'up' : 'down';
+        } else if (avx > 6) {
+          this.facing = vx >= 0 ? 1 : -1;
+        }
+      } else {
+        if (avx > avy * 1.28) {
+          this.dir = 'side';
+          this.facing = vx >= 0 ? 1 : -1;
+        } else if (avy > 6) {
+          this.dir = vy < 0 ? 'up' : 'down';
+        }
       }
 
-      // Pixel-exact walkable polygon collision with smooth wall sliding
+      // Pixel-exact walkable collision with smooth wall sliding
       const dx = vx * dt;
       const dy = vy * dt;
       const prevX = this.playerX;
@@ -1452,7 +1702,6 @@ export class VillageWorld {
         this.playerX += dx;
         this.playerY += dy;
       } else {
-        // Try sliding independently on X and Y axes
         let slid = false;
         if (Math.abs(dx) > 0.01 && this.isWalkable(this.playerX + dx, this.playerY)) {
           this.playerX += dx;
@@ -1462,7 +1711,6 @@ export class VillageWorld {
           this.playerY += dy;
           slid = true;
         }
-        // Subtle diagonal slide assist along angled courtyard walls / riverbanks
         if (!slid) {
           const step = Math.hypot(dx, dy) * 0.62;
           const tryDirs: Array<[number, number]> = [
@@ -1481,11 +1729,11 @@ export class VillageWorld {
         }
       }
 
-      actuallyMoved = Math.hypot(this.playerX - prevX, this.playerY - prevY) > 0.15;
-      this.animClock += dt * (isDashing ? 16 : 10.5) * this.speedMult;
-
-      // Subtle warm cobblestone dust puff under feet while walking
+      actuallyMoved = Math.hypot(this.playerX - prevX, this.playerY - prevY) > 0.25;
       if (actuallyMoved) {
+        this.animClock += dt * (isDashing ? 16 : 10.5) * this.speedMult;
+
+        // Subtle warm cobblestone dust puff under feet while walking
         this.footDustTimer += dt;
         if (this.footDustTimer >= 0.22) {
           this.footDustTimer = 0;
@@ -1507,8 +1755,17 @@ export class VillageWorld {
     // 24-Frame Multi-Direction + Interact + Lotus Meditate Animation Controller
     const bs = this.heroBaseScale;
     const anim = this.heroAnim;
-    if (this.actionTimer > 0 && anim.interact.length > 0) {
-      // Priority 1: Harvest / Interact / Hero Signature Action (3 frames)
+    this.playerSprite.alpha = tpHeroAlpha;
+    if (teleporting && anim.meditate.length > 0) {
+      // Priority 0: Cinematic Teleport Ascension / Descent Pose!
+      const idx = Math.floor(this.elapsed * 6) % anim.meditate.length;
+      this.playerSprite.texture = anim.meditate[idx];
+      this.playerSprite.y = tpLiftY;
+      this.playerSprite.rotation = 0;
+      this.playerSprite.scale.set(bs, bs);
+      this.playerAura.visible = false;
+    } else if (this.actionTimer > 0 && anim.interact.length > 0) {
+      // Priority 1: Harvest / Interact / Hero Signature Action (3 frames, auto-facing target!)
       this.playerAura.visible = false;
       this.meditateTick = 0;
       const prog = 1 - this.actionTimer / Math.max(0.01, this.actionDuration);
@@ -1553,18 +1810,19 @@ export class VillageWorld {
             : anim.walkDown;
       const flip = this.dir === 'side' ? this.facing : 1;
 
-      if (moving) {
-        // Priority 3: Smooth 6-frame Directional Walk Cycle
+      if (moving && actuallyMoved) {
+        // Priority 3: Smooth 6-frame Directional Walk Cycle (+ aerodynamic lean on Khinh Công!)
         const idx = Math.floor(this.animClock) % frames.length;
         this.playerSprite.texture = frames[idx];
         const subtleBob = Math.abs(Math.sin((this.animClock * Math.PI) / 3));
-        this.playerSprite.y = -subtleBob * 2.6;
-        this.playerSprite.rotation = 0;
+        this.playerSprite.y = isDashing ? -6 : -subtleBob * 2.6;
+        this.playerSprite.rotation = isDashing ? this.dashDirX * 0.14 : 0;
         this.playerSprite.scale.set(bs * flip, bs);
       } else {
-        // Priority 4: Crisp Directional Idle Stance + Gentle Breathing
-        this.animClock = 0;
-        this.playerSprite.texture = frames[0];
+        // Priority 4: Balanced Directional Idle Stance (stops treadmill foot-pumping when blocked by a wall!)
+        if (!moving) this.animClock = 0.5;
+        const idleIdx = this.dir === 'side' ? 0 : Math.min(2, frames.length - 1);
+        this.playerSprite.texture = frames[idleIdx];
         const br = Math.sin(this.elapsed * 2.2);
         this.playerSprite.y = 0;
         this.playerSprite.rotation = 0;

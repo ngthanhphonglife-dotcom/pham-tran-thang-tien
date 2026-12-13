@@ -3768,3 +3768,485 @@ html, body {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+/* =========================================================
+   v2.1.0 — MÀN 5 HAND-PAINTED WOOD · GOLD FILIGREE · JADE UI SYNC
+   100% Unified with Màn 1–4 Artwork + All 3 User-Circled Refinements
+   ========================================================= */
+
+/* Shared 4-Corner Gold Filigree & Jade Bead Brackets */
+.hud-corner {
+  position: absolute;
+  width: 17px;
+  height: 17px;
+  pointer-events: none;
+  z-index: 5;
+}
+.hud-corner.tl { top: -3px; left: -3px; }
+.hud-corner.tr { top: -3px; right: -3px; transform: scaleX(-1); }
+.hud-corner.bl { bottom: -3px; left: -3px; transform: scaleY(-1); }
+.hud-corner.br { bottom: -3px; right: -3px; transform: scale(-1, -1); }
+
+/* 1. TOP-LEFT ORNATE CARVED-WOOD PLAYER CARD (Vòng đỏ #1) */
+.ornate-hud-card {
+  position: relative !important;
+  padding: 7px 14px 7px 9px !important;
+  border-radius: 13px !important;
+  background:
+    repeating-linear-gradient(176deg, rgba(255, 214, 138, 0.04) 0px, rgba(255, 214, 138, 0.04) 2px, transparent 2px, transparent 6px),
+    linear-gradient(180deg, #6f3b1b 0%, #522911 52%, #381808 100%) !important;
+  border: 2.4px solid #e6b85c !important;
+  box-shadow:
+    0 0 0 1.6px #3b1a07,
+    inset 0 1.5px 0 rgba(255, 240, 188, 0.56),
+    inset 0 -2px 5px rgba(20, 8, 2, 0.55),
+    0 6px 16px rgba(18, 8, 2, 0.52) !important;
+}
+
+.hub-avatar-wrap {
+  position: relative;
+  width: clamp(44px, 10.6vh, 52px);
+  height: clamp(44px, 10.6vh, 52px);
+  flex-shrink: 0;
+  border-radius: 50%;
+  padding: 3px;
+  background: conic-gradient(from 140deg, #fde69a, #c4882a, #ffeca8, #9e6718, #fde69a);
+  box-shadow: 0 0 0 1.5px #3b1b07, 0 3px 8px rgba(18, 8, 2, 0.55);
+}
+
+.hub-avatar-wrap .hub-avatar {
+  width: 100% !important;
+  height: 100% !important;
+  border: 1.5px solid #4c230a !important;
+  box-shadow: none !important;
+}
+
+.avatar-jade-gem {
+  position: absolute;
+  bottom: -3px;
+  left: 50%;
+  transform: translateX(-50%) rotate(45deg);
+  width: 9px;
+  height: 9px;
+  background: linear-gradient(135deg, #c6ffea 0%, #2eb386 55%, #125840 100%);
+  border: 1.4px solid #fce598;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
+  z-index: 4;
+}
+
+.wood-realm-tag {
+  background: var(--art-btn-jade) center/100% 100% no-repeat !important;
+  border: none !important;
+  padding: 2.5px 11px !important;
+  color: #f0fff8 !important;
+  text-shadow: 0 1px 0 #0c3626 !important;
+  box-shadow: none !important;
+  filter: drop-shadow(0 1.5px 3px rgba(16, 8, 2, 0.45));
+}
+
+/* REAL Màn 1 m1_ui_bar.png Qi Progress Bar */
+.qi-bar-art-wrap {
+  position: relative !important;
+  height: 15px !important;
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+  margin: 1px 0 !important;
+}
+
+.qi-bar-frame-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.qi-bar-inner-slot {
+  position: absolute;
+  left: 11px;
+  right: 11px;
+  top: 4px;
+  bottom: 4px;
+  border-radius: 4px;
+  background: #271005;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.72);
+  overflow: hidden;
+  z-index: 2;
+}
+
+.qi-bar-inner-slot .qi-progress-fill {
+  height: 100% !important;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #24a87e 0%, #5ee8b2 55%, #ffe382 100%) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65), 0 0 8px rgba(118, 248, 195, 0.85) !important;
+}
+
+.hub-res-row {
+  padding: 2px 7px;
+  border-radius: 7px;
+  background: rgba(28, 11, 4, 0.42);
+  border: 1px solid rgba(230, 184, 92, 0.24);
+  margin-top: 1px;
+}
+
+/* Zone Plaque (m2_ui_lang_box.png) & Ancient Quest Scroll (m3_ui_scroll_input.png) */
+.wood-zone-pill {
+  position: relative !important;
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  padding: 4px 14px !important;
+  min-height: 25px;
+  filter: drop-shadow(0 2px 5px rgba(20, 8, 2, 0.48));
+}
+
+.wood-quest-tracker {
+  position: relative !important;
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  padding: 4px 18px !important;
+  min-height: 27px;
+  color: #3f1d09 !important;
+  text-shadow: 0 1px 0 rgba(255, 246, 224, 0.7) !important;
+  filter: drop-shadow(0 2px 5px rgba(20, 8, 2, 0.42));
+}
+
+.wood-quest-tracker.claimable {
+  filter: drop-shadow(0 0 8px rgba(255, 220, 108, 0.85));
+}
+
+.sub-pill-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.wood-zone-pill > *:not(.sub-pill-bg),
+.wood-quest-tracker > *:not(.sub-pill-bg) {
+  position: relative;
+  z-index: 2;
+}
+
+/* 2. TOP-RIGHT ORNATE MINIMAP + 4 HAND-PAINTED RPG DOCK BUTTONS (Vòng đỏ #2) */
+.ornate-minimap {
+  position: relative !important;
+  top: auto !important;
+  right: auto !important;
+  padding: 5px 6px 6px !important;
+  border-radius: 11px !important;
+  background:
+    repeating-linear-gradient(176deg, rgba(255, 214, 138, 0.04) 0px, rgba(255, 214, 138, 0.04) 2px, transparent 2px, transparent 6px),
+    linear-gradient(180deg, #6f3b1b 0%, #4e260f 55%, #381808 100%) !important;
+  border: 2.3px solid #e6b85c !important;
+  box-shadow:
+    0 0 0 1.4px #3b1b07,
+    inset 0 1.5px 0 rgba(255, 238, 184, 0.52),
+    0 6px 14px rgba(18, 8, 2, 0.52) !important;
+}
+
+.ornate-minimap .minimap-canvas {
+  border-radius: 5px !important;
+  border: 1.5px solid #c9973e !important;
+  box-shadow: inset 0 0 6px rgba(34, 16, 4, 0.45);
+}
+
+.ornate-minimap .mini-tp-btn {
+  position: relative !important;
+  width: 24px !important;
+  height: 21px !important;
+  padding: 0 !important;
+  border: none !important;
+  background: transparent !important;
+  filter: drop-shadow(0 1.5px 3px rgba(18, 8, 2, 0.5));
+}
+
+.mini-tp-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.ornate-minimap .mini-tp-btn svg {
+  position: relative;
+  z-index: 2;
+  width: 11px !important;
+  height: 11px !important;
+}
+
+.rpg-menu-bar {
+  width: clamp(162px, 19.6vw, 184px) !important;
+  gap: 5px !important;
+}
+
+.rpg-dock-btn {
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  padding: 5px 8px !important;
+  min-height: 31px;
+  gap: 4px !important;
+  filter: drop-shadow(0 2px 5px rgba(20, 8, 2, 0.48));
+}
+
+.dock-btn-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.rpg-dock-btn svg,
+.rpg-dock-btn span {
+  position: relative;
+  z-index: 2;
+}
+
+.rpg-dock-btn svg {
+  width: 14px !important;
+  height: 14px !important;
+  filter: drop-shadow(0 1.2px 0 #2c1204);
+}
+
+.rpg-dock-btn.rpg-dock-tp {
+  padding: 5px 10px !important;
+}
+
+.rpg-dock-btn.rpg-dock-tp span {
+  font-size: clamp(0.52rem, 0.92vw, 0.64rem);
+  color: #f4fff9 !important;
+  text-shadow: 0 1.2px 0 #0c3525 !important;
+}
+
+/* 3. BOTTOM-LEFT CARVED JADE & GOLD BAGUA COMPASS JOYSTICK (Vòng đỏ #3) */
+.wood-joystick {
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.wood-joystick .joystick-ring {
+  display: none !important;
+}
+
+.joy-compass-art {
+  position: absolute;
+  inset: -4px;
+  width: calc(100% + 8px);
+  height: calc(100% + 8px);
+  pointer-events: none;
+  filter: drop-shadow(0 4px 10px rgba(18, 8, 2, 0.46));
+}
+
+.wood-joystick .joystick-knob {
+  border: 3px solid #f4cf78 !important;
+  background: radial-gradient(circle at 34% 28%, #cbffee 0%, #37b88d 45%, #166148 82%, #0e4230 100%) !important;
+  box-shadow: 0 0 0 1.5px #45210a, inset 0 2px 4px rgba(255, 255, 255, 0.62), 0 4px 10px rgba(10, 32, 22, 0.6) !important;
+}
+
+.wood-joystick .joystick-knob::after {
+  content: '';
+  position: absolute;
+  inset: 28%;
+  border-radius: 50%;
+  border: 1.3px solid rgba(255, 244, 200, 0.58);
+}
+
+/* 4. BOTTOM-RIGHT HAND-PAINTED GOLD INTERACT + LOTUS & WIND MEDALLIONS */
+.wood-act-pill {
+  position: relative !important;
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  min-width: clamp(146px, 18vw, 178px) !important;
+  height: clamp(36px, 9.2vh, 42px) !important;
+  padding: 0 24px !important;
+  filter: drop-shadow(0 4px 10px rgba(24, 10, 2, 0.55));
+}
+
+.act-pill-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.wood-act-pill .act-pill-lbl {
+  position: relative;
+  z-index: 2;
+  color: #3a1905 !important;
+  text-shadow: 0 1px 0 rgba(255, 246, 208, 0.82) !important;
+}
+
+.wood-act-orb {
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+  width: clamp(58px, 14.5vh, 68px) !important;
+  height: clamp(58px, 14.5vh, 68px) !important;
+}
+
+.orb-ring-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+  filter: drop-shadow(0 4px 10px rgba(18, 8, 2, 0.55));
+}
+
+.wood-act-orb.orb-meditate.active .orb-ring-art {
+  filter: drop-shadow(0 0 12px rgba(114, 245, 194, 0.95));
+}
+
+.orb-lotus-img {
+  position: relative;
+  z-index: 2;
+  width: clamp(26px, 6.8vh, 33px);
+  height: clamp(22px, 5.6vh, 27px);
+  object-fit: contain;
+  margin-top: -2px;
+  filter: drop-shadow(0 1.5px 2px rgba(24, 10, 2, 0.65));
+}
+
+.orb-wind-svg {
+  width: clamp(24px, 6vh, 29px) !important;
+  height: clamp(20px, 5vh, 25px) !important;
+  margin-top: -1px;
+}
+
+.wood-act-orb .dash-cd-fill {
+  border-radius: 50%;
+  z-index: 3;
+}
+
+/* 5. ALL 6 MODALS & WORLD MAP SYNCED TO MÀN 1–4 HAND-PAINTED BUTTONS */
+.wood-close-btn {
+  background: var(--art-lang-box) center/100% 100% no-repeat !important;
+  border: none !important;
+  box-shadow: none !important;
+  width: 28px !important;
+  height: 28px !important;
+  right: 7% !important;
+  filter: drop-shadow(0 2px 4px rgba(18, 8, 2, 0.5));
+}
+
+.worldmap-close-btn {
+  top: 10px !important;
+  right: 14px !important;
+}
+
+.wood-action-btn {
+  background: var(--art-lang-box) center/100% 100% no-repeat !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 7px 18px !important;
+  min-height: 32px;
+  color: #fff2ce !important;
+  text-shadow: 0 1px 0 #261004 !important;
+  filter: drop-shadow(0 2px 5px rgba(22, 10, 2, 0.38));
+}
+
+.wood-action-btn.gold {
+  background: var(--art-btn-gold) center/100% 100% no-repeat !important;
+  color: #3a1905 !important;
+  text-shadow: 0 1px 0 rgba(255, 246, 208, 0.82) !important;
+  padding: 7px 22px !important;
+}
+
+.wood-action-btn.danger {
+  background: linear-gradient(180deg, #b83628 0%, #7a1c12 100%) !important;
+  border: 1.5px solid #f0b878 !important;
+}
+
+.rpg-tab-btn {
+  background: var(--art-lang-box) center/100% 100% no-repeat !important;
+  border: none !important;
+  color: #f4e1b4 !important;
+  text-shadow: 0 1px 0 #2a1205 !important;
+  padding: 7px 14px !important;
+  filter: drop-shadow(0 2px 4px rgba(20, 8, 2, 0.35));
+}
+
+.rpg-tab-btn.active {
+  background: var(--art-btn-jade) center/100% 100% no-repeat !important;
+  color: #f4fff9 !important;
+  text-shadow: 0 1px 0 #0c3525 !important;
+}
+
+.worldmap-scroll-card {
+  border: 3px solid #e6b85c !important;
+  box-shadow: 0 0 0 2px #3b1b07, 0 16px 36px rgba(10, 4, 1, 0.78) !important;
+}
+
+.worldmap-header {
+  background: var(--art-lang-box) center/100% 100% no-repeat !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 6px 28px !important;
+  filter: drop-shadow(0 3px 8px rgba(18, 8, 2, 0.65));
+}
+
+.wm-pin-btn {
+  background: var(--art-lang-box) center/100% 100% no-repeat !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 5px 14px !important;
+  filter: drop-shadow(0 3px 6px rgba(18, 8, 2, 0.62));
+}
+
+.wm-pin-btn.selected {
+  background: var(--art-btn-jade) center/100% 100% no-repeat !important;
+  filter: drop-shadow(0 0 12px rgba(102, 245, 190, 0.85));
+}
+
+/* 6. CINEMATIC ANCIENT TELEPORTATION RADIANCE VEIL (Phàm Nhân Tu Tiên) */
+.teleport-flash-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  pointer-events: none;
+  opacity: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at 50% 50%, rgba(246, 255, 248, 0.96) 0%, rgba(126, 245, 206, 0.88) 45%, rgba(26, 98, 76, 0.78) 100%);
+  transition: opacity 0.08s linear;
+}
+
+.teleport-flash-veil.active {
+  pointer-events: auto;
+}
+
+.tp-flash-text {
+  padding: 10px 28px;
+  background: var(--art-lang-box) center/100% 100% no-repeat;
+  color: #fff4d4;
+  font-family: var(--font-display);
+  font-size: clamp(0.88rem, 2vw, 1.18rem);
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  text-shadow: 0 2px 4px #240e04;
+  filter: drop-shadow(0 4px 16px rgba(18, 66, 48, 0.65));
+}
+

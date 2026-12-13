@@ -542,10 +542,30 @@ function drawMinimap(state: VillageHudState): void {
   const bp = MODULAR_BLUEPRINTS[regKey];
 
   ctx.clearRect(0, 0, w, h);
-  ctx.fillStyle = regKey === 'van_moc_son_coc' ? '#7ea38e' : '#8eb26e';
+
+  // Warm hand-painted Xianxia antique parchment meadow wash (harmonizes with Màn 1-4 scrolls!)
+  const bgGrad = ctx.createLinearGradient(0, 0, w, h);
+  if (regKey === 'van_moc_son_coc') {
+    bgGrad.addColorStop(0, '#c6d6be');
+    bgGrad.addColorStop(0.5, '#b2cab4');
+    bgGrad.addColorStop(1, '#9ab8a4');
+  } else {
+    bgGrad.addColorStop(0, '#e3dbb6');
+    bgGrad.addColorStop(0.55, '#c7d39c');
+    bgGrad.addColorStop(1, '#b6c98e');
+  }
+  ctx.fillStyle = bgGrad;
   ctx.fillRect(0, 0, w, h);
 
-  // Dirt trails & cobblestone plazas
+  // Subtle parchment cartography cross-lines
+  ctx.strokeStyle = 'rgba(110, 74, 34, 0.1)';
+  ctx.lineWidth = 0.8;
+  ctx.beginPath();
+  ctx.moveTo(w * 0.5, 0); ctx.lineTo(w * 0.5, h);
+  ctx.moveTo(0, h * 0.5); ctx.lineTo(w, h * 0.5);
+  ctx.stroke();
+
+  // Warm inked dirt trails & stone plazas
   for (const patch of bp.groundPatches) {
     ctx.beginPath();
     patch.pts.forEach(([px, py], i) => {
@@ -553,36 +573,44 @@ function drawMinimap(state: VillageHudState): void {
       else ctx.lineTo(px * sx, py * sy);
     });
     ctx.closePath();
-    ctx.fillStyle = patch.kind === 'cobble' ? '#e5d8b4' : patch.kind === 'cliff' ? '#aebfb4' : '#d8bf8c';
+    ctx.fillStyle = patch.kind === 'cobble' ? '#f0e2bf' : patch.kind === 'cliff' ? '#bed2c6' : '#e4cc9a';
     ctx.fill();
+    if (patch.kind !== 'dirt') {
+      ctx.strokeStyle = 'rgba(96, 66, 36, 0.38)';
+      ctx.lineWidth = 0.8;
+      ctx.stroke();
+    }
   }
 
-  // Flowing turquoise stream
+  // Flowing turquoise watercolor stream
   ctx.beginPath();
   bp.riverPoly.forEach(([px, py], i) => {
     if (i === 0) ctx.moveTo(px * sx, py * sy);
     else ctx.lineTo(px * sx, py * sy);
   });
   ctx.closePath();
-  ctx.fillStyle = '#5ac6c2';
+  ctx.fillStyle = '#68ccc6';
   ctx.fill();
-  ctx.strokeStyle = '#3c857d';
+  ctx.strokeStyle = '#3a7f78';
   ctx.lineWidth = 1.2;
   ctx.stroke();
 
   // Bridges
   for (const br of bp.bridges) {
-    ctx.fillStyle = br.kind === 'stone' ? '#d4dcd4' : '#a87544';
+    ctx.fillStyle = br.kind === 'stone' ? '#dce2da' : '#b27842';
+    ctx.strokeStyle = '#4a260c';
+    ctx.lineWidth = 0.8;
     ctx.fillRect(br.deck.x * sx, br.deck.y * sy, br.deck.w * sx, br.deck.h * sy);
+    ctx.strokeRect(br.deck.x * sx, br.deck.y * sy, br.deck.w * sx, br.deck.h * sy);
   }
 
-  // Modular buildings & tree canopies
+  // Modular buildings & soft watercolor tree canopies
   for (const prop of bp.props) {
     if (prop.flatOnGround) continue;
     const isBuilding = ['cottage', 'apothecary', 'teahouse', 'vm_pavilion', 'market_stall'].includes(prop.sprite);
     if (isBuilding) {
-      ctx.fillStyle = prop.sprite === 'apothecary' || prop.sprite === 'vm_pavilion' ? '#3d826e' : '#c9884c';
-      ctx.strokeStyle = '#3b200c';
+      ctx.fillStyle = prop.sprite === 'apothecary' || prop.sprite === 'vm_pavilion' ? '#2e7c68' : '#c67d3d';
+      ctx.strokeStyle = '#3e1e0a';
       ctx.lineWidth = 1;
       const bw = Math.max(8, prop.width * sx * 0.72);
       const bh = Math.max(6, prop.width * sy * 0.48);
@@ -592,39 +620,44 @@ function drawMinimap(state: VillageHudState): void {
       ctx.beginPath();
       ctx.fillStyle =
         prop.sprite === 'peach_tree'
-          ? 'rgba(244, 152, 178, 0.85)'
+          ? 'rgba(240, 146, 174, 0.85)'
           : prop.sprite === 'gold_tree'
-            ? 'rgba(232, 178, 72, 0.85)'
-            : 'rgba(66, 128, 72, 0.8)';
-      ctx.arc(prop.x * sx, (prop.y - prop.width * 0.35) * sy, Math.max(3, prop.width * sx * 0.32), 0, Math.PI * 2);
+            ? 'rgba(228, 172, 66, 0.85)'
+            : 'rgba(62, 126, 74, 0.72)';
+      ctx.arc(prop.x * sx, (prop.y - prop.width * 0.35) * sy, Math.max(3, prop.width * sx * 0.3), 0, Math.PI * 2);
       ctx.fill();
     }
   }
 
-  // Subtle vignette edge
-  ctx.strokeStyle = 'rgba(54, 26, 10, 0.45)';
-  ctx.lineWidth = 2;
+  // Warm parchment inner vignette border
+  ctx.strokeStyle = 'rgba(72, 38, 14, 0.42)';
+  ctx.lineWidth = 2.4;
   ctx.strokeRect(1, 1, w - 2, h - 2);
 
-  // Landmarks, Teleport Array & Ready Gatherables
+  // Landmarks, Secret Teleport Array Beacon & Ready Gatherables
   for (const item of state.interactables) {
     if (item.kind === 'gather' && !state.gatherReadyMap[item.id]) continue;
     ctx.beginPath();
     if (item.kind === 'teleport') {
-      ctx.fillStyle = '#56f0be';
-      ctx.strokeStyle = '#143d2c';
-      ctx.lineWidth = 1.5;
-      ctx.arc(item.x * sx, item.y * sy, 4.2, 0, Math.PI * 2);
+      // Glowing jade-gold halo for the Secret Ancient Teleport Sanctuary!
+      ctx.fillStyle = 'rgba(94, 245, 198, 0.34)';
+      ctx.arc(item.x * sx, item.y * sy, 7.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.fillStyle = '#56f5c2';
+      ctx.strokeStyle = '#3b1c08';
+      ctx.lineWidth = 1.4;
+      ctx.arc(item.x * sx, item.y * sy, 3.8, 0, Math.PI * 2);
     } else if (item.kind === 'gather') {
-      ctx.fillStyle = '#9ef5c8';
+      ctx.fillStyle = '#8ef5c4';
       ctx.strokeStyle = '#1b4a34';
       ctx.lineWidth = 1;
-      ctx.arc(item.x * sx, item.y * sy, 2.4, 0, Math.PI * 2);
+      ctx.arc(item.x * sx, item.y * sy, 2.3, 0, Math.PI * 2);
     } else {
-      ctx.fillStyle = '#f9d475';
-      ctx.strokeStyle = '#3f200c';
-      ctx.lineWidth = 1.2;
-      ctx.arc(item.x * sx, item.y * sy, 3.0, 0, Math.PI * 2);
+      ctx.fillStyle = '#fbd878';
+      ctx.strokeStyle = '#472108';
+      ctx.lineWidth = 1.1;
+      ctx.arc(item.x * sx, item.y * sy, 2.9, 0, Math.PI * 2);
     }
     ctx.fill();
     ctx.stroke();
@@ -1051,6 +1084,11 @@ function syncAudioUI(): void {
 }
 
 async function boot(): Promise<void> {
+  const rootStyle = document.documentElement.style;
+  rootStyle.setProperty('--art-btn-gold', `url("${new URL('./art/m2_ui_btn_gold.png', window.location.href).href}")`);
+  rootStyle.setProperty('--art-btn-jade', `url("${new URL('./art/m2_ui_btn_jade.png', window.location.href).href}")`);
+  rootStyle.setProperty('--art-lang-box', `url("${new URL('./art/m2_ui_lang_box.png', window.location.href).href}")`);
+
   audioEngine.init(musicEnabled, soundEnabled);
   audioEngine.setSceneAudio('dawn', 'valley');
 
@@ -1419,17 +1457,48 @@ async function boot(): Promise<void> {
     if (!target || !target.playable || profile.realm < target.realmReq) return;
     const rpg = getRpg();
     if (rpg.regionId === target.id) return;
-    rpg.regionId = target.id;
-    stage.teleportRegion(target.id as 'thanh_khe_thon' | 'van_moc_son_coc');
-    if (target.id === 'van_moc_son_coc') recordQuestAction('visit_van_moc', 1);
+    const v = stage.getVillage();
+    if (v?.isTeleporting()) return;
+
     $('modal-worldmap').classList.remove('open');
-    audioEngine.playUiJadeConfirm();
+    audioEngine.playMeditateBell(true);
     okHaptic();
-    lastZoneId = '';
-    lastNearbyKey = '';
-    saveProfile();
-    renderHub();
-    stage.getVillage()?.spawnWorldFloat(bi(target.name), 0x9ef5c8, -142);
+
+    const veil = $('teleport-flash-veil');
+    const flashTxt = $('tp-flash-text');
+    flashTxt.textContent =
+      getLang() === 'en'
+        ? `Crossing Ancient Array → ${bi(target.name)}...`
+        : `Kích hoạt Cổ Trận → ${bi(target.name)}...`;
+
+    const doSwitch = () => {
+      rpg.regionId = target.id;
+      stage.teleportRegion(target.id as 'thanh_khe_thon' | 'van_moc_son_coc');
+      if (target.id === 'van_moc_son_coc') recordQuestAction('visit_van_moc', 1);
+      audioEngine.playUiJadeConfirm();
+      okHaptic();
+      lastZoneId = '';
+      lastNearbyKey = '';
+      saveProfile();
+      renderHub();
+    };
+
+    if (v) {
+      v.playTeleportSequence(
+        doSwitch,
+        (alpha) => {
+          veil.style.opacity = alpha.toFixed(3);
+          veil.classList.toggle('active', alpha > 0.03);
+        },
+        () => {
+          veil.style.opacity = '0';
+          veil.classList.remove('active');
+          stage.getVillage()?.spawnWorldFloat(bi(target.name), 0x9ef5c8, -142);
+        }
+      );
+    } else {
+      doSwitch();
+    }
   });
 
   $('btn-meditate').addEventListener('click', () => {

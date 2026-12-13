@@ -214,29 +214,64 @@
 
     <!-- SCREEN 3: MÀN 5 — THANH KHÊ THÔN & CỬU CHÂU TIÊN VỰC 2.5D WORLD HUD -->
     <section id="screen-hub" class="screen screen-hub">
-      <!-- Top Left: Carved-Wood Player Status + Zone Pill + Active Quest Tracker -->
+      <!-- Shared SVG Defs for Màn 5 Gold Filigree & Jade Gems -->
+      <svg width="0" height="0" style="position:absolute;pointer-events:none" aria-hidden="true">
+        <defs>
+          <linearGradient id="hudGoldGrad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#fff1ad"/>
+            <stop offset="52%" stop-color="#e0ab46"/>
+            <stop offset="100%" stop-color="#9e6418"/>
+          </linearGradient>
+          <radialGradient id="hudJadeOrb" cx="35%" cy="28%" r="70%">
+            <stop offset="0%" stop-color="#45c99c"/>
+            <stop offset="58%" stop-color="#1e7d5d"/>
+            <stop offset="100%" stop-color="#0f4734"/>
+          </radialGradient>
+          <radialGradient id="hudSkyOrb" cx="35%" cy="28%" r="70%">
+            <stop offset="0%" stop-color="#3ebec4"/>
+            <stop offset="58%" stop-color="#1b7480"/>
+            <stop offset="100%" stop-color="#0f424c"/>
+          </radialGradient>
+          <g id="hudCornerFiligree">
+            <path d="M1,1 L16,1 C10.5,2.6 9.2,6.4 6.2,8.4 C4.2,9.8 2.6,11.4 1,16 Z" fill="url(#hudGoldGrad)" stroke="#4c2308" stroke-width="1.1"/>
+            <circle cx="5.4" cy="5.4" r="2.2" fill="#35c493" stroke="#3c1b06" stroke-width="0.8"/>
+          </g>
+        </defs>
+      </svg>
+
+      <!-- Top Left: Ornate Carved-Wood & Gold Filigree Player Card + Zone Plaque + Ancient Quest Scroll -->
       <div class="world-top-left">
-        <div class="hub-hud-left wood-hud-card">
-          <div class="hub-avatar" id="hub-avatar"></div>
+        <div class="hub-hud-left wood-hud-card ornate-hud-card">
+          <svg class="hud-corner tl" viewBox="0 0 17 17" aria-hidden="true"><use href="#hudCornerFiligree"/></svg>
+          <svg class="hud-corner tr" viewBox="0 0 17 17" aria-hidden="true"><use href="#hudCornerFiligree"/></svg>
+          <svg class="hud-corner bl" viewBox="0 0 17 17" aria-hidden="true"><use href="#hudCornerFiligree"/></svg>
+          <svg class="hud-corner br" viewBox="0 0 17 17" aria-hidden="true"><use href="#hudCornerFiligree"/></svg>
+          <div class="hub-avatar-wrap">
+            <div class="hub-avatar" id="hub-avatar"></div>
+            <span class="avatar-jade-gem" aria-hidden="true"></span>
+          </div>
           <div class="hub-info">
             <div class="hub-name-row">
               <strong id="hub-dao-hieu">Diệp Vân Sinh</strong>
               <span id="hub-realm" class="wood-realm-tag">Phàm Nhân</span>
             </div>
-            <div class="qi-progress-track">
-              <div id="hub-qi-fill" class="qi-progress-fill" style="width:0%;"></div>
+            <div class="qi-progress-track qi-bar-art-wrap">
+              <img class="qi-bar-frame-art" src="./art/m1_ui_bar.png" alt="" aria-hidden="true">
+              <div class="qi-bar-inner-slot">
+                <div id="hub-qi-fill" class="qi-progress-fill" style="width:0%;"></div>
+              </div>
             </div>
             <div class="hub-res-row">
               <span class="res-chip" title="Linh Khí">
-                <svg class="hud-svg-ico ico-qi" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5L9.8 6.2L14.5 8L9.8 9.8L8 14.5L6.2 9.8L1.5 8L6.2 6.2Z" fill="currentColor"/></svg>
+                <svg class="hud-svg-ico ico-qi" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.2L10 6L14.8 8L10 10L8 14.8L6 10L1.2 8L6 6Z" fill="url(#hudGoldGrad)" stroke="#4c2308" stroke-width="0.9"/></svg>
                 <b id="hub-qi">0</b>
               </span>
               <span class="res-chip" title="Linh Thạch">
-                <svg class="hud-svg-ico ico-stone" viewBox="0 0 16 16" aria-hidden="true"><polygon points="8,1.5 13.5,6.5 8,14.5 2.5,6.5" fill="currentColor"/></svg>
+                <svg class="hud-svg-ico ico-stone" viewBox="0 0 16 16" aria-hidden="true"><polygon points="8,1.2 13.8,6.5 8,14.8 2.2,6.5" fill="#5bf2c2" stroke="#134e3a" stroke-width="1"/></svg>
                 <b id="hub-stones">20</b>
               </span>
               <span class="res-chip" title="Thể Lực">
-                <svg class="hud-svg-ico ico-stam" viewBox="0 0 16 16" aria-hidden="true"><path d="M9.4 1.5L3.2 9H7.6L6.6 14.5L12.8 7H8.4Z" fill="currentColor"/></svg>
+                <svg class="hud-svg-ico ico-stam" viewBox="0 0 16 16" aria-hidden="true"><path d="M9.6 1.2L3 9.2H7.6L6.4 14.8L13 6.8H8.4Z" fill="#ffc266" stroke="#5a2606" stroke-width="0.9"/></svg>
                 <b id="hub-stamina">100/100</b>
               </span>
             </div>
@@ -245,23 +280,30 @@
 
         <div class="world-sub-pills">
           <div id="zone-pill" class="wood-zone-pill">
+            <img class="sub-pill-bg" src="./art/m2_ui_lang_box.png" alt="" aria-hidden="true">
             <span class="pill-jade-gem" aria-hidden="true"></span>
             <span id="zone-name">Sân Nhà &amp; Hạt Giống</span>
           </div>
           <button type="button" id="quest-tracker-pill" class="wood-quest-tracker">
+            <img class="sub-pill-bg" src="./art/m3_ui_scroll_input.png" alt="" aria-hidden="true">
             <span class="tracker-dot" aria-hidden="true"></span>
             <span id="quest-tracker-text">Khởi Đầu Tiên Duyên (0/1)</span>
           </button>
         </div>
       </div>
 
-      <!-- Top Right (below utility bar): Painted Minimap + 4-Button Carved-Wood RPG Bar -->
+      <!-- Top Right (below utility bar): Ornate Carved-Wood Parchment Minimap + 4 Hand-Painted RPG Buttons -->
       <div class="world-top-right">
-        <div class="minimap-wrap wood-minimap">
+        <div class="minimap-wrap wood-minimap ornate-minimap">
+          <svg class="hud-corner tl" viewBox="0 0 17 17" aria-hidden="true"><use href="#hudCornerFiligree"/></svg>
+          <svg class="hud-corner tr" viewBox="0 0 17 17" aria-hidden="true"><use href="#hudCornerFiligree"/></svg>
+          <svg class="hud-corner bl" viewBox="0 0 17 17" aria-hidden="true"><use href="#hudCornerFiligree"/></svg>
+          <svg class="hud-corner br" viewBox="0 0 17 17" aria-hidden="true"><use href="#hudCornerFiligree"/></svg>
           <div class="minimap-head">
             <span id="lbl-minimap-title">Thanh Khê Thôn</span>
             <button type="button" id="btn-home-tp" class="mini-tp-btn" title="Về điểm xuất phát" aria-label="Về điểm xuất phát">
-              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 7.5L8 2.5L14 7.5V13.5H9.8V9.8H6.2V13.5H2Z" fill="currentColor"/></svg>
+              <img class="mini-tp-art" src="./art/m2_ui_lang_box.png" alt="" aria-hidden="true">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 7.5L8 2.5L14 7.5V13.5H9.8V9.8H6.2V13.5H2Z" fill="url(#hudGoldGrad)" stroke="#3b1905" stroke-width="0.7"/></svg>
             </button>
           </div>
           <canvas id="village-minimap" class="minimap-canvas" width="160" height="90"></canvas>
@@ -269,57 +311,98 @@
 
         <div class="rpg-menu-bar" role="toolbar" aria-label="Hệ thống Tu Tiên">
           <button type="button" id="btn-open-quests" class="rpg-dock-btn">
-            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3H15V17H5V3ZM7.5 6.5H12.5M7.5 10H12.5M7.5 13.5H10.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            <img class="dock-btn-art" src="./art/m2_ui_lang_box.png" alt="" aria-hidden="true">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 3.5H15.5V16.5H4.5Z" fill="url(#hudGoldGrad)" stroke="#3d1a06" stroke-width="1.2"/><path d="M7 7H13M7 10H13M7 13H11" stroke="#4a2208" stroke-width="1.5" stroke-linecap="round"/></svg>
             <span id="lbl-dock-quests">Nhiệm Vụ</span>
             <span id="badge-quests" class="dock-badge" style="display:none;">1</span>
           </button>
           <button type="button" id="btn-open-gear" class="rpg-dock-btn">
-            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.5L15.5 5.2V10.4C15.5 13.9 13.1 16.7 10 17.8C6.9 16.7 4.5 13.9 4.5 10.4V5.2L10 2.5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+            <img class="dock-btn-art" src="./art/m2_ui_lang_box.png" alt="" aria-hidden="true">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2L16 5V10.5C16 14.2 13.3 17 10 18.2C6.7 17 4 14.2 4 10.5V5Z" fill="url(#hudGoldGrad)" stroke="#3d1a06" stroke-width="1.2"/><polygon points="10,6.5 12,10 10,13.5 8,10" fill="#32bf90"/></svg>
             <span id="lbl-dock-gear">Trang Bị</span>
           </button>
           <button type="button" id="btn-open-craft" class="rpg-dock-btn">
-            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 3H12.5M8.5 3V7.2L4.6 14.3C4.1 15.2 4.7 16.5 5.8 16.5H14.2C15.3 16.5 15.9 15.2 15.4 14.3L11.5 7.2V3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <img class="dock-btn-art" src="./art/m2_ui_lang_box.png" alt="" aria-hidden="true">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 3H12.5V6.8L15.6 13.6C16.2 15 15.2 16.5 13.7 16.5H6.3C4.8 16.5 3.8 15 4.4 13.6L7.5 6.8Z" fill="url(#hudGoldGrad)" stroke="#3d1a06" stroke-width="1.2"/><circle cx="10" cy="12.5" r="2.2" fill="#39d6a0"/></svg>
             <span id="lbl-dock-craft">Chế Tạo</span>
           </button>
           <button type="button" id="btn-open-worldmap" class="rpg-dock-btn rpg-dock-tp">
-            <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="6.8" fill="none" stroke="currentColor" stroke-width="1.7"/><polygon points="10,4.5 12,10 10,15.5 8,10" fill="currentColor"/></svg>
+            <img class="dock-btn-art" src="./art/m2_ui_btn_jade.png" alt="" aria-hidden="true">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="6.8" fill="none" stroke="url(#hudGoldGrad)" stroke-width="2"/><polygon points="10,4 12.2,10 10,16 7.8,10" fill="#ffe79e" stroke="#184e3b" stroke-width="0.8"/></svg>
             <span id="lbl-dock-worldmap">Truyền Tống</span>
           </button>
         </div>
       </div>
 
-      <!-- Bottom Left: Carved Jade & Gold Translucent 360° Joystick -->
+      <!-- Bottom Left: Carved Jade & Gold Bagua/Lotus Compass 360° Joystick -->
       <div class="joystick-zone">
         <div id="joystick-base" class="joystick-base wood-joystick" aria-label="Điều khiển di chuyển">
+          <svg class="joy-compass-art" viewBox="0 0 120 120" aria-hidden="true">
+            <circle cx="60" cy="60" r="54" fill="rgba(42,24,10,0.34)" stroke="url(#hudGoldGrad)" stroke-width="3.6"/>
+            <circle cx="60" cy="60" r="49.5" fill="none" stroke="rgba(46,20,7,0.72)" stroke-width="1.3"/>
+            <circle cx="60" cy="60" r="40" fill="rgba(22,88,68,0.18)" stroke="rgba(250,220,136,0.62)" stroke-width="1.4" stroke-dasharray="6 4"/>
+            <polygon points="60,26 84,60 60,94 36,60" fill="none" stroke="rgba(255,232,162,0.28)" stroke-width="1"/>
+            <polygon points="36,36 84,36 84,84 36,84" fill="none" stroke="rgba(126,245,202,0.22)" stroke-width="1"/>
+            <!-- 4 Cardinal Glowing Jade Diamonds -->
+            <polygon points="60,2 65,7.5 60,13 55,7.5" fill="#46e0ac" stroke="#fce290" stroke-width="1.2"/>
+            <polygon points="60,107 65,112.5 60,118 55,112.5" fill="#46e0ac" stroke="#fce290" stroke-width="1.2"/>
+            <polygon points="2,60 7.5,55 13,60 7.5,65" fill="#46e0ac" stroke="#fce290" stroke-width="1.2"/>
+            <polygon points="107,60 112.5,55 118,60 112.5,65" fill="#46e0ac" stroke="#fce290" stroke-width="1.2"/>
+            <!-- 4 Intercardinal Gold Studs -->
+            <circle cx="22" cy="22" r="2.8" fill="#ffe69a" stroke="#4a2208" stroke-width="0.9"/>
+            <circle cx="98" cy="22" r="2.8" fill="#ffe69a" stroke="#4a2208" stroke-width="0.9"/>
+            <circle cx="22" cy="98" r="2.8" fill="#ffe69a" stroke="#4a2208" stroke-width="0.9"/>
+            <circle cx="98" cy="98" r="2.8" fill="#ffe69a" stroke="#4a2208" stroke-width="0.9"/>
+          </svg>
           <div class="joystick-ring"></div>
           <div id="joystick-knob" class="joystick-knob"></div>
         </div>
       </div>
 
-      <!-- Bottom Right: Hand-Styled Gold & Jade Action Buttons (0% Emoji) -->
+      <!-- Bottom Right: Hand-Painted Gold Action Button + Carved Jade & Gold Skill Medallions -->
       <div class="action-cluster wood-action-cluster">
         <button type="button" id="btn-interact" class="wood-act-pill disabled" aria-label="Tương tác">
-          <span class="pill-gem" aria-hidden="true"></span>
+          <img class="act-pill-art" src="./art/m2_ui_btn_gold.png" alt="" aria-hidden="true">
           <span id="interact-label" class="act-pill-lbl">Tương tác</span>
-          <span class="pill-gem" aria-hidden="true"></span>
         </button>
 
         <div class="act-sub-row">
           <button type="button" id="btn-meditate" class="wood-act-orb orb-meditate" aria-label="Tĩnh Tâm">
-            <svg class="orb-svg" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M12 4.5C10 7.5 9.5 10.5 12 13.5C14.5 10.5 14 7.5 12 4.5ZM6.5 9.5C5.8 12.2 7.2 14.5 10.5 15.2C9.2 12.8 8.3 10.8 6.5 9.5ZM17.5 9.5C15.7 10.8 14.8 12.8 13.5 15.2C16.8 14.5 18.2 12.2 17.5 9.5ZM4.8 15.8C7.2 17.6 10 18.4 12 18.4C14 18.4 16.8 17.6 19.2 15.8C16.8 16.1 14.5 16.2 12 16.2C9.5 16.2 7.2 16.1 4.8 15.8Z" fill="currentColor"/>
+            <svg class="orb-ring-art" viewBox="0 0 72 72" aria-hidden="true">
+              <circle cx="36" cy="36" r="32" fill="url(#hudJadeOrb)" stroke="url(#hudGoldGrad)" stroke-width="3.6"/>
+              <circle cx="36" cy="36" r="27.8" fill="none" stroke="rgba(255,244,200,0.48)" stroke-width="1"/>
+              <circle cx="36" cy="4" r="3" fill="#68f2c2" stroke="#50260a" stroke-width="0.9"/>
+              <circle cx="36" cy="68" r="3" fill="#68f2c2" stroke="#50260a" stroke-width="0.9"/>
+              <circle cx="4" cy="36" r="3" fill="#68f2c2" stroke="#50260a" stroke-width="0.9"/>
+              <circle cx="68" cy="36" r="3" fill="#68f2c2" stroke="#50260a" stroke-width="0.9"/>
             </svg>
+            <img class="orb-lotus-img" src="./art/m1_lotus_4.png" alt="" aria-hidden="true">
             <span id="meditate-label" class="orb-lbl">Tĩnh Tâm</span>
           </button>
 
           <button type="button" id="btn-dash" class="wood-act-orb orb-dash" aria-label="Khinh Công">
             <span id="dash-cd-fill" class="dash-cd-fill"></span>
-            <svg class="orb-svg" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M4 9.5H15.2C16.8 9.5 18 8.3 18 6.8C18 5.3 16.8 4.2 15.3 4.2C14.1 4.2 13.1 4.9 12.8 6M3 13.5H18.5C20.2 13.5 21.4 14.7 21.4 16.2C21.4 17.7 20.2 18.8 18.7 18.8C17.4 18.8 16.4 18 16.1 16.9M6 17H12.2" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/>
+            <svg class="orb-ring-art" viewBox="0 0 72 72" aria-hidden="true">
+              <circle cx="36" cy="36" r="32" fill="url(#hudSkyOrb)" stroke="url(#hudGoldGrad)" stroke-width="3.6"/>
+              <circle cx="36" cy="36" r="27.8" fill="none" stroke="rgba(255,244,200,0.48)" stroke-width="1"/>
+              <circle cx="36" cy="4" r="3" fill="#ffe794" stroke="#50260a" stroke-width="0.9"/>
+              <circle cx="36" cy="68" r="3" fill="#ffe794" stroke="#50260a" stroke-width="0.9"/>
+              <circle cx="4" cy="36" r="3" fill="#ffe794" stroke="#50260a" stroke-width="0.9"/>
+              <circle cx="68" cy="36" r="3" fill="#ffe794" stroke="#50260a" stroke-width="0.9"/>
+            </svg>
+            <svg class="orb-svg orb-wind-svg" viewBox="0 0 28 24" aria-hidden="true">
+              <path d="M3 9H17.5C19.8 9 21.4 7.5 21.4 5.5C21.4 3.6 19.8 2.2 17.8 2.2C16.2 2.2 15 3.1 14.6 4.4" fill="none" stroke="url(#hudGoldGrad)" stroke-width="3" stroke-linecap="round"/>
+              <path d="M2 14H21.2C23.4 14 25 15.5 25 17.4C25 19.3 23.4 20.8 21.3 20.8C19.8 20.8 18.6 19.9 18.2 18.7" fill="none" stroke="url(#hudGoldGrad)" stroke-width="3" stroke-linecap="round"/>
+              <path d="M6 18.5H13.5" fill="none" stroke="url(#hudGoldGrad)" stroke-width="2.6" stroke-linecap="round"/>
             </svg>
             <span id="dash-label" class="orb-lbl">Khinh Công</span>
           </button>
         </div>
+      </div>
+
+      <!-- Cinematic Ancient Teleportation Radiance Veil -->
+      <div id="teleport-flash-veil" class="teleport-flash-veil" aria-hidden="true">
+        <div id="tp-flash-text" class="tp-flash-text"></div>
       </div>
     </section>
 
@@ -456,7 +539,7 @@
             </div>
           </div>
           <div class="modal-foot">
-            <span class="ver-note">Phàm Trần Thăng Tiên · v2.0.1</span>
+            <span class="ver-note">Phàm Trần Thăng Tiên · v2.1.0</span>
             <button type="button" id="btn-reset-save" class="wood-action-btn danger">Xóa dữ liệu</button>
           </div>
         </div>
