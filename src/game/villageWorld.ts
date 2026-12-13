@@ -8,6 +8,14 @@ import {
 } from './villageData';
 import type { RegionId } from './rpgSystems';
 
+export interface HeroAnim24 {
+  walkDown: Texture[];
+  walkSide: Texture[];
+  walkUp: Texture[];
+  interact: Texture[];
+  meditate: Texture[];
+}
+
 export interface VillageAssetPack {
   mapThanhKhe: Texture;
   mapVanMoc: Texture;
@@ -15,6 +23,7 @@ export interface VillageAssetPack {
   npcDuocSu: Texture;
   npcTraChu: Texture;
   npcChuSap: Texture;
+  occluders: Record<string, Texture>;
 }
 
 export interface VillageHudState {
@@ -72,6 +81,24 @@ interface Petal {
   rotSpeed: number;
 }
 
+interface ParallaxPetal {
+  gfx: Graphics;
+  baseX: number;
+  baseY: number;
+  vx: number;
+  vy: number;
+  phase: number;
+  rotSpeed: number;
+  depth: number;
+}
+
+interface CloudShadow {
+  gfx: Graphics;
+  vx: number;
+  baseY: number;
+  phase: number;
+}
+
 interface LanternGlow {
   gfx: Graphics;
   phase: number;
@@ -93,6 +120,19 @@ interface LandmarkMarker {
   labelTxt: Text;
 }
 
+function pointInPoly(px: number, py: number, pts: Array<[number, number]>): boolean {
+  let inside = false;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    const xi = pts[i][0];
+    const yi = pts[i][1];
+    const xj = pts[j][0];
+    const yj = pts[j][1];
+    const intersect = yi > py !== yj > py && px < ((xj - xi) * (py - yi)) / (yj - yi + 1e-9) + xi;
+    if (intersect) inside = !inside;
+  }
+  return inside;
+}
+
 export class VillageWorld {
   readonly root = new Container();
   private worldLayer = new Container();
@@ -102,11 +142,13 @@ export class VillageWorld {
   private ySortLayer = new Container();
   private fxLayer = new Container();
   private ambientLayer = new Container();
+  private fgParallaxLayer = new Container();
 
   private assets: VillageAssetPack;
   private regionCfg: RegionWorldConfig = REGION_WORLDS.thanh_khe_thon;
 
-  // Player state
+  // Player state (24-frame directional + interact + meditate atlas)
+  private heroAnim: HeroAnim24;
   private playerWrap = new Container();
   private playerShadow = new Graphics();
   private playerSprite: Sprite;
@@ -119,8 +161,12 @@ export class VillageWorld {
   private inputX = 0;
   private inputY = 0;
   private keys = new Set<string>();
+  private dir: 'down' | 'up' | 'side' = 'down';
   private facing = 1;
-  private walkTime = 0;
+  private animClock = 0;
+  private actionTimer = 0;
+  private actionDuration = 0.68;
+  private footDustTimer = 0;
   private meditating = false;
   private speedMult = 1.0;
 
@@ -141,6 +187,8 @@ export class VillageWorld {
   private teleportOuterRing: Graphics | null = null;
   private teleportInnerRing: Graphics | null = null;
   private seedAura: Graphics | null = null;
+  private sunbeamLayer: Graphics | null = null;
+  private cloudShadows: CloudShadow[] = [];
   private landmarkMarkers: LandmarkMarker[] = [];
   private gatherNodes: GatherNodeVisual[] = [];
   private npcs: Array<{ sp: Sprite; baseScale: number; phase: number }> = [];
@@ -148,6 +196,7 @@ export class VillageWorld {
   private koiList: KoiFish[] = [];
   private qiOrbs: QiOrb[] = [];
   private petals: Petal[] = [];
+  private fgPetals: ParallaxPetal[] = [];
   private particles: Particle[] = [];
   private floats: FloatingWord[] = [];
 
@@ -157,10 +206,11 @@ export class VillageWorld {
   private onHud?: (state: VillageHudState) => void;
   private onQiPickup?: (amount: number) => void;
 
-  constructor(defaultHeroTex: Texture, assets: VillageAssetPack) {
+  constructor(defaultHeroAnim: HeroAnim24, assets: VillageAssetPack) {
     this.assets = assets;
+    this.heroAnim = defaultHeroAnim;
     this.root.visible = false;
-    this.root.addChild(this.worldLayer);
+    this.root.addChild(this.worldLayer, this.fgParallaxLayer);
     this.worldLayer.addChild(
       this.bgLayer,
       this.waterFxLayer,
@@ -171,15 +221,16 @@ export class VillageWorld {
     );
 
     // Build player container
-    this.playerShadow.ellipse(0, 2, 24, 9).fill({ color: 0x26180a, alpha: 0.34 });
+    this.playerShadow.ellipse(0, 2, 24, 9).fill({ color: 0x26180a, alpha: 0.36 });
     this.playerWrap.addChild(this.playerShadow);
 
     this.playerAura.visible = false;
     this.playerWrap.addChild(this.playerAura);
 
-    this.playerSprite = new Sprite(defaultHeroTex);
+    const initTex = defaultHeroAnim.walkDown[0];
+    this.playerSprite = new Sprite(initTex);
     this.playerSprite.anchor.set(0.5, 0.94);
-    this.applyHeroScale(defaultHeroTex);
+    this.applyHeroScale(initTex);
     this.playerWrap.addChild(this.playerSprite);
 
     this.playerNameTxt = new Text({
@@ -192,8 +243,8 @@ export class VillageWorld {
       }),
     });
     this.playerNameTxt.anchor.set(0.5);
-    this.playerNameBg.y = -114;
-    this.playerNameTxt.y = -114;
+    this.playerNameBg.y = -120;
+    this.playerNameTxt.y = -120;
     this.playerWrap.addChild(this.playerNameBg, this.playerNameTxt);
     this.redrawNameplate();
 
@@ -202,7 +253,7 @@ export class VillageWorld {
   }
 
   private applyHeroScale(tex: Texture): void {
-    const targetH = 104;
+    const targetH = 114;
     this.heroBaseScale = targetH / Math.max(1, tex.height);
     this.playerSprite.scale.set(this.heroBaseScale);
   }
@@ -246,8 +297,14 @@ export class VillageWorld {
     return this.regionCfg;
   }
 
+  playHeroAction(duration = 0.68): void {
+    this.meditating = false;
+    this.actionDuration = duration;
+    this.actionTimer = duration;
+  }
+
   setPlayer(
-    heroTex: Texture,
+    anim: HeroAnim24,
     daoHieu: string,
     regionId: RegionId = 'thanh_khe_thon',
     startX?: number,
@@ -259,13 +316,23 @@ export class VillageWorld {
       this.buildRegion(validRegion);
     }
 
-    this.playerSprite.texture = heroTex;
-    this.applyHeroScale(heroTex);
+    this.heroAnim = anim;
+    this.dir = 'down';
+    this.facing = 1;
+    this.animClock = 0;
+    this.actionTimer = 0;
+    this.playerSprite.texture = anim.walkDown[0];
+    this.applyHeroScale(anim.walkDown[0]);
     this.playerNameTxt.text = daoHieu;
     this.redrawNameplate();
 
     this.playerX = startX ?? this.regionCfg.playerStart.x;
     this.playerY = startY ?? this.regionCfg.playerStart.y;
+    // Safety clamp if loaded from an older save outside the new pixel-exact walkable polygons
+    if (!this.isWalkable(this.playerX, this.playerY)) {
+      this.playerX = this.regionCfg.playerStart.x;
+      this.playerY = this.regionCfg.playerStart.y;
+    }
     this.camX = this.playerX;
     this.camY = this.playerY;
     this.meditating = false;
@@ -278,6 +345,8 @@ export class VillageWorld {
     this.playerY = this.regionCfg.playerStart.y;
     this.camX = this.playerX;
     this.camY = this.playerY;
+    this.dir = 'down';
+    this.actionTimer = 0;
     this.meditating = false;
     this.updatePlayerVisual();
     this.snapCamera(screenW, screenH);
@@ -295,11 +364,14 @@ export class VillageWorld {
     this.ySortLayer.removeChildren();
     this.fxLayer.removeChildren();
     this.ambientLayer.removeChildren();
+    this.fgParallaxLayer.removeChildren();
 
     this.teleportArrayNode = null;
     this.teleportOuterRing = null;
     this.teleportInnerRing = null;
     this.seedAura = null;
+    this.sunbeamLayer = null;
+    this.cloudShadows = [];
     this.landmarkMarkers = [];
     this.gatherNodes = [];
     this.npcs = [];
@@ -307,6 +379,7 @@ export class VillageWorld {
     this.koiList = [];
     this.qiOrbs = [];
     this.petals = [];
+    this.fgPetals = [];
     this.particles = [];
     this.floats = [];
   }
@@ -480,7 +553,17 @@ export class VillageWorld {
       }
     }
 
-    // 6. Warm flickering golden lantern halos
+    // 6. Y-Sorted 2.5D Foreground Depth Occluders (tree canopies, bamboo foliage, market stall roofs)
+    for (const occ of this.regionCfg.occluders) {
+      const tex = this.assets.occluders[occ.key];
+      if (!tex) continue;
+      const sp = new Sprite(tex);
+      sp.position.set(occ.x, occ.y);
+      sp.zIndex = occ.baseY;
+      this.ySortLayer.addChild(sp);
+    }
+
+    // 7. Warm flickering golden lantern halos
     for (let i = 0; i < this.regionCfg.lanterns.length; i++) {
       const l = this.regionCfg.lanterns[i];
       const g = new Graphics();
@@ -491,26 +574,52 @@ export class VillageWorld {
       this.lanterns.push({ gfx: g, phase: i * 1.1 });
     }
 
-    // 7. Collectible floating Spirit Qi Orbs
+    // 8. Soft drifting cloud shadows & volumetric golden morning sunbeams (2.5D atmosphere)
+    for (let i = 0; i < 3; i++) {
+      const cg = new Graphics();
+      cg.ellipse(0, 0, 260 + i * 70, 95 + i * 24).fill({ color: 0x1b2b22, alpha: 0.055 });
+      cg.ellipse(120, 24, 175, 68).fill({ color: 0x1b2b22, alpha: 0.04 });
+      const cy = 280 + i * 360;
+      cg.position.set(i * 850, cy);
+      this.groundFxLayer.addChild(cg);
+      this.cloudShadows.push({ gfx: cg, vx: 14 + i * 4.5, baseY: cy, phase: i * 2.1 });
+    }
+
+    const beams = new Graphics();
+    const beamColor = regionId === 'van_moc_son_coc' ? 0xd8fff0 : 0xffe8a8;
+    const beamSpecs = [
+      { x: 420, w: 170, alpha: 0.065 },
+      { x: 1020, w: 220, alpha: 0.075 },
+      { x: 1620, w: 190, alpha: 0.065 },
+      { x: 2140, w: 180, alpha: 0.055 },
+    ];
+    for (const b of beamSpecs) {
+      beams
+        .poly([b.x, 0, b.x + b.w, 0, b.x + b.w - 420, this.regionCfg.worldH, b.x - 420, this.regionCfg.worldH])
+        .fill({ color: beamColor, alpha: b.alpha });
+    }
+    this.ambientLayer.addChild(beams);
+    this.sunbeamLayer = beams;
+
+    // 9. Collectible floating Spirit Qi Orbs (guaranteed on walkable paths!)
     for (let i = 0; i < 12; i++) {
-      const ox = 160 + Math.random() * (this.regionCfg.worldW - 320);
-      const oy = 320 + Math.random() * (this.regionCfg.worldH - 420);
+      const pt = this.randomWalkablePoint();
       const g = new Graphics();
       g.circle(0, 0, 9.5).fill({ color: 0x7df5bc, alpha: 0.25 });
       g.circle(0, 0, 5.2).fill({ color: 0xfef4c2, alpha: 0.92 }).stroke({ color: 0x52c794, width: 1.2 });
-      g.position.set(ox, oy);
+      g.position.set(pt.x, pt.y);
       this.fxLayer.addChild(g);
       this.qiOrbs.push({
         gfx: g,
-        x: ox,
-        y: oy,
-        baseY: oy,
+        x: pt.x,
+        y: pt.y,
+        baseY: pt.y,
         phase: Math.random() * Math.PI * 2,
         value: regionId === 'van_moc_son_coc' ? 4 : 2,
       });
     }
 
-    // 8. Drifting peach petals / bamboo leaves
+    // 10. Mid-plane drifting peach petals / bamboo leaves
     for (let i = 0; i < 24; i++) {
       const g = new Graphics();
       g.ellipse(0, 0, 5.5, 2.5).fill({ color: this.regionCfg.petalsColor, alpha: 0.78 });
@@ -522,6 +631,24 @@ export class VillageWorld {
         vy: 10 + Math.random() * 10,
         phase: Math.random() * Math.PI * 2,
         rotSpeed: (Math.random() - 0.5) * 2.5,
+      });
+    }
+
+    // 11. Foreground Parallax Plane (larger closer petals moving faster than camera for true 2.5D depth!)
+    for (let i = 0; i < 12; i++) {
+      const g = new Graphics();
+      const sz = 7.5 + Math.random() * 4.5;
+      g.ellipse(0, 0, sz, sz * 0.48).fill({ color: this.regionCfg.petalsColor, alpha: 0.52 });
+      this.fgParallaxLayer.addChild(g);
+      this.fgPetals.push({
+        gfx: g,
+        baseX: Math.random() * 1600,
+        baseY: Math.random() * 900,
+        vx: 26 + Math.random() * 18,
+        vy: 14 + Math.random() * 12,
+        phase: Math.random() * Math.PI * 2,
+        rotSpeed: (Math.random() - 0.5) * 3.1,
+        depth: 1.15 + (i % 3) * 0.06,
       });
     }
 
@@ -613,6 +740,7 @@ export class VillageWorld {
     const g = this.gatherNodes.find((n) => n.def.id === id);
     if (!g || g.cooldown > 0) return false;
     g.cooldown = g.def.respawnSec ?? 24;
+    this.playHeroAction(0.74);
     this.triggerInteractEffect(g.def.nodeColor ?? 0x66e8a8);
     return true;
   }
@@ -652,23 +780,28 @@ export class VillageWorld {
     this.floats.push({ txt, vy: -46, life: 1.25, maxLife: 1.25 });
   }
 
-  private isBlocked(nx: number, ny: number): boolean {
-    const pad = 42;
-    if (nx < pad || nx > this.regionCfg.worldW - pad || ny < 185 || ny > this.regionCfg.worldH - 42) {
-      return true;
+  private isWalkable(nx: number, ny: number): boolean {
+    const pad = 28;
+    if (nx < pad || nx > this.regionCfg.worldW - pad || ny < 160 || ny > this.regionCfg.worldH - 28) {
+      return false;
     }
-    // Bridges always override underlying stream water colliders!
-    for (const b of this.regionCfg.bridges) {
-      if (nx >= b.x && nx <= b.x + b.w && ny >= b.y && ny <= b.y + b.h) {
-        return false;
-      }
-    }
-    for (const c of this.regionCfg.colliders) {
-      if (nx >= c.x && nx <= c.x + c.w && ny >= c.y && ny <= c.y + c.h) {
+    for (const polyPts of this.regionCfg.walkPolys) {
+      if (pointInPoly(nx, ny, polyPts)) {
         return true;
       }
     }
     return false;
+  }
+
+  private randomWalkablePoint(): { x: number; y: number } {
+    for (let attempt = 0; attempt < 90; attempt++) {
+      const rx = 120 + Math.random() * (this.regionCfg.worldW - 240);
+      const ry = 260 + Math.random() * (this.regionCfg.worldH - 340);
+      if (this.isWalkable(rx, ry)) {
+        return { x: rx, y: ry };
+      }
+    }
+    return { x: this.regionCfg.playerStart.x + 60, y: this.regionCfg.playerStart.y + 40 };
   }
 
   private getCurrentZone(): ZoneDef {
@@ -712,6 +845,7 @@ export class VillageWorld {
   update(dt: number, screenW: number, screenH: number): void {
     this.elapsed += dt;
     if (this.dashCooldown > 0) this.dashCooldown = Math.max(0, this.dashCooldown - dt);
+    if (this.actionTimer > 0) this.actionTimer = Math.max(0, this.actionTimer - dt);
 
     // Combine virtual joystick + keyboard WASD/arrows
     let mx = this.inputX;
@@ -732,13 +866,13 @@ export class VillageWorld {
     // Movement & Khinh Công Dash
     let vx = 0;
     let vy = 0;
-    if (this.dashTimer > 0) {
+    const isDashing = this.dashTimer > 0;
+    if (isDashing) {
       this.dashTimer = Math.max(0, this.dashTimer - dt);
       const dashSpd = 640 * this.speedMult;
       vx = this.dashDirX * dashSpd;
       vy = this.dashDirY * dashSpd;
-      // Spawn wind-dash afterimage sparkle
-      if (Math.random() < 0.7) {
+      if (Math.random() < 0.72) {
         const g = new Graphics();
         g.circle(0, 0, 5.5).fill({ color: 0x8ef5c8, alpha: 0.65 });
         g.position.set(this.playerX, this.playerY - 30);
@@ -752,28 +886,110 @@ export class VillageWorld {
     }
 
     const moving = Math.hypot(vx, vy) > 8;
+    let actuallyMoved = false;
     if (moving) {
-      if (Math.abs(vx) > 8) this.facing = vx >= 0 ? 1 : -1;
-      const nx = this.playerX + vx * dt;
-      const ny = this.playerY + vy * dt;
-      if (!this.isBlocked(nx, this.playerY)) this.playerX = nx;
-      if (!this.isBlocked(this.playerX, ny)) this.playerY = ny;
-      this.walkTime += dt * 11.5 * this.speedMult;
+      // Direction selection with subtle hysteresis so diagonal walking stays crisp
+      if (Math.abs(vy) > Math.abs(vx) * 1.15) {
+        this.dir = vy < 0 ? 'up' : 'down';
+      } else if (Math.abs(vx) > 6) {
+        this.dir = 'side';
+        this.facing = vx >= 0 ? 1 : -1;
+      }
+
+      // Pixel-exact walkable polygon collision with smooth wall sliding
+      const dx = vx * dt;
+      const dy = vy * dt;
+      const prevX = this.playerX;
+      const prevY = this.playerY;
+
+      if (this.isWalkable(this.playerX + dx, this.playerY + dy)) {
+        this.playerX += dx;
+        this.playerY += dy;
+      } else {
+        // Try sliding independently on X and Y axes
+        let slid = false;
+        if (Math.abs(dx) > 0.01 && this.isWalkable(this.playerX + dx, this.playerY)) {
+          this.playerX += dx;
+          slid = true;
+        }
+        if (Math.abs(dy) > 0.01 && this.isWalkable(this.playerX, this.playerY + dy)) {
+          this.playerY += dy;
+          slid = true;
+        }
+        // Subtle diagonal slide assist along angled courtyard walls / riverbanks
+        if (!slid) {
+          const step = Math.hypot(dx, dy) * 0.62;
+          const tryDirs: Array<[number, number]> = [
+            [dx, step],
+            [dx, -step],
+            [step, dy],
+            [-step, dy],
+          ];
+          for (const [tx, ty] of tryDirs) {
+            if (this.isWalkable(this.playerX + tx, this.playerY + ty)) {
+              this.playerX += tx * 0.6;
+              this.playerY += ty * 0.6;
+              break;
+            }
+          }
+        }
+      }
+
+      actuallyMoved = Math.hypot(this.playerX - prevX, this.playerY - prevY) > 0.15;
+      this.animClock += dt * (isDashing ? 16 : 10.5) * this.speedMult;
+
+      // Subtle warm cobblestone dust puff under feet while walking
+      if (actuallyMoved) {
+        this.footDustTimer += dt;
+        if (this.footDustTimer >= 0.22) {
+          this.footDustTimer = 0;
+          const dust = new Graphics();
+          dust.ellipse(0, 0, 5.5, 3.2).fill({ color: 0xe8d7b4, alpha: 0.48 });
+          dust.position.set(this.playerX - vx * 0.04, this.playerY - 2);
+          this.groundFxLayer.addChild(dust);
+          this.particles.push({
+            gfx: dust,
+            vx: -vx * 0.08 + (Math.random() - 0.5) * 14,
+            vy: -10 - Math.random() * 8,
+            life: 0.38,
+            maxLife: 0.38,
+          });
+        }
+      }
     }
 
-    // Hero lively walk bob / idle breathing / meditation float
+    // 24-Frame Multi-Direction + Interact + Lotus Meditate Animation Controller
     const bs = this.heroBaseScale;
-    if (this.meditating) {
-      const floatY = Math.sin(this.elapsed * 2.6) * 4.5 - 8;
+    const anim = this.heroAnim;
+    if (this.actionTimer > 0 && anim.interact.length > 0) {
+      // Priority 1: Harvest / Interact / Hero Signature Action (3 frames)
+      this.playerAura.visible = false;
+      this.meditateTick = 0;
+      const prog = 1 - this.actionTimer / Math.max(0.01, this.actionDuration);
+      const idx = Math.min(anim.interact.length - 1, Math.floor(prog * anim.interact.length));
+      this.playerSprite.texture = anim.interact[idx];
+      const pulse = Math.sin(prog * Math.PI);
+      this.playerSprite.y = -pulse * 4;
+      this.playerSprite.rotation = 0;
+      this.playerSprite.scale.set(bs * this.facing * (1 + pulse * 0.03), bs * (1 + pulse * 0.03));
+    } else if (this.meditating && anim.meditate.length > 0) {
+      // Priority 2: Floating Golden Lotus Meditation (3 frames)
+      const idx = Math.floor(this.elapsed * 3.4) % anim.meditate.length;
+      this.playerSprite.texture = anim.meditate[idx];
+      const floatY = Math.sin(this.elapsed * 2.5) * 4.5 - 7;
       this.playerSprite.y = floatY;
       this.playerSprite.rotation = 0;
-      this.playerSprite.scale.set(bs * this.facing, bs * (1 + Math.sin(this.elapsed * 2.4) * 0.015));
+      this.playerSprite.scale.set(bs, bs * (1 + Math.sin(this.elapsed * 2.4) * 0.014));
       this.playerAura.visible = true;
       this.playerAura.clear();
       const pulse = 1 + Math.sin(this.elapsed * 3.2) * 0.09;
-      this.playerAura.ellipse(0, 0, 44 * pulse, 20 * pulse).fill({ color: 0x62e5b2, alpha: 0.22 })
+      this.playerAura
+        .ellipse(0, 0, 44 * pulse, 20 * pulse)
+        .fill({ color: 0x62e5b2, alpha: 0.22 })
         .stroke({ color: 0xf7d87c, width: 2.2, alpha: 0.85 });
-      this.playerAura.ellipse(0, 0, 28 * pulse, 12 * pulse).stroke({ color: 0x9effdc, width: 1.5, alpha: 0.7 });
+      this.playerAura
+        .ellipse(0, 0, 28 * pulse, 12 * pulse)
+        .stroke({ color: 0x9effdc, width: 1.5, alpha: 0.7 });
 
       this.meditateTick += dt;
       if (this.meditateTick >= 2.1) {
@@ -783,16 +999,30 @@ export class VillageWorld {
     } else {
       this.playerAura.visible = false;
       this.meditateTick = 0;
+      const frames =
+        this.dir === 'up'
+          ? anim.walkUp
+          : this.dir === 'side'
+            ? anim.walkSide
+            : anim.walkDown;
+      const flip = this.dir === 'side' ? this.facing : 1;
+
       if (moving) {
-        const stride = Math.abs(Math.sin(this.walkTime));
-        this.playerSprite.y = -stride * 7.5;
-        this.playerSprite.rotation = Math.sin(this.walkTime) * 0.055;
-        this.playerSprite.scale.set(bs * this.facing * (1 + stride * 0.025), bs * (1 - stride * 0.025));
+        // Priority 3: Smooth 6-frame Directional Walk Cycle
+        const idx = Math.floor(this.animClock) % frames.length;
+        this.playerSprite.texture = frames[idx];
+        const subtleBob = Math.abs(Math.sin((this.animClock * Math.PI) / 3));
+        this.playerSprite.y = -subtleBob * 2.6;
+        this.playerSprite.rotation = 0;
+        this.playerSprite.scale.set(bs * flip, bs);
       } else {
+        // Priority 4: Crisp Directional Idle Stance + Gentle Breathing
+        this.animClock = 0;
+        this.playerSprite.texture = frames[0];
         const br = Math.sin(this.elapsed * 2.2);
         this.playerSprite.y = 0;
-        this.playerSprite.rotation = Math.sin(this.elapsed * 1.1) * 0.012;
-        this.playerSprite.scale.set(bs * this.facing * (1 - br * 0.008), bs * (1 + br * 0.016));
+        this.playerSprite.rotation = 0;
+        this.playerSprite.scale.set(bs * flip * (1 - br * 0.008), bs * (1 + br * 0.015));
       }
     }
     this.updatePlayerVisual();
@@ -808,6 +1038,16 @@ export class VillageWorld {
     this.camX += (targetCamX - this.camX) * lerp;
     this.camY += (targetCamY - this.camY) * lerp;
     this.worldLayer.position.set(screenW / 2 - this.camX * zoom, screenH / 2 - this.camY * zoom);
+
+    // Animate Volumetric Morning Sunbeams & Drifting Cloud Shadows
+    if (this.sunbeamLayer) {
+      this.sunbeamLayer.alpha = 0.78 + Math.sin(this.elapsed * 0.65) * 0.22;
+    }
+    for (const c of this.cloudShadows) {
+      c.gfx.x += c.vx * dt;
+      c.gfx.y = c.baseY + Math.sin(this.elapsed * 0.35 + c.phase) * 18;
+      if (c.gfx.x > this.regionCfg.worldW + 380) c.gfx.x = -380;
+    }
 
     // Animate Teleportation Array rotation
     if (this.teleportOuterRing && this.teleportInnerRing && this.teleportArrayNode) {
@@ -867,19 +1107,20 @@ export class VillageWorld {
       }
     }
 
-    // Collectible floating Spirit Qi Orbs
+    // Collectible floating Spirit Qi Orbs (respawn strictly on walkable paths)
     for (const orb of this.qiOrbs) {
       orb.y = orb.baseY + Math.sin(this.elapsed * 2.8 + orb.phase) * 5;
       orb.gfx.position.set(orb.x, orb.y);
       if (Math.hypot(this.playerX - orb.x, this.playerY - orb.y) < 46) {
         this.onQiPickup?.(orb.value);
-        orb.x = 160 + Math.random() * (this.regionCfg.worldW - 320);
-        orb.baseY = 300 + Math.random() * (this.regionCfg.worldH - 380);
-        orb.y = orb.baseY;
+        const next = this.randomWalkablePoint();
+        orb.x = next.x;
+        orb.baseY = next.y;
+        orb.y = next.y;
       }
     }
 
-    // Drifting peach petals / bamboo leaves
+    // Mid-plane drifting peach petals / bamboo leaves
     for (const p of this.petals) {
       p.gfx.x += (p.vx + Math.sin(this.elapsed * 1.4 + p.phase) * 12) * dt;
       p.gfx.y += p.vy * dt;
@@ -889,6 +1130,18 @@ export class VillageWorld {
         p.gfx.y = -20;
         p.gfx.x = Math.random() * this.regionCfg.worldW;
       }
+    }
+
+    // Foreground parallax petals (screen-space, offset faster than world camera for 2.5D depth!)
+    const wrapW = Math.max(1200, screenW + 120);
+    const wrapH = Math.max(600, screenH + 120);
+    for (const fp of this.fgPetals) {
+      fp.baseX += (fp.vx + Math.sin(this.elapsed * 1.6 + fp.phase) * 16) * dt;
+      fp.baseY += fp.vy * dt;
+      const sx = (((fp.baseX - this.camX * zoom * fp.depth) % wrapW) + wrapW) % wrapW - 60;
+      const sy = (((fp.baseY - this.camY * zoom * fp.depth) % wrapH) + wrapH) % wrapH - 60;
+      fp.gfx.position.set(sx, sy);
+      fp.gfx.rotation += fp.rotSpeed * dt;
     }
 
     // Particles

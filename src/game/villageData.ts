@@ -37,11 +37,11 @@ export interface InteractableDef {
   questHook?: 'tend_seed' | 'daily_fish' | 'daily_tea' | 'gather_any';
 }
 
-export interface RectBox {
+export interface DepthOccluderDef {
+  key: string;
   x: number;
   y: number;
-  w: number;
-  h: number;
+  baseY: number;
 }
 
 export interface RegionWorldConfig {
@@ -53,8 +53,10 @@ export interface RegionWorldConfig {
   teleportPos: { x: number; y: number };
   zones: ZoneDef[];
   interactables: InteractableDef[];
-  colliders: RectBox[];
-  bridges: RectBox[];
+  /** Exact walkable cobblestone road / courtyard / stair / bridge polygons in world px */
+  walkPolys: Array<Array<[number, number]>>;
+  /** Y-sorted 2.5D foreground roof / tree canopy / stall occluders */
+  occluders: DepthOccluderDef[];
   lanterns: Array<{ x: number; y: number; r: number }>;
   koiPath?: Array<{ x: number; y: number }>;
   seedPotPos?: { x: number; y: number };
@@ -65,9 +67,10 @@ export const WORLD_W = 2400;
 export const WORLD_H = 1350;
 export const PLAYER_START = { x: 528, y: 472 };
 
-// Helper: convert normalized [0..1] UV on 2400x1350 artwork to world pixels
 const ux = (u: number) => Math.round(u * WORLD_W);
 const vy = (v: number) => Math.round(v * WORLD_H);
+const poly = (pts: Array<[number, number]>): Array<[number, number]> =>
+  pts.map(([u, v]) => [ux(u), vy(v)]);
 
 export const REGION_WORLDS: Record<'thanh_khe_thon' | 'van_moc_son_coc', RegionWorldConfig> = {
   thanh_khe_thon: {
@@ -75,10 +78,21 @@ export const REGION_WORLDS: Record<'thanh_khe_thon' | 'van_moc_son_coc', RegionW
     mapArt: './art/m5_map_thanh_khe.jpg',
     worldW: WORLD_W,
     worldH: WORLD_H,
-    playerStart: { x: ux(0.22), y: vy(0.36) },
+    playerStart: { x: ux(0.215), y: vy(0.36) },
     teleportPos: { x: ux(0.285), y: vy(0.475) },
     petalsColor: 0xf7b2c4,
-    seedPotPos: { x: ux(0.145), y: vy(0.415) },
+    seedPotPos: { x: ux(0.165), y: vy(0.365) },
+    occluders: [
+      // True 2.5D Y-sorted foreground canopies & stall roofs (player walks BEHIND when playerY < baseY!)
+      { key: 'willow', x: ux(0.285), y: vy(0.11), baseY: vy(0.29) },
+      { key: 'peach_top', x: ux(0.185), y: vy(0.04), baseY: vy(0.21) },
+      { key: 'mid_tree', x: ux(0.285), y: vy(0.50), baseY: vy(0.655) },
+      { key: 'stall_left', x: ux(0.055), y: vy(0.625), baseY: vy(0.75) },
+      { key: 'stall_mid', x: ux(0.245), y: vy(0.625), baseY: vy(0.745) },
+      { key: 'stall_bot', x: ux(0.065), y: vy(0.825), baseY: vy(0.955) },
+      { key: 'bamboo_top', x: ux(0.705), y: vy(0.515), baseY: vy(0.735) },
+      { key: 'tea_peach', x: ux(0.905), y: vy(0.22), baseY: vy(0.39) },
+    ],
     lanterns: [
       { x: ux(0.125), y: vy(0.29), r: 58 },
       { x: ux(0.222), y: vy(0.225), r: 54 },
@@ -139,24 +153,34 @@ export const REGION_WORLDS: Record<'thanh_khe_thon' | 'van_moc_son_coc', RegionW
         x: ux(0.57), y: vy(0.52), w: ux(0.43), h: vy(0.48),
       },
     ],
-    bridges: [
-      { x: ux(0.32), y: vy(0.365), w: ux(0.18), h: vy(0.115) }, // Upper wooden bridge
-      { x: ux(0.44), y: vy(0.715), w: ux(0.21), h: vy(0.13) },  // Lower wooden bridge
-      { x: ux(0.35), y: vy(0.57), w: ux(0.11), h: vy(0.11) },   // Fishing pier walkway
-    ],
-    colliders: [
-      // Outer upper hillside border (terraced hills backdrop)
-      { x: 0, y: 0, w: WORLD_W, h: vy(0.16) },
-      // Home cottage roof/walls (keeps courtyard front walkable)
-      { x: ux(0.03), y: vy(0.14), w: ux(0.19), h: vy(0.15) },
-      // Apothecary house body
-      { x: ux(0.54), y: vy(0.14), w: ux(0.17), h: vy(0.14) },
-      // Tea pavilion roof/base
-      { x: ux(0.82), y: vy(0.15), w: ux(0.14), h: vy(0.18) },
-      // Stream water channel segments (bridges override these cleanly!)
-      { x: ux(0.365), y: vy(0.15), w: ux(0.105), h: vy(0.23) },
-      { x: ux(0.385), y: vy(0.47), w: ux(0.12), h: vy(0.25) },
-      { x: ux(0.485), y: vy(0.84), w: ux(0.14), h: vy(0.16) },
+    // Pixel-exact walkable cobblestone paths, courtyards, stairs & bridges (ZERO clipping through walls/houses/stalls/river!)
+    walkPolys: [
+      // 1. Home Courtyard paved stone (strictly inside courtyard walls, outside cottage roof & wooden picnic table)
+      poly([[0.125, 0.355], [0.205, 0.308], [0.232, 0.335], [0.242, 0.392], [0.215, 0.422], [0.145, 0.395]]),
+      // 2. Courtyard Stone Gate opening -> Central Crossroads -> Teleportation Array
+      poly([[0.212, 0.388], [0.258, 0.392], [0.262, 0.44], [0.205, 0.44]]),
+      poly([[0.19, 0.425], [0.352, 0.425], [0.355, 0.505], [0.275, 0.538], [0.185, 0.555], [0.175, 0.475]]),
+      // 3. Upper Wooden Bridge deck
+      poly([[0.325, 0.415], [0.415, 0.388], [0.505, 0.405], [0.51, 0.462], [0.415, 0.442], [0.328, 0.472]]),
+      // 4. East Bank stone trail (Upper Bridge -> Apothecary Gate -> Stairs -> Stepping Stones -> Lower Bridge)
+      poly([[0.475, 0.40], [0.565, 0.415], [0.755, 0.515], [0.708, 0.655], [0.642, 0.785], [0.585, 0.755], [0.642, 0.625], [0.658, 0.525], [0.482, 0.462]]),
+      // 5. Apothecary Courtyard (inside courtyard gate, off house roof & outer stone wall)
+      poly([[0.512, 0.35], [0.582, 0.298], [0.645, 0.345], [0.588, 0.405], [0.522, 0.425], [0.505, 0.385]]),
+      // 6. Tea Pavilion stone stairs & stone tea table terrace
+      poly([[0.715, 0.52], [0.768, 0.428], [0.812, 0.45], [0.76, 0.545]]),
+      poly([[0.765, 0.412], [0.812, 0.362], [0.912, 0.372], [0.935, 0.462], [0.842, 0.482], [0.765, 0.455]]),
+      // 7. Market stone stairs going south from crossroads
+      poly([[0.182, 0.52], [0.238, 0.52], [0.242, 0.668], [0.178, 0.668]]),
+      // 8. Sương Lam Market cobblestone plaza (strictly around the 3 stalls, NEVER on stall roofs!)
+      poly([[0.168, 0.655], [0.245, 0.655], [0.248, 0.755], [0.355, 0.798], [0.475, 0.792], [0.475, 0.868], [0.265, 0.908], [0.172, 0.87], [0.155, 0.772]]),
+      // 9. Dirt path from east of market stalls out onto the wooden Fishing Pier (avoids tree & wall!)
+      poly([[0.335, 0.795], [0.365, 0.675], [0.435, 0.615], [0.412, 0.665], [0.385, 0.735], [0.385, 0.815]]),
+      // 10. Lower Wooden Bridge deck
+      poly([[0.452, 0.782], [0.55, 0.738], [0.635, 0.748], [0.64, 0.805], [0.55, 0.80], [0.462, 0.848]]),
+      // 11. Bamboo Grove clearing & meditation mat (stays off boulders & stele)
+      poly([[0.615, 0.745], [0.745, 0.735], [0.882, 0.785], [0.892, 0.892], [0.755, 0.908], [0.635, 0.835]]),
+      // 12. Side clearing to Bamboo gather cluster
+      poly([[0.665, 0.655], [0.745, 0.66], [0.745, 0.755], [0.665, 0.755]]),
     ],
     interactables: [
       {
@@ -166,8 +190,8 @@ export const REGION_WORLDS: Record<'thanh_khe_thon' | 'van_moc_son_coc', RegionW
         questHook: 'tend_seed',
         name: { vi: 'Hạt Giống Kỳ Lạ', en: 'Mysterious Seed' },
         actionLabel: { vi: 'Chăm Hạt Giống', en: 'Tend Seed' },
-        x: ux(0.145),
-        y: vy(0.415),
+        x: ux(0.165),
+        y: vy(0.365),
         radius: 120,
         speaker: { vi: 'Hạt Giống Kỳ Lạ', en: 'Mysterious Seed' },
         dialogue: {
@@ -209,8 +233,8 @@ export const REGION_WORLDS: Record<'thanh_khe_thon' | 'van_moc_son_coc', RegionW
         questHook: 'daily_fish',
         name: { vi: 'Bến Câu Bờ Suối', en: 'Riverside Fishing Pier' },
         actionLabel: { vi: 'Thả Câu Tĩnh Tâm', en: 'Go Fishing' },
-        x: ux(0.405),
-        y: vy(0.625),
+        x: ux(0.415),
+        y: vy(0.635),
         radius: 125,
         speaker: { vi: 'Bờ Suối Thanh Khê', en: 'Thanh Khê Stream' },
         dialogue: {
@@ -231,8 +255,8 @@ export const REGION_WORLDS: Record<'thanh_khe_thon' | 'van_moc_son_coc', RegionW
         kind: 'landmark',
         name: { vi: 'Lão Dược Sư', en: 'Elder Herbalist' },
         actionLabel: { vi: 'Gặp Lão Dược Sư', en: 'Visit Herbalist' },
-        x: ux(0.585),
-        y: vy(0.355),
+        x: ux(0.575),
+        y: vy(0.345),
         radius: 125,
         npcSprite: './art/npc_duoc_su.png',
         speaker: { vi: 'Lão Dược Sư', en: 'Elder Herbalist' },
@@ -255,8 +279,8 @@ export const REGION_WORLDS: Record<'thanh_khe_thon' | 'van_moc_son_coc', RegionW
         questHook: 'daily_tea',
         name: { vi: 'Trà Chủ Thanh Khê', en: 'Tea Pavilion Master' },
         actionLabel: { vi: 'Thưởng Trà · Hồi Sức', en: 'Sip Tea & Rest' },
-        x: ux(0.87),
-        y: vy(0.43),
+        x: ux(0.865),
+        y: vy(0.425),
         radius: 130,
         npcSprite: './art/npc_tra_chu.png',
         speaker: { vi: 'Trà Chủ Thanh Khê', en: 'Tea Pavilion Master' },
@@ -299,8 +323,8 @@ export const REGION_WORLDS: Record<'thanh_khe_thon' | 'van_moc_son_coc', RegionW
         kind: 'landmark',
         name: { vi: 'Chiếu Thiền & Bia Cổ', en: 'Bamboo Meditation Mat' },
         actionLabel: { vi: 'Luyện Công Rừng Trúc', en: 'Bamboo Training' },
-        x: ux(0.84),
-        y: vy(0.835),
+        x: ux(0.835),
+        y: vy(0.84),
         radius: 130,
         speaker: { vi: 'Rừng Trúc Thanh Khê', en: 'Emerald Bamboo Grove' },
         dialogue: {
@@ -316,7 +340,7 @@ export const REGION_WORLDS: Record<'thanh_khe_thon' | 'van_moc_son_coc', RegionW
         hint: { vi: 'Trúc Thanh Tâm dùng rèn Quạt Trúc, Đạo Bào và Hài Khinh Công.', en: 'Used to craft Bamboo Fan, Dao Robe & Wind Boots.' },
       },
 
-      // Live Respawning Gatherable Resource Nodes
+      // Live Respawning Gatherable Resource Nodes (all placed cleanly on walkable margins!)
       {
         id: 'gather_tk_herb1',
         zoneId: 'san_nha',
@@ -324,8 +348,8 @@ export const REGION_WORLDS: Record<'thanh_khe_thon' | 'van_moc_son_coc', RegionW
         questHook: 'gather_any',
         name: { vi: 'Bụi Thanh Tâm Thảo', en: 'Clear-Heart Herb Patch' },
         actionLabel: { vi: 'Hái Thanh Tâm Thảo', en: 'Harvest Herb' },
-        x: ux(0.085),
-        y: vy(0.43),
+        x: ux(0.14),
+        y: vy(0.388),
         radius: 95,
         dropItemId: 'thanh_tam_thao',
         dropQty: 2,
@@ -346,7 +370,7 @@ export const REGION_WORLDS: Record<'thanh_khe_thon' | 'van_moc_son_coc', RegionW
         questHook: 'gather_any',
         name: { vi: 'Vườn Dược Thảo', en: 'Apothecary Herb Bed' },
         actionLabel: { vi: 'Hái Linh Thảo', en: 'Harvest Herb' },
-        x: ux(0.685),
+        x: ux(0.625),
         y: vy(0.365),
         radius: 95,
         dropItemId: 'thanh_tam_thao',
@@ -390,8 +414,8 @@ export const REGION_WORLDS: Record<'thanh_khe_thon' | 'van_moc_son_coc', RegionW
         questHook: 'gather_any',
         name: { vi: 'Khóm Trúc Thanh Tâm', en: 'Jade Bamboo Cluster' },
         actionLabel: { vi: 'Chặt Trúc Thanh Tâm', en: 'Gather Bamboo' },
-        x: ux(0.725),
-        y: vy(0.685),
+        x: ux(0.72),
+        y: vy(0.69),
         radius: 95,
         dropItemId: 'truc_thanh_tam',
         dropQty: 2,
@@ -416,6 +440,7 @@ export const REGION_WORLDS: Record<'thanh_khe_thon' | 'van_moc_son_coc', RegionW
     playerStart: { x: ux(0.15), y: vy(0.48) },
     teleportPos: { x: ux(0.15), y: vy(0.48) },
     petalsColor: 0xaef2c0,
+    occluders: [],
     lanterns: [
       { x: ux(0.842), y: vy(0.205), r: 58 },
       { x: ux(0.902), y: vy(0.22), r: 54 },
@@ -460,13 +485,13 @@ export const REGION_WORLDS: Record<'thanh_khe_thon' | 'van_moc_son_coc', RegionW
         x: ux(0.58), y: vy(0.52), w: ux(0.42), h: vy(0.48),
       },
     ],
-    bridges: [
-      { x: ux(0.43), y: vy(0.27), w: ux(0.22), h: vy(0.15) }, // Central stone arch bridge
-    ],
-    colliders: [
-      { x: 0, y: 0, w: WORLD_W, h: vy(0.16) },
-      // Central river chasm (arch bridge overrides!)
-      { x: ux(0.46), y: vy(0.39), w: ux(0.15), h: vy(0.61) },
+    walkPolys: [
+      poly([[0.04, 0.42], [0.24, 0.39], [0.29, 0.48], [0.24, 0.60], [0.06, 0.58]]),
+      poly([[0.18, 0.42], [0.25, 0.25], [0.34, 0.26], [0.28, 0.44]]),
+      poly([[0.24, 0.44], [0.43, 0.36], [0.56, 0.29], [0.65, 0.31], [0.64, 0.37], [0.55, 0.36], [0.45, 0.43], [0.27, 0.51]]),
+      poly([[0.09, 0.56], [0.19, 0.58], [0.21, 0.76], [0.42, 0.71], [0.47, 0.83], [0.28, 0.93], [0.11, 0.88], [0.08, 0.70]]),
+      poly([[0.60, 0.29], [0.86, 0.24], [0.92, 0.43], [0.82, 0.47], [0.66, 0.38]]),
+      poly([[0.83, 0.42], [0.91, 0.44], [0.90, 0.65], [0.93, 0.82], [0.75, 0.91], [0.63, 0.82], [0.67, 0.66], [0.80, 0.58]]),
     ],
     interactables: [
       {
@@ -529,7 +554,6 @@ export const REGION_WORLDS: Record<'thanh_khe_thon' | 'van_moc_son_coc', RegionW
         staminaCost: 5,
         hint: { vi: 'Hồi thể lực bằng Hồi Nguyên Đan hoặc ghé Trà Quán Thanh Khê.', en: 'Restore Stamina via Vitality Pills or Tea House.' },
       },
-      // Tier-2 Respawning Gatherables!
       {
         id: 'gather_vm_ginseng',
         zoneId: 'vm_ruong_sam',

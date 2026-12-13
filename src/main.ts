@@ -1270,6 +1270,7 @@ async function boot(): Promise<void> {
     okHaptic();
     const char = CHARACTERS.find((c) => c.id === profile!.characterId);
     const accentNum = char ? parseInt(char.accent.replace('#', ''), 16) : 0xf7d278;
+    stage.getVillage()?.playHeroAction(0.74);
     stage.getVillage()?.triggerInteractEffect(accentNum);
     addRewards(qiGain, item.stoneGain, -item.staminaCost, parts.join(' · '));
     closeInteractModal();
