@@ -116,28 +116,28 @@ export const MODULAR_BLUEPRINTS: Record<PlayableRegionId, ModularRegionBlueprint
         kind: 'dirt',
         borderColor: 0x9c8b5a,
         pts: [
-          [420, 560], [660, 560], [870, 540], [880, 645], [645, 680], [580, 860], [455, 860], [470, 665], [405, 620],
+          [420, 548], [660, 548], [895, 546], [895, 636], [645, 675], [580, 860], [455, 860], [470, 665], [405, 620],
         ],
       },
       {
         kind: 'dirt',
         borderColor: 0x9c8b5a,
         pts: [
-          [1100, 540], [1420, 520], [1760, 610], [1980, 560], [2020, 650], [1710, 725], [1635, 965], [1510, 1085], [1410, 1030], [1525, 885], [1555, 685], [1345, 635], [1095, 635],
+          [1095, 546], [1420, 520], [1760, 610], [1980, 560], [2020, 650], [1710, 725], [1635, 965], [1510, 1085], [1410, 1030], [1525, 885], [1555, 685], [1345, 635], [1095, 636],
         ],
       },
       {
         kind: 'dirt',
         borderColor: 0x9c8b5a,
         pts: [
-          [820, 1080], [1185, 1035], [1195, 1135], [840, 1180],
+          [820, 1030], [1165, 1028], [1165, 1118], [840, 1145],
         ],
       },
       {
         kind: 'dirt',
         borderColor: 0x9c8b5a,
         pts: [
-          [1430, 1015], [1720, 1015], [2080, 1085], [2110, 1225], [1760, 1235], [1465, 1125],
+          [1375, 1028], [1720, 1018], [2080, 1085], [2110, 1225], [1760, 1235], [1375, 1118],
         ],
       },
       // 1. Home Courtyard ancient cobblestone plaza
@@ -185,20 +185,20 @@ export const MODULAR_BLUEPRINTS: Record<PlayableRegionId, ModularRegionBlueprint
       // Upper Wooden Bridge (Courtyard / Crossroads <-> Village Apothecary)
       {
         kind: 'wood',
-        x: 992,
+        x: 996,
         y: 590,
-        width: 315,
-        deck: { x: 830, y: 545, w: 325, h: 92 },
-        railBaseY: 626,
+        width: 390,
+        deck: { x: 805, y: 540, w: 382, h: 100 },
+        railBaseY: 634,
       },
       // Lower Wooden Bridge (Sương Lam Market <-> Emerald Bamboo Grove)
       {
         kind: 'wood',
-        x: 1310,
-        y: 1068,
-        width: 325,
-        deck: { x: 1140, y: 1022, w: 335, h: 94 },
-        railBaseY: 1106,
+        x: 1272,
+        y: 1072,
+        width: 410,
+        deck: { x: 1070, y: 1022, w: 405, h: 100 },
+        railBaseY: 1116,
       },
     ],
     lotusSpots: [
@@ -345,50 +345,51 @@ export const MODULAR_BLUEPRINTS: Record<PlayableRegionId, ModularRegionBlueprint
     riverTint: 0xe6fffc,
     riverFoamColor: 0xf2ffff,
     waterFlowVy: 42,
-    // Deep misty mountain gorge river bisecting Cloudwood Valley
+    // Deep misty mountain gorge river bisecting Cloudwood Valley (gently narrowed at the stone bridge crossing)
     riverPoly: [
       [1215, -40],
       [1425, -40],
       [1395, 250],
-      [1415, 510],
-      [1465, 760],
+      [1398, 500],
+      [1455, 760],
       [1440, 1020],
       [1495, 1400],
       [1215, 1400],
       [1185, 1020],
       [1215, 760],
-      [1175, 510],
+      [1192, 500],
       [1165, 250],
     ],
     groundPatches: [
-      // Highland stone cliff terrace trails connecting Teleport Plaza -> Herb Terraces -> Stone Bridge -> Spirit Mines -> Martial Grounds
+      // Single clean entrance path leaving the secluded West Teleport Sanctuary -> Meadow Crossroads -> NE to Stone Bridge & SE to Tụ Linh Trận Cổ
       {
         kind: 'dirt',
         borderColor: 0x7b8c7c,
         pts: [
-          [480, 625], [820, 520], [1185, 445], [1195, 550], [860, 635], [510, 720],
+          [440, 608], [645, 600], [835, 456], [1205, 454], [1205, 546], [885, 550], [670, 692], [440, 688],
         ],
       },
       {
         kind: 'dirt',
         borderColor: 0x7b8c7c,
         pts: [
-          [1410, 445], [1860, 425], [2065, 560], [2085, 895], [1935, 920], [1915, 610], [1765, 540], [1405, 545],
+          [1390, 454], [1860, 446], [2065, 560], [2085, 895], [1935, 920], [1915, 610], [1765, 548], [1390, 546],
         ],
       },
+      // South-east forest branch from Meadow Crossroads -> Tụ Linh Trận Cổ (does NOT cut through Teleport Sanctuary!)
       {
         kind: 'dirt',
         borderColor: 0x7b8c7c,
         pts: [
-          [285, 765], [445, 765], [465, 1065], [685, 1065], [705, 1185], [315, 1185],
+          [555, 650], [665, 655], [640, 965], [700, 995], [680, 1110], [535, 1075], [525, 740],
         ],
       },
-      // 1. Teleportation Circle carved highland slate plaza
+      // 1. Secluded West Teleportation Sanctuary — symmetrical octagonal highland slate alcove
       {
         kind: 'cliff',
         borderColor: 0x5c756d,
         pts: [
-          [190, 525], [535, 525], [565, 650], [525, 785], [200, 785], [165, 650],
+          [140, 535], [420, 535], [462, 648], [420, 762], [140, 762], [98, 648],
         ],
       },
       // 2. Ancient Spirit Array (Tụ Linh Trận Cổ) mossy slate sanctuary
@@ -417,21 +418,21 @@ export const MODULAR_BLUEPRINTS: Record<PlayableRegionId, ModularRegionBlueprint
       },
     ],
     bridges: [
-      // Arched Carved Stone Mountain Bridge crossing the waterfall gorge!
+      // Level horizontal Carved Stone Mountain Bridge spanning cleanly bank-to-bank!
       {
         kind: 'stone',
-        x: 1300,
-        y: 492,
-        width: 345,
-        deck: { x: 1125, y: 444, w: 350, h: 96 },
-        railBaseY: 530,
+        x: 1295,
+        y: 500,
+        width: 416,
+        deck: { x: 1090, y: 450, w: 410, h: 100 },
+        railBaseY: 546,
       },
     ],
     lotusSpots: [
-      { x: 1295, y: 245, scale: 0.78 },
-      { x: 1335, y: 725, scale: 0.92, flipX: true },
-      { x: 1285, y: 845, scale: 0.85 },
-      { x: 1365, y: 1185, scale: 0.88 },
+      { x: 1295, y: 245, scale: 0.92 },
+      { x: 1335, y: 725, scale: 1.0, flipX: true },
+      { x: 1285, y: 865, scale: 0.94 },
+      { x: 1365, y: 1185, scale: 0.96 },
     ],
     props: [
       // === HIGHLAND BUILDINGS & MYSTICAL LANDMARKS ===
@@ -474,16 +475,16 @@ export const MODULAR_BLUEPRINTS: Record<PlayableRegionId, ModularRegionBlueprint
       { sprite: 'ancient_stele', x: 715, y: 1160, width: 138, flipX: true, shadowRx: 48, shadowRy: 16, solid: { ox: 0, oy: -18, hw: 34, hh: 20 }, glowColor: 0x62f2c2, glowOffsetY: -86, glowRadius: 58 },
       { sprite: 'ancient_stele', x: 998, y: 1162, width: 138, shadowRx: 48, shadowRy: 16, solid: { ox: 0, oy: -18, hw: 34, hh: 20 }, glowColor: 0x62f2c2, glowOffsetY: -86, glowRadius: 58 },
 
-      // 4. Luminous Spirit Jade Crystal Clusters around Teleport Plaza, Herb Terraces & Mines!
-      { sprite: 'vm_crystal', x: 205, y: 555, width: 115, shadowRx: 42, shadowRy: 14, solid: { ox: 0, oy: -14, hw: 32, hh: 18 }, glowColor: 0x4ef5bc, glowOffsetY: -55, glowRadius: 68 },
-      { sprite: 'vm_crystal', x: 525, y: 540, width: 122, flipX: true, shadowRx: 44, shadowRy: 14, solid: { ox: 0, oy: -14, hw: 32, hh: 18 }, glowColor: 0x4ef5bc, glowOffsetY: -58, glowRadius: 72 },
-      { sprite: 'vm_crystal', x: 760, y: 395, width: 110, shadowRx: 40, shadowRy: 14, solid: { ox: 0, oy: -14, hw: 30, hh: 18 }, glowColor: 0xb985ff, glowOffsetY: -52, glowRadius: 68 },
-      { sprite: 'vm_crystal', x: 1685, y: 525, width: 132, shadowRx: 46, shadowRy: 16, solid: { ox: 0, oy: -16, hw: 36, hh: 20 }, glowColor: 0x42f5be, glowOffsetY: -62, glowRadius: 76 },
-      { sprite: 'vm_crystal', x: 2135, y: 465, width: 138, flipX: true, shadowRx: 48, shadowRy: 16, solid: { ox: 0, oy: -16, hw: 38, hh: 20 }, glowColor: 0x62d4ff, glowOffsetY: -66, glowRadius: 76 },
+      // 4. Crisp Halo-Free Emerald Spirit Crystal Clusters framing the Secluded Teleport Sanctuary & Spirit Mines!
+      { sprite: 'vm_crystal', x: 155, y: 562, width: 108, shadowRx: 40, shadowRy: 13, solid: { ox: 0, oy: -14, hw: 30, hh: 18 }, glowColor: 0x4ef5bc, glowOffsetY: -52, glowRadius: 68 },
+      { sprite: 'vm_crystal', x: 405, y: 562, width: 108, flipX: true, shadowRx: 40, shadowRy: 13, solid: { ox: 0, oy: -14, hw: 30, hh: 18 }, glowColor: 0x4ef5bc, glowOffsetY: -52, glowRadius: 68 },
+      { sprite: 'vm_crystal', x: 760, y: 382, width: 104, shadowRx: 38, shadowRy: 13, solid: { ox: 0, oy: -14, hw: 28, hh: 18 }, glowColor: 0xb985ff, glowOffsetY: -48, glowRadius: 66 },
+      { sprite: 'vm_crystal', x: 1685, y: 525, width: 120, shadowRx: 44, shadowRy: 15, solid: { ox: 0, oy: -16, hw: 34, hh: 20 }, glowColor: 0x42f5be, glowOffsetY: -56, glowRadius: 72 },
+      { sprite: 'vm_crystal', x: 2135, y: 465, width: 126, flipX: true, shadowRx: 46, shadowRy: 15, solid: { ox: 0, oy: -16, hw: 36, hh: 20 }, glowColor: 0x62d4ff, glowOffsetY: -60, glowRadius: 74 },
 
-      // 5. Carved Stone Temple Lanterns
-      { sprite: 'stone_lantern', x: 225, y: 745, width: 70, shadowRx: 24, shadowRy: 9, solid: { ox: 0, oy: -10, hw: 18, hh: 12 }, glowColor: 0x86ffd8, glowOffsetY: -68, glowRadius: 58 },
-      { sprite: 'stone_lantern', x: 505, y: 745, width: 70, shadowRx: 24, shadowRy: 9, solid: { ox: 0, oy: -10, hw: 18, hh: 12 }, glowColor: 0x86ffd8, glowOffsetY: -68, glowRadius: 58 },
+      // 5. Symmetrical Carved Stone Temple Lanterns
+      { sprite: 'stone_lantern', x: 165, y: 742, width: 68, shadowRx: 22, shadowRy: 9, solid: { ox: 0, oy: -10, hw: 18, hh: 12 }, glowColor: 0x86ffd8, glowOffsetY: -66, glowRadius: 58 },
+      { sprite: 'stone_lantern', x: 395, y: 742, width: 68, shadowRx: 22, shadowRy: 9, solid: { ox: 0, oy: -10, hw: 18, hh: 12 }, glowColor: 0x86ffd8, glowOffsetY: -66, glowRadius: 58 },
       { sprite: 'stone_lantern', x: 1625, y: 890, width: 68, shadowRx: 24, shadowRy: 9, solid: { ox: 0, oy: -10, hw: 18, hh: 12 }, glowColor: 0xffd578, glowOffsetY: -66, glowRadius: 58 },
       { sprite: 'stone_lantern', x: 2155, y: 890, width: 68, shadowRx: 24, shadowRy: 9, solid: { ox: 0, oy: -10, hw: 18, hh: 12 }, glowColor: 0xffd578, glowOffsetY: -66, glowRadius: 58 },
 
@@ -492,14 +493,16 @@ export const MODULAR_BLUEPRINTS: Record<PlayableRegionId, ModularRegionBlueprint
       { sprite: 'ancient_stele', x: 1705, y: 1025, width: 148, flipX: true, shadowRx: 52, shadowRy: 18, solid: { ox: 0, oy: -20, hw: 38, hh: 22 }, glowColor: 0xffd878, glowOffsetY: -86, glowRadius: 62 },
       { sprite: 'ancient_stele', x: 2100, y: 1025, width: 152, shadowRx: 54, shadowRy: 18, solid: { ox: 0, oy: -20, hw: 40, hh: 22 }, glowColor: 0xffd878, glowOffsetY: -88, glowRadius: 62 },
 
-      // === MISTY JADE PINES, GOLD TREES & HIGHLAND BAMBOO (Swaying in Mountain Breeze!) ===
-      { sprite: 'jade_tree', x: 155, y: 410, width: 270, sway: 0.022, swaySpeed: 1.25, shadowRx: 92, shadowRy: 24, solid: { ox: 0, oy: -18, hw: 30, hh: 18 } },
+      // === MISTY JADE PINES, GOLD TREES & HIGHLAND BAMBOO (Screening the Secluded Teleport Sanctuary!) ===
+      { sprite: 'jade_tree', x: 118, y: 420, width: 255, sway: 0.022, swaySpeed: 1.25, shadowRx: 88, shadowRy: 24, solid: { ox: 0, oy: -18, hw: 28, hh: 18 } },
+      { sprite: 'bamboo_clump', x: 350, y: 445, width: 180, sway: 0.03, swaySpeed: 1.6, shadowRx: 58, shadowRy: 16, solid: { ox: 0, oy: -14, hw: 30, hh: 16 } },
       { sprite: 'jade_tree', x: 585, y: 310, width: 235, flipX: true, sway: 0.024, swaySpeed: 1.35, shadowRx: 80, shadowRy: 22, solid: { ox: 0, oy: -18, hw: 26, hh: 18 } },
       { sprite: 'gold_tree', x: 985, y: 315, width: 220, sway: 0.025, swaySpeed: 1.45, shadowRx: 76, shadowRy: 20, solid: { ox: 0, oy: -16, hw: 24, hh: 16 } },
       { sprite: 'jade_tree', x: 1510, y: 265, width: 245, sway: 0.021, swaySpeed: 1.2, shadowRx: 84, shadowRy: 22, solid: { ox: 0, oy: -18, hw: 28, hh: 18 } },
       { sprite: 'jade_tree', x: 2265, y: 315, width: 255, flipX: true, sway: 0.023, swaySpeed: 1.3, shadowRx: 86, shadowRy: 22, solid: { ox: 0, oy: -18, hw: 28, hh: 18 } },
       { sprite: 'jade_tree', x: 1525, y: 790, width: 240, sway: 0.022, swaySpeed: 1.25, shadowRx: 82, shadowRy: 22, solid: { ox: 0, oy: -18, hw: 28, hh: 18 } },
-      { sprite: 'peach_tree', x: 165, y: 985, width: 240, sway: 0.024, swaySpeed: 1.4, shadowRx: 82, shadowRy: 22, solid: { ox: 0, oy: -18, hw: 26, hh: 18 } },
+      { sprite: 'peach_tree', x: 160, y: 945, width: 240, sway: 0.024, swaySpeed: 1.4, shadowRx: 82, shadowRy: 22, solid: { ox: 0, oy: -18, hw: 26, hh: 18 } },
+      { sprite: 'bamboo_clump', x: 350, y: 925, width: 180, flipX: true, sway: 0.03, swaySpeed: 1.55, shadowRx: 58, shadowRy: 16, solid: { ox: 0, oy: -14, hw: 30, hh: 16 } },
       { sprite: 'jade_tree', x: 1125, y: 845, width: 215, flipX: true, sway: 0.022, swaySpeed: 1.3, shadowRx: 74, shadowRy: 20, solid: { ox: 0, oy: -16, hw: 24, hh: 16 } },
       { sprite: 'bamboo_clump', x: 1815, y: 725, width: 195, sway: 0.032, swaySpeed: 1.7, shadowRx: 64, shadowRy: 18, solid: { ox: 0, oy: -14, hw: 34, hh: 16 } },
       { sprite: 'bamboo_clump', x: 2265, y: 760, width: 215, flipX: true, sway: 0.032, swaySpeed: 1.65, shadowRx: 68, shadowRy: 18, solid: { ox: 0, oy: -14, hw: 36, hh: 16 } },
@@ -515,35 +518,36 @@ export const MODULAR_BLUEPRINTS: Record<PlayableRegionId, ModularRegionBlueprint
     riverTint: 0xdcfcf8,
     riverFoamColor: 0xf4ffff,
     waterFlowVy: 22,
-    // Wide serene Mystic Jade Lotus Lake channel curving gently north -> south with lush lotus bays!
+    // Wide serene Mystic Jade Lotus Lake channel (gently narrowed at the 2 stone/wood bridges)
     riverPoly: [
       [1135, -40],
       [1455, -40],
       [1465, 240],
-      [1445, 500],
-      [1475, 760],
-      [1460, 1040],
-      [1490, 1400],
+      [1415, 505],
+      [1465, 760],
+      [1415, 1005],
+      [1485, 1400],
       [1120, 1400],
-      [1105, 1030],
-      [1135, 760],
-      [1110, 500],
+      [1160, 1005],
+      [1125, 760],
+      [1160, 505],
       [1125, 240],
     ],
     groundPatches: [
-      // West shore trails linking Teleport Plaza -> North Floating Pavilion Pier -> South Lotus Garden
+      // Clean single east approach from secluded West Lake Teleport Sanctuary -> Crossroads -> North Pavilion / Upper Bridge
       {
         kind: 'dirt',
         borderColor: 0x729188,
         pts: [
-          [495, 595], [820, 470], [1120, 455], [1125, 560], [835, 590], [520, 705],
+          [455, 615], [610, 610], [820, 462], [1165, 458], [1165, 550], [845, 558], [645, 700], [455, 695],
         ],
       },
+      // South-east path from Crossroads -> White Lotus Sanctuary -> Lower Wooden Bridge
       {
         kind: 'dirt',
         borderColor: 0x729188,
         pts: [
-          [320, 770], [490, 770], [560, 965], [1120, 955], [1120, 1065], [475, 1095], [305, 955],
+          [535, 665], [645, 670], [645, 960], [1165, 958], [1165, 1052], [535, 1065],
         ],
       },
       // East shore trails linking Upper Stone Bridge -> Trân Bảo Các -> Lotus Boss Sanctuary
@@ -551,22 +555,22 @@ export const MODULAR_BLUEPRINTS: Record<PlayableRegionId, ModularRegionBlueprint
         kind: 'dirt',
         borderColor: 0x729188,
         pts: [
-          [1450, 455], [1985, 465], [2040, 885], [1905, 910], [1865, 565], [1445, 565],
+          [1410, 458], [1985, 465], [2040, 885], [1905, 910], [1865, 565], [1410, 550],
         ],
       },
       {
         kind: 'dirt',
         borderColor: 0x729188,
         pts: [
-          [1445, 955], [1685, 955], [1695, 1065], [1445, 1065],
+          [1410, 958], [1685, 958], [1695, 1052], [1410, 1052],
         ],
       },
-      // 1. West Lake Teleport Sanctuary (Tây Hồ Truyền Tống Đài)
+      // 1. Secluded West Lake Teleport Sanctuary (Tây Hồ Truyền Tống Đài)
       {
         kind: 'cliff',
         borderColor: 0x4f7d76,
         pts: [
-          [185, 520], [520, 520], [550, 660], [510, 795], [195, 795], [160, 660],
+          [155, 540], [435, 540], [475, 655], [435, 770], [155, 770], [115, 655],
         ],
       },
       // 2. North-West Water Pavilion Terrace (Thủy Các Nổi & Bến Linh Ngư)
@@ -606,29 +610,29 @@ export const MODULAR_BLUEPRINTS: Record<PlayableRegionId, ModularRegionBlueprint
       // Upper Carved Stone Lotus Bridge (Thủy Các <-> Trân Bảo Các)
       {
         kind: 'stone',
-        x: 1290,
-        y: 505,
-        width: 395,
-        deck: { x: 1095, y: 454, w: 395, h: 98 },
-        railBaseY: 544,
+        x: 1288,
+        y: 504,
+        width: 445,
+        deck: { x: 1068, y: 454, w: 440, h: 100 },
+        railBaseY: 550,
       },
       // Lower Jade-Trimmed Wooden Bridge (Bạch Liên Dược Trì <-> Liên Trì Bí Cảnh)
       {
         kind: 'wood',
         x: 1288,
         y: 1005,
-        width: 395,
-        deck: { x: 1095, y: 956, w: 395, h: 96 },
-        railBaseY: 1044,
+        width: 445,
+        deck: { x: 1068, y: 955, w: 440, h: 100 },
+        railBaseY: 1050,
       },
     ],
     lotusSpots: [
-      { x: 1240, y: 180, scale: 0.96 },
+      { x: 1245, y: 185, scale: 0.96 },
       { x: 1365, y: 295, scale: 1.04, flipX: true },
-      { x: 1225, y: 695, scale: 1.08 },
+      { x: 1235, y: 695, scale: 1.06 },
       { x: 1355, y: 785, scale: 0.94, flipX: true },
       { x: 1275, y: 865, scale: 0.92 },
-      { x: 1235, y: 1185, scale: 1.05 },
+      { x: 1240, y: 1185, scale: 1.04 },
       { x: 1370, y: 1255, scale: 0.98, flipX: true },
     ],
     props: [
@@ -688,22 +692,22 @@ export const MODULAR_BLUEPRINTS: Record<PlayableRegionId, ModularRegionBlueprint
       { sprite: 'meditate_mat', x: 1895, y: 1025, width: 152, flatOnGround: true },
       { sprite: 'ancient_stele', x: 1690, y: 935, width: 144, flipX: true, shadowRx: 48, shadowRy: 16, solid: { ox: 0, oy: -18, hw: 36, hh: 20 }, glowColor: 0x5be8ff, glowOffsetY: -86, glowRadius: 64 },
       { sprite: 'ancient_stele', x: 2105, y: 935, width: 144, shadowRx: 48, shadowRy: 16, solid: { ox: 0, oy: -18, hw: 36, hh: 20 }, glowColor: 0x5be8ff, glowOffsetY: -86, glowRadius: 64 },
-      { sprite: 'vm_crystal', x: 1685, y: 1145, width: 126, shadowRx: 44, shadowRy: 15, solid: { ox: 0, oy: -14, hw: 32, hh: 18 }, glowColor: 0x58f7d0, glowOffsetY: -60, glowRadius: 74 },
-      { sprite: 'vm_crystal', x: 2110, y: 1145, width: 126, flipX: true, shadowRx: 44, shadowRy: 15, solid: { ox: 0, oy: -14, hw: 32, hh: 18 }, glowColor: 0x58f7d0, glowOffsetY: -60, glowRadius: 74 },
+      { sprite: 'vm_crystal', x: 1685, y: 1145, width: 116, shadowRx: 42, shadowRy: 14, solid: { ox: 0, oy: -14, hw: 30, hh: 18 }, glowColor: 0x58f7d0, glowOffsetY: -56, glowRadius: 72 },
+      { sprite: 'vm_crystal', x: 2110, y: 1145, width: 116, flipX: true, shadowRx: 42, shadowRy: 14, solid: { ox: 0, oy: -14, hw: 30, hh: 18 }, glowColor: 0x58f7d0, glowOffsetY: -56, glowRadius: 72 },
 
-      // 6. Luminous Jade Crystals around Teleport Plaza & East Frost Vein
-      { sprite: 'vm_crystal', x: 205, y: 555, width: 118, shadowRx: 42, shadowRy: 14, solid: { ox: 0, oy: -14, hw: 30, hh: 18 }, glowColor: 0x52f2d2, glowOffsetY: -56, glowRadius: 72 },
-      { sprite: 'vm_crystal', x: 510, y: 545, width: 122, flipX: true, shadowRx: 42, shadowRy: 14, solid: { ox: 0, oy: -14, hw: 30, hh: 18 }, glowColor: 0x5ce8ff, glowOffsetY: -58, glowRadius: 72 },
-      { sprite: 'vm_crystal', x: 1625, y: 615, width: 132, shadowRx: 46, shadowRy: 16, solid: { ox: 0, oy: -16, hw: 34, hh: 20 }, glowColor: 0x72f0ff, glowOffsetY: -62, glowRadius: 78 },
+      // 6. Symmetrical Luminous Jade Crystals around Secluded West Lake Teleport Sanctuary & East Frost Vein
+      { sprite: 'vm_crystal', x: 170, y: 568, width: 108, shadowRx: 40, shadowRy: 13, solid: { ox: 0, oy: -14, hw: 30, hh: 18 }, glowColor: 0x52f2d2, glowOffsetY: -52, glowRadius: 70 },
+      { sprite: 'vm_crystal', x: 420, y: 568, width: 108, flipX: true, shadowRx: 40, shadowRy: 13, solid: { ox: 0, oy: -14, hw: 30, hh: 18 }, glowColor: 0x5ce8ff, glowOffsetY: -52, glowRadius: 70 },
+      { sprite: 'vm_crystal', x: 1625, y: 615, width: 120, shadowRx: 44, shadowRy: 15, solid: { ox: 0, oy: -16, hw: 34, hh: 20 }, glowColor: 0x72f0ff, glowOffsetY: -58, glowRadius: 76 },
 
-      // 7. Carved Stone Lakeside Lanterns
-      { sprite: 'stone_lantern', x: 215, y: 745, width: 68, shadowRx: 22, shadowRy: 9, solid: { ox: 0, oy: -10, hw: 18, hh: 12 }, glowColor: 0x90ffe4, glowOffsetY: -66, glowRadius: 58 },
-      { sprite: 'stone_lantern', x: 505, y: 745, width: 68, shadowRx: 22, shadowRy: 9, solid: { ox: 0, oy: -10, hw: 18, hh: 12 }, glowColor: 0x90ffe4, glowOffsetY: -66, glowRadius: 58 },
+      // 7. Symmetrical Carved Stone Lakeside Lanterns
+      { sprite: 'stone_lantern', x: 180, y: 748, width: 68, shadowRx: 22, shadowRy: 9, solid: { ox: 0, oy: -10, hw: 18, hh: 12 }, glowColor: 0x90ffe4, glowOffsetY: -66, glowRadius: 58 },
+      { sprite: 'stone_lantern', x: 410, y: 748, width: 68, shadowRx: 22, shadowRy: 9, solid: { ox: 0, oy: -10, hw: 18, hh: 12 }, glowColor: 0x90ffe4, glowOffsetY: -66, glowRadius: 58 },
       { sprite: 'stone_lantern', x: 1055, y: 420, width: 66, shadowRx: 22, shadowRy: 9, solid: { ox: 0, oy: -10, hw: 18, hh: 12 }, glowColor: 0xffdf82, glowOffsetY: -66, glowRadius: 58 },
       { sprite: 'stone_lantern', x: 1555, y: 420, width: 66, shadowRx: 22, shadowRy: 9, solid: { ox: 0, oy: -10, hw: 18, hh: 12 }, glowColor: 0xffdf82, glowOffsetY: -66, glowRadius: 58 },
 
       // 8. Blooming Lakeside Peach Trees, Jade Pines & Swaying Bamboo Framing the Lake!
-      { sprite: 'peach_tree', x: 160, y: 370, width: 255, sway: 0.024, swaySpeed: 1.35, shadowRx: 86, shadowRy: 24, solid: { ox: 0, oy: -18, hw: 28, hh: 18 } },
+      { sprite: 'peach_tree', x: 145, y: 390, width: 255, sway: 0.024, swaySpeed: 1.35, shadowRx: 86, shadowRy: 24, solid: { ox: 0, oy: -18, hw: 28, hh: 18 } },
       { sprite: 'peach_tree', x: 530, y: 270, width: 235, flipX: true, sway: 0.024, swaySpeed: 1.45, shadowRx: 80, shadowRy: 22, solid: { ox: 0, oy: -18, hw: 26, hh: 18 } },
       { sprite: 'jade_tree', x: 1520, y: 245, width: 240, sway: 0.021, swaySpeed: 1.25, shadowRx: 82, shadowRy: 22, solid: { ox: 0, oy: -18, hw: 26, hh: 18 } },
       { sprite: 'gold_tree', x: 2260, y: 345, width: 245, flipX: true, sway: 0.023, swaySpeed: 1.4, shadowRx: 84, shadowRy: 22, solid: { ox: 0, oy: -18, hw: 28, hh: 18 } },
@@ -722,62 +726,57 @@ export const MODULAR_BLUEPRINTS: Record<PlayableRegionId, ModularRegionBlueprint
     riverTint: 0x9cf0ff,
     riverFoamColor: 0xfff8dc,
     waterFlowVy: 34,
-    // Celestial Sky-Spring Channel dividing West Sect Gate / Alchemy Peak from East Grand Immortal Hall & Sword Peak!
+    // Celestial Sky-Spring Channel (gently narrowed at the 2 golden-marble stone bridges)
     riverPoly: [
       [1175, -50],
       [1425, -50],
-      [1455, 290],
-      [1425, 650],
-      [1455, 1020],
-      [1420, 1400],
+      [1445, 270],
+      [1415, 495],
+      [1435, 745],
+      [1415, 1010],
+      [1425, 1400],
       [1155, 1400],
-      [1125, 1010],
-      [1160, 645],
-      [1135, 285],
+      [1170, 1010],
+      [1150, 745],
+      [1170, 495],
+      [1140, 270],
     ],
     groundPatches: [
-      // Golden-marble sect walkways linking Sơn Môn -> Dược Các -> Cầu Đá -> Đại Điện Kim Đan -> Kiếm Đỉnh Thí Luyện
+      // Single clean marble promenade leaving Sơn Môn Teleport Sanctuary -> Crossroads -> Dược Các & Upper Stone Bridge
       {
         kind: 'cobble',
         borderColor: 0xb89652,
         pts: [
-          [470, 560], [740, 445], [1145, 445], [1155, 550], [790, 560], [505, 675],
+          [460, 615], [615, 610], [790, 450], [1175, 448], [1175, 542], [820, 550], [645, 700], [460, 695],
         ],
       },
       {
         kind: 'cobble',
         borderColor: 0xb89652,
         pts: [
-          [1435, 445], [1885, 445], [2080, 565], [2090, 915], [1935, 920], [1925, 595], [1760, 550], [1425, 550],
+          [1410, 448], [1885, 448], [2080, 565], [2090, 915], [1935, 920], [1925, 595], [1760, 545], [1410, 542],
         ],
       },
       {
         kind: 'cobble',
         borderColor: 0xb89652,
         pts: [
-          [295, 760], [450, 760], [470, 1005], [705, 1005], [720, 1110], [325, 1110],
+          [535, 665], [640, 670], [640, 962], [1175, 962], [1175, 1058], [535, 1065],
         ],
       },
       {
         kind: 'cobble',
         borderColor: 0xb89652,
         pts: [
-          [920, 960], [1145, 960], [1145, 1065], [920, 1065],
+          [1410, 962], [1685, 962], [1695, 1058], [1410, 1058],
         ],
       },
-      {
-        kind: 'cobble',
-        borderColor: 0xb89652,
-        pts: [
-          [1430, 960], [1685, 960], [1695, 1065], [1430, 1065],
-        ],
-      },
-      // 1. Sơn Môn Linh Tiêu (West Teleport & Mountain Gate Terrace)
+      // 1. Sơn Môn Linh Tiêu (Secluded West Teleport & Mountain Gate Sanctuary)
       {
         kind: 'cobble',
         borderColor: 0xc29c4e,
         pts: [
-          [180, 505], [540, 505], [570, 650], [530, 795], [195, 795], [155, 650],
+          [155, 540], [445, 540], [480, 660], [445, 780], [155, 780], [120, 660],
         ],
       },
       // 2. Dược Các Kim Đan (NW Alchemy & Elixir Terrace)
@@ -816,19 +815,19 @@ export const MODULAR_BLUEPRINTS: Record<PlayableRegionId, ModularRegionBlueprint
     bridges: [
       {
         kind: 'stone',
-        x: 1290,
+        x: 1292,
         y: 495,
-        width: 390,
-        deck: { x: 1095, y: 446, w: 390, h: 98 },
-        railBaseY: 536,
+        width: 438,
+        deck: { x: 1075, y: 445, w: 434, h: 100 },
+        railBaseY: 542,
       },
       {
         kind: 'stone',
-        x: 1288,
+        x: 1292,
         y: 1010,
-        width: 390,
-        deck: { x: 1095, y: 960, w: 390, h: 98 },
-        railBaseY: 1048,
+        width: 438,
+        deck: { x: 1075, y: 960, w: 434, h: 100 },
+        railBaseY: 1056,
       },
     ],
     lotusSpots: [
@@ -840,11 +839,11 @@ export const MODULAR_BLUEPRINTS: Record<PlayableRegionId, ModularRegionBlueprint
     ],
     props: [
       // === GRAND CELESTIAL SECT ARCHITECTURE (100% HAND-PAINTED!) ===
-      // 1. Grand Celestial Mountain Archway Gate (Cổng Sơn Môn Linh Tiêu — NW of Teleport Plaza)
+      // 1. Grand Celestial Mountain Archway Gate (Cổng Sơn Môn Linh Tiêu — centered directly north of Teleport Sanctuary!)
       {
         sprite: 'sect_gate',
-        x: 360,
-        y: 485,
+        x: 300,
+        y: 500,
         width: 330,
         shadowRx: 138,
         shadowRy: 34,
@@ -894,14 +893,14 @@ export const MODULAR_BLUEPRINTS: Record<PlayableRegionId, ModularRegionBlueprint
       { sprite: 'meditate_mat', x: 1900, y: 1025, width: 160, flatOnGround: true },
       { sprite: 'ancient_stele', x: 1685, y: 930, width: 146, flipX: true, shadowRx: 48, shadowRy: 16, solid: { ox: 0, oy: -18, hw: 36, hh: 20 }, glowColor: 0xffe478, glowOffsetY: -86, glowRadius: 68 },
       { sprite: 'ancient_stele', x: 2115, y: 930, width: 146, shadowRx: 48, shadowRy: 16, solid: { ox: 0, oy: -18, hw: 36, hh: 20 }, glowColor: 0xffe478, glowOffsetY: -86, glowRadius: 68 },
-      { sprite: 'vm_crystal', x: 1680, y: 1145, width: 128, shadowRx: 44, shadowRy: 15, solid: { ox: 0, oy: -14, hw: 32, hh: 18 }, glowColor: 0x72f0ff, glowOffsetY: -60, glowRadius: 76 },
-      { sprite: 'vm_crystal', x: 2120, y: 1145, width: 128, flipX: true, shadowRx: 44, shadowRy: 15, solid: { ox: 0, oy: -14, hw: 32, hh: 18 }, glowColor: 0x72f0ff, glowOffsetY: -60, glowRadius: 76 },
+      { sprite: 'vm_crystal', x: 1680, y: 1145, width: 116, shadowRx: 42, shadowRy: 14, solid: { ox: 0, oy: -14, hw: 30, hh: 18 }, glowColor: 0x72f0ff, glowOffsetY: -56, glowRadius: 74 },
+      { sprite: 'vm_crystal', x: 2120, y: 1145, width: 116, flipX: true, shadowRx: 42, shadowRy: 14, solid: { ox: 0, oy: -14, hw: 30, hh: 18 }, glowColor: 0x72f0ff, glowOffsetY: -56, glowRadius: 74 },
 
-      // 6. Luminous Thunder-Jade Crystals & Carved Stone Lanterns
-      { sprite: 'vm_crystal', x: 195, y: 565, width: 118, shadowRx: 40, shadowRy: 14, solid: { ox: 0, oy: -14, hw: 30, hh: 18 }, glowColor: 0xffe684, glowOffsetY: -56, glowRadius: 70 },
-      { sprite: 'vm_crystal', x: 525, y: 565, width: 118, flipX: true, shadowRx: 40, shadowRy: 14, solid: { ox: 0, oy: -14, hw: 30, hh: 18 }, glowColor: 0x72f0ff, glowOffsetY: -56, glowRadius: 70 },
-      { sprite: 'stone_lantern', x: 215, y: 745, width: 70, shadowRx: 24, shadowRy: 9, solid: { ox: 0, oy: -10, hw: 18, hh: 12 }, glowColor: 0xffe48a, glowOffsetY: -66, glowRadius: 62 },
-      { sprite: 'stone_lantern', x: 510, y: 745, width: 70, shadowRx: 24, shadowRy: 9, solid: { ox: 0, oy: -10, hw: 18, hh: 12 }, glowColor: 0xffe48a, glowOffsetY: -66, glowRadius: 62 },
+      // 6. Symmetrical Luminous Thunder-Jade Crystals & Carved Stone Lanterns
+      { sprite: 'vm_crystal', x: 165, y: 572, width: 108, shadowRx: 38, shadowRy: 13, solid: { ox: 0, oy: -14, hw: 28, hh: 18 }, glowColor: 0xffe684, glowOffsetY: -52, glowRadius: 68 },
+      { sprite: 'vm_crystal', x: 435, y: 572, width: 108, flipX: true, shadowRx: 38, shadowRy: 13, solid: { ox: 0, oy: -14, hw: 28, hh: 18 }, glowColor: 0x72f0ff, glowOffsetY: -52, glowRadius: 68 },
+      { sprite: 'stone_lantern', x: 175, y: 755, width: 70, shadowRx: 24, shadowRy: 9, solid: { ox: 0, oy: -10, hw: 18, hh: 12 }, glowColor: 0xffe48a, glowOffsetY: -66, glowRadius: 62 },
+      { sprite: 'stone_lantern', x: 425, y: 755, width: 70, shadowRx: 24, shadowRy: 9, solid: { ox: 0, oy: -10, hw: 18, hh: 12 }, glowColor: 0xffe48a, glowOffsetY: -66, glowRadius: 62 },
       { sprite: 'stone_lantern', x: 1580, y: 465, width: 70, shadowRx: 24, shadowRy: 9, solid: { ox: 0, oy: -10, hw: 18, hh: 12 }, glowColor: 0xffe48a, glowOffsetY: -66, glowRadius: 64 },
       { sprite: 'stone_lantern', x: 2155, y: 465, width: 70, shadowRx: 24, shadowRy: 9, solid: { ox: 0, oy: -10, hw: 18, hh: 12 }, glowColor: 0xffe48a, glowOffsetY: -66, glowRadius: 64 },
 

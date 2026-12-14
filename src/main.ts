@@ -100,6 +100,7 @@ let activeGearTab: 'equip' | 'manuals' | 'pets' | 'titles' = 'equip';
 let activeCraftTab: 'alchemy' | 'forge' = 'alchemy';
 let activeMarketTab: 'buy' | 'sell' = 'buy';
 let selectedWorldRegion: RegionId = 'thanh_khe_thon';
+let canTeleportFromMap = false;
 let lastEquippedSlot: EquipSlot | null = null;
 let craftFxRevealTimer: number | null = null;
 let craftFxHideTimer: number | null = null;
@@ -2084,6 +2085,10 @@ function renderCraftModal(): void {
 function renderWorldMapModal(): void {
   if (!profile) return;
   const rpg = getRpg();
+  const v = stage.getVillage();
+  const atArray = canTeleportFromMap || (v?.isNearTeleportArray() ?? false);
+  $('lbl-worldmap-title').textContent = atArray ? t(UI_TEXT.worldMapTitle) : t(UI_TEXT.worldMapAtlasTitle);
+
   const pinsWrap = $('worldmap-pins');
   pinsWrap.innerHTML = '';
 
@@ -2117,7 +2122,13 @@ function renderWorldMapModal(): void {
   const isCurrent = rpg.regionId === sel.id;
   $('wm-sel-name').textContent = bi(sel.name);
   $('wm-sel-req').textContent = bi(REALMS[sel.realmReq].name);
-  $('wm-sel-desc').textContent = `${bi(sel.desc)} (${bi(sel.activities)})`;
+  const atlasNote =
+    !atArray && !isCurrent && sel.playable && unlocked
+      ? getLang() === 'en'
+        ? ' — Walk to the Ancient Array to teleport.'
+        : ' — Cần đi tới Cổ Trận Truyền Tống để dịch chuyển.'
+      : '';
+  $('wm-sel-desc').textContent = `${bi(sel.desc)} (${bi(sel.activities)})${atlasNote}`;
 
   const tpBtn = $<HTMLButtonElement>('btn-wm-teleport');
   if (isCurrent) {
@@ -2132,6 +2143,10 @@ function renderWorldMapModal(): void {
     tpBtn.textContent = UI_TEXT.lblLockedRealm(bi(REALMS[sel.realmReq].name));
     tpBtn.disabled = true;
     tpBtn.style.opacity = '0.58';
+  } else if (!atArray) {
+    tpBtn.textContent = t(UI_TEXT.btnGuideToArray);
+    tpBtn.disabled = false;
+    tpBtn.style.opacity = '1';
   } else {
     tpBtn.textContent = t(UI_TEXT.btnTeleport);
     tpBtn.disabled = false;
@@ -2441,6 +2456,7 @@ async function boot(): Promise<void> {
     if (near.kind === 'teleport') {
       joystick.reset();
       closeAllRpgModals();
+      canTeleportFromMap = true;
       selectedWorldRegion = getRpg().regionId;
       renderWorldMapModal();
       $('modal-worldmap').classList.add('open');
@@ -2754,6 +2770,7 @@ async function boot(): Promise<void> {
   $('btn-open-worldmap').addEventListener('click', () => {
     joystick.reset();
     closeAllRpgModals();
+    canTeleportFromMap = stage.getVillage()?.isNearTeleportArray() ?? false;
     selectedWorldRegion = getRpg().regionId;
     renderWorldMapModal();
     $('modal-worldmap').classList.add('open');
@@ -2772,6 +2789,17 @@ async function boot(): Promise<void> {
     if (rpg.regionId === target.id) return;
     const v = stage.getVillage();
     if (v?.isTeleporting()) return;
+
+    // Physical Teleportation Array Rule: players must walk to this region's Cổ Trận Truyền Tống to teleport!
+    const atArray = canTeleportFromMap || (v?.isNearTeleportArray() ?? false);
+    if (!atArray) {
+      $('modal-worldmap').classList.remove('open');
+      v?.guideToTeleportArray(35);
+      v?.spawnWorldFloat(t(UI_TEXT.needArrayHint), 0x7ef7ce, -138);
+      audioEngine.playUiJadeConfirm();
+      tapHaptic();
+      return;
+    }
 
     $('modal-worldmap').classList.remove('open');
     audioEngine.playMeditateBell(true);

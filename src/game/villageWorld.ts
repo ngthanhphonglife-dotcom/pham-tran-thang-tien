@@ -472,6 +472,7 @@ export class VillageWorld {
   private teleportArrayNode: Container | null = null;
   private teleportOuterRing: Graphics | null = null;
   private teleportInnerRing: Graphics | null = null;
+  private spiritArrays: Array<{ wrap: Container; outer: Graphics; inner: Graphics; phase: number }> = [];
   private seedAura: Graphics | null = null;
   private sunbeamLayer: Graphics | null = null;
   private cloudShadows: CloudShadow[] = [];
@@ -496,6 +497,7 @@ export class VillageWorld {
   private floats: FloatingWord[] = [];
   private guideArrowGfx = new Graphics();
   private questGuideSpec: QuestGuideSpec | null = null;
+  private manualGuideTarget: { x: number; y: number; color: number; timer: number } | null = null;
   private guidePulseTimer = 0;
   private dodgeCounterTimer = 0;
   private towerFloor: TowerFloorDef | null = null;
@@ -939,6 +941,8 @@ export class VillageWorld {
     this.teleportArrayNode = null;
     this.teleportOuterRing = null;
     this.teleportInnerRing = null;
+    this.spiritArrays = [];
+    this.manualGuideTarget = null;
     this.seedAura = null;
     this.sunbeamLayer = null;
     this.cloudShadows = [];
@@ -974,7 +978,7 @@ export class VillageWorld {
     // 1A. Seamless Studio Ghibli High-Res Base Terrain (2.6x-3.1x supersampled on Retina 3x!)
     const baseTex = bp.baseTile === 'cliff' ? this.assets.tileCliff : this.assets.tileGrass;
     const baseTile = new TilingSprite({ texture: baseTex, width: W, height: H });
-    baseTile.tileScale.set(0.38);
+    baseTile.tileScale.set(bp.baseTile === 'cliff' ? 0.25 : 0.36);
     baseTile.tint = bp.baseTint;
     this.bgLayer.addChild(baseTile);
 
@@ -994,50 +998,59 @@ export class VillageWorld {
       return cur.flat();
     };
 
-    // 1B. Organic Curved Dirt Trails & Warm Cobblestone / Slate Plazas with Painterly Mossy Curbs
-    for (const patch of bp.groundPatches) {
-      const smoothFlat = smoothPoly(patch.pts, 3);
-      // Soft multi-band earthy curb blending gently into the lush meadow grass
+    // 1B. Organic Curved Dirt Trails (2-pass seamless junctions!) & Crisp Fine-Grained Cobblestone / Slate Plazas
+    const dirtPatches = bp.groundPatches.filter((p) => p.kind === 'dirt');
+    const stonePatches = bp.groundPatches.filter((p) => p.kind !== 'dirt');
+
+    // Pass 1: Soft earthy borders for ALL dirt trails first so crossroads & T-junctions merge seamlessly!
+    const smoothedDirt = dirtPatches.map((patch) => ({ patch, smoothFlat: smoothPoly(patch.pts, 3) }));
+    for (const { patch, smoothFlat } of smoothedDirt) {
       const border = new Graphics();
-      if (patch.kind === 'dirt') {
-        border.poly(smoothFlat).stroke({ color: 0x869e5c, width: 30, alpha: 0.28 });
-        border.poly(smoothFlat).stroke({ color: patch.borderColor ?? 0xa59262, width: 16, alpha: 0.44 });
-      } else {
-        border.poly(smoothFlat).stroke({ color: 0x4b5e3c, width: 22, alpha: 0.34 });
-        border.poly(smoothFlat).stroke({ color: patch.borderColor ?? 0x8a826a, width: 11, alpha: 0.65 });
-        border.poly(smoothFlat).stroke({ color: 0x3b2a19, width: 2.2, alpha: 0.42 });
-      }
+      border.poly(smoothFlat).stroke({ color: 0x869e5c, width: 28, alpha: 0.26 });
+      border.poly(smoothFlat).stroke({ color: patch.borderColor ?? 0xa59262, width: 14, alpha: 0.42 });
+      this.bgLayer.addChild(border);
+    }
+    // Pass 2: Seamless dirt texture fill on top of all dirt borders
+    for (const { smoothFlat } of smoothedDirt) {
+      const patchTile = new TilingSprite({ texture: this.assets.tileDirt, width: W, height: H });
+      patchTile.tileScale.set(0.48);
+      patchTile.tint = 0xe8d9b8;
+      const maskGfx = new Graphics().poly(smoothFlat).fill(0xffffff);
+      patchTile.mask = maskGfx;
+      this.bgLayer.addChild(patchTile, maskGfx);
+    }
+
+    // Pass 3: Crisp fine-grained Cobblestone & Slate Plazas on top of trails with delicate mossy curbs
+    for (const patch of stonePatches) {
+      const smoothFlat = smoothPoly(patch.pts, 3);
+      const border = new Graphics();
+      border.poly(smoothFlat).stroke({ color: 0x4b5e3c, width: 18, alpha: 0.30 });
+      border.poly(smoothFlat).stroke({ color: patch.borderColor ?? 0x8a826a, width: 9, alpha: 0.62 });
+      border.poly(smoothFlat).stroke({ color: 0x3b2a19, width: 1.8, alpha: 0.38 });
       this.bgLayer.addChild(border);
 
-      const tex =
-        patch.kind === 'cobble'
-          ? this.assets.tileCobble
-          : patch.kind === 'cliff'
-            ? this.assets.tileCliff
-            : this.assets.tileDirt;
-      const tScale = patch.kind === 'cobble' ? 0.30 : patch.kind === 'cliff' ? 0.42 : 0.56;
+      const tex = patch.kind === 'cobble' ? this.assets.tileCobble : this.assets.tileCliff;
+      // Finer tileScale for razor-sharp flagstones on Retina (eliminates giant blurry blocks!)
+      const tScale = patch.kind === 'cobble' ? 0.21 : 0.24;
       const patchTile = new TilingSprite({ texture: tex, width: W, height: H });
       patchTile.tileScale.set(tScale);
-      // Harmonize stone/dirt warmth to match hand-painted cottage steps & Ghibli meadow!
-      patchTile.tint = patch.kind === 'cobble' ? 0xf2e9d5 : patch.kind === 'dirt' ? 0xe8d9b8 : 0xe5efe8;
+      patchTile.tint = patch.kind === 'cobble' ? 0xf2e9d5 : 0xe5efe8;
       const maskGfx = new Graphics().poly(smoothFlat).fill(0xffffff);
       patchTile.mask = maskGfx;
       this.bgLayer.addChild(patchTile, maskGfx);
 
-      // Scatter subtle organic moss & edge stones along cobblestone/slate curbs so edges feel hand-laid!
-      if (patch.kind !== 'dirt') {
-        const edgeDeco = new Graphics();
-        for (let i = 0; i < smoothFlat.length; i += 6) {
-          const ex = smoothFlat[i];
-          const ey = smoothFlat[i + 1];
-          const r = 6 + ((i * 7) % 7);
-          edgeDeco
-            .ellipse(ex, ey, r * 1.2, r * 0.72)
-            .fill({ color: i % 12 === 0 ? 0x6f9e52 : 0xc8bfa4, alpha: 0.72 })
-            .stroke({ color: 0x45321e, width: 1.1, alpha: 0.45 });
-        }
-        this.bgLayer.addChild(edgeDeco);
+      // Scatter delicate organic moss & edge stones along cobblestone/slate curbs so edges feel hand-laid!
+      const edgeDeco = new Graphics();
+      for (let i = 0; i < smoothFlat.length; i += 8) {
+        const ex = smoothFlat[i];
+        const ey = smoothFlat[i + 1];
+        const r = 4.2 + ((i * 5) % 4);
+        edgeDeco
+          .ellipse(ex, ey, r * 1.15, r * 0.68)
+          .fill({ color: i % 16 === 0 ? 0x6f9e52 : 0xc8bfa4, alpha: 0.52 })
+          .stroke({ color: 0x45321e, width: 0.85, alpha: 0.32 });
       }
+      this.bgLayer.addChild(edgeDeco);
     }
 
     // 1C. LIVE ANIMATED FLOWING TURQUOISE STREAM WITH PIXIJS 8 DISPLACEMENT SHADER!
@@ -1108,27 +1121,40 @@ export class VillageWorld {
     this.waterCausticTile = wCaustic;
     this.waterDispSprite = dispSp;
 
-    // 1D. Bobbing Hand-Painted Floating Lotus Pads & Pink Blossoms on Stream
+    // 1D. Bobbing Hand-Painted Full-Bloom Floating Lotus Pads + Gentle Water Ripples on Stream
     const lotusTex = this.assets.props.lotus_pad;
     if (lotusTex) {
+      const lotusNorm = 142 / Math.max(1, lotusTex.width);
       bp.lotusSpots.forEach((ls, idx) => {
+        // Subtle water contact shadow & shimmering ripple ring under every floating lotus cluster
+        const lSh = new Graphics();
+        lSh.ellipse(ls.x, ls.y + 10, 48 * ls.scale, 18 * ls.scale).fill({ color: 0x16525a, alpha: 0.22 });
+        this.waterFxLayer.addChild(lSh);
+
+        const lRing = new Graphics();
+        lRing.ellipse(0, 0, 56 * ls.scale, 23 * ls.scale).stroke({ color: 0xf0fffc, width: 1.4, alpha: 0.52 });
+        lRing.position.set(ls.x, ls.y + 8);
+        this.waterFxLayer.addChild(lRing);
+        this.waterRings.push({ gfx: lRing, x: ls.x, y: ls.y + 8, phase: idx * 0.72, speed: 0.34 });
+
         const sp = new Sprite(lotusTex);
         sp.anchor.set(0.5);
-        sp.scale.set((ls.flipX ? -1 : 1) * ls.scale, ls.scale);
+        const sc = lotusNorm * ls.scale;
+        sp.scale.set((ls.flipX ? -1 : 1) * sc, sc);
         sp.position.set(ls.x, ls.y);
         this.waterFxLayer.addChild(sp);
         this.lotusSprites.push({ sp, baseY: ls.y, phase: idx * 1.35 });
       });
     }
 
-    // 1E. Split-Handrail Arched Bridges (Deck below player + Front Curved Handrail Y-sorted ABOVE player!)
+    // 1E. Split-Handrail Level Horizontal Arched Bridges (Deck below player + Front Curved Handrail Y-sorted ABOVE player!)
     for (const br of bp.bridges) {
       const deckTex = br.kind === 'stone' ? this.assets.props.bridge_stone : this.assets.props.bridge_wood;
       const railTex = br.kind === 'stone' ? this.assets.props.bridge_stone_rail : this.assets.props.bridge_wood_rail;
       if (deckTex) {
         const sc = br.width / Math.max(1, deckTex.width);
         const sh = new Graphics();
-        sh.ellipse(br.x, br.y + 38, br.width * 0.42, 26).fill({ color: 0x162b26, alpha: 0.28 });
+        sh.ellipse(br.x, br.y + 38, br.width * 0.40, 24).fill({ color: 0x162b26, alpha: 0.28 });
         this.groundFxLayer.addChild(sh);
 
         const deckSp = new Sprite(deckTex);
@@ -1172,28 +1198,28 @@ export class VillageWorld {
     tpNode.position.set(tp.x, tp.y);
 
     const tpBase = new Graphics();
-    tpBase.ellipse(0, 0, 88, 48).fill({ color: 0x3ef2be, alpha: 0.12 });
-    tpBase.ellipse(0, 0, 72, 39).fill({ color: 0x223831, alpha: 0.36 });
-    tpBase.ellipse(0, 0, 68, 37).stroke({ color: 0x56e8b8, width: 2.5, alpha: 0.78 });
-    tpBase.ellipse(0, 0, 58, 31).stroke({ color: 0xf7d881, width: 1.5, alpha: 0.65 });
+    tpBase.ellipse(0, 0, 92, 50).fill({ color: 0x3ef2be, alpha: 0.14 });
+    tpBase.ellipse(0, 0, 74, 40).fill({ color: 0x1b332c, alpha: 0.42 });
+    tpBase.ellipse(0, 0, 70, 38).stroke({ color: 0x56e8b8, width: 2.6, alpha: 0.84 });
+    tpBase.ellipse(0, 0, 60, 32).stroke({ color: 0xf7d881, width: 1.6, alpha: 0.72 });
     tpNode.addChild(tpBase);
 
     const outer = new Graphics();
     for (let i = 0; i < 8; i++) {
       const a = (Math.PI * 2 * i) / 8;
-      outer.circle(Math.cos(a) * 56, Math.sin(a) * 56, 3.8).fill({ color: 0x9effdc, alpha: 0.92 });
-      outer.circle(Math.cos(a) * 56, Math.sin(a) * 56, 6.5).stroke({ color: 0xf7d881, width: 1.1, alpha: 0.6 });
+      outer.circle(Math.cos(a) * 58, Math.sin(a) * 58, 3.8).fill({ color: 0x9effdc, alpha: 0.94 });
+      outer.circle(Math.cos(a) * 58, Math.sin(a) * 58, 6.8).stroke({ color: 0xf7d881, width: 1.15, alpha: 0.65 });
     }
-    outer.circle(0, 0, 56).stroke({ color: 0xf7d881, width: 2.1, alpha: 0.82 });
-    outer.circle(0, 0, 44).stroke({ color: 0x67f2c2, width: 1.3, alpha: 0.68 });
+    outer.circle(0, 0, 58).stroke({ color: 0xf7d881, width: 2.2, alpha: 0.86 });
+    outer.circle(0, 0, 45).stroke({ color: 0x67f2c2, width: 1.4, alpha: 0.72 });
     outer.scale.set(1, 0.54);
     tpNode.addChild(outer);
 
     const inner = new Graphics();
-    inner.poly([0, -36, 31, 18, -31, 18]).stroke({ color: 0x67f2c2, width: 1.9, alpha: 0.85 });
-    inner.poly([0, 36, 31, -18, -31, -18]).stroke({ color: 0xf6d47e, width: 1.8, alpha: 0.82 });
-    inner.circle(0, 0, 16).fill({ color: 0xa8ffe0, alpha: 0.35 });
-    inner.circle(0, 0, 16).stroke({ color: 0xffe89e, width: 1.4, alpha: 0.75 });
+    inner.poly([0, -37, 32, 18.5, -32, 18.5]).stroke({ color: 0x67f2c2, width: 2.0, alpha: 0.88 });
+    inner.poly([0, 37, 32, -18.5, -32, -18.5]).stroke({ color: 0xf6d47e, width: 1.9, alpha: 0.86 });
+    inner.circle(0, 0, 17).fill({ color: 0xa8ffe0, alpha: 0.38 });
+    inner.circle(0, 0, 17).stroke({ color: 0xffe89e, width: 1.5, alpha: 0.8 });
     inner.scale.set(1, 0.54);
     tpNode.addChild(inner);
 
@@ -1201,6 +1227,97 @@ export class VillageWorld {
     this.teleportArrayNode = tpNode;
     this.teleportOuterRing = outer;
     this.teleportInnerRing = inner;
+
+    // 3B. Luminous Rotating Tụ Linh Trận Cổ (Ancient Spirit-Gathering Formation beneath Meditation Arrays!)
+    const spiritArraySpecs: Array<{ x: number; y: number; color: number; accent: number; radius: number; pillars?: Array<[number, number]> }> = [];
+    if (regionId === 'van_moc_son_coc') {
+      spiritArraySpecs.push({
+        x: 855,
+        y: 1045,
+        color: 0x58f2bc,
+        accent: 0xffe484,
+        radius: 132,
+        pillars: [
+          [705, 965],
+          [1005, 965],
+          [715, 1152],
+          [998, 1154],
+        ],
+      });
+    } else if (regionId === 'huyen_ngoc_thuy_cac') {
+      spiritArraySpecs.push({
+        x: 760,
+        y: 1050,
+        color: 0x68f5d6,
+        accent: 0xffd6e8,
+        radius: 112,
+        pillars: [
+          [615, 965],
+          [915, 965],
+        ],
+      });
+    } else if (regionId === 'linh_tieu_tien_son') {
+      spiritArraySpecs.push({
+        x: 765,
+        y: 1055,
+        color: 0xffe482,
+        accent: 0x7ef7ff,
+        radius: 116,
+        pillars: [
+          [615, 965],
+          [920, 965],
+        ],
+      });
+    }
+    spiritArraySpecs.forEach((sa, idx) => {
+      const wrap = new Container();
+      wrap.position.set(sa.x, sa.y);
+
+      const base = new Graphics();
+      // Soft glowing spirit pool & inscribed ancient jade-gold ground rings
+      base.ellipse(0, 0, sa.radius * 1.06, sa.radius * 0.62).fill({ color: sa.color, alpha: 0.11 });
+      base.ellipse(0, 0, sa.radius * 0.88, sa.radius * 0.51).stroke({ color: sa.color, width: 2.2, alpha: 0.68 });
+      base.ellipse(0, 0, sa.radius * 0.72, sa.radius * 0.42).stroke({ color: sa.accent, width: 1.5, alpha: 0.62 });
+      // Luminous Qi ley lines linking the surrounding Sword-Steles directly into the center of the Spirit Array!
+      if (sa.pillars) {
+        for (const [px, py] of sa.pillars) {
+          const lx = px - sa.x;
+          const ly = py - sa.y;
+          base.moveTo(lx, ly).lineTo(0, 0).stroke({ color: sa.color, width: 5.5, alpha: 0.18 });
+          base.moveTo(lx, ly).lineTo(0, 0).stroke({ color: sa.accent, width: 1.6, alpha: 0.58 });
+          base.ellipse(lx, ly, 24, 12).stroke({ color: sa.color, width: 1.6, alpha: 0.55 });
+        }
+      }
+      wrap.addChild(base);
+
+      const saOuter = new Graphics();
+      const rOut = sa.radius * 0.8;
+      saOuter.circle(0, 0, rOut).stroke({ color: sa.accent, width: 1.8, alpha: 0.75 });
+      for (let k = 0; k < 8; k++) {
+        const a = (Math.PI * 2 * k) / 8;
+        const rx = Math.cos(a) * rOut;
+        const ry = Math.sin(a) * rOut;
+        saOuter.circle(rx, ry, 4.2).fill({ color: k % 2 === 0 ? sa.color : sa.accent, alpha: 0.88 });
+        // Delicate Bagua trigram dashes along rim
+        const a2 = a + Math.PI / 8;
+        saOuter
+          .moveTo(Math.cos(a2 - 0.12) * (rOut - 10), Math.sin(a2 - 0.12) * (rOut - 10))
+          .lineTo(Math.cos(a2 + 0.12) * (rOut - 10), Math.sin(a2 + 0.12) * (rOut - 10))
+          .stroke({ color: sa.color, width: 2.0, alpha: 0.65 });
+      }
+      saOuter.scale.set(1, 0.58);
+      wrap.addChild(saOuter);
+
+      const saInner = new Graphics();
+      const rIn = sa.radius * 0.54;
+      saInner.poly([0, -rIn, rIn * 0.866, rIn * 0.5, -rIn * 0.866, rIn * 0.5]).stroke({ color: sa.color, width: 1.8, alpha: 0.72 });
+      saInner.poly([0, rIn, rIn * 0.866, -rIn * 0.5, -rIn * 0.866, -rIn * 0.5]).stroke({ color: sa.accent, width: 1.7, alpha: 0.72 });
+      saInner.scale.set(1, 0.58);
+      wrap.addChild(saInner);
+
+      this.groundFxLayer.addChild(wrap);
+      this.spiritArrays.push({ wrap, outer: saOuter, inner: saInner, phase: idx * 1.4 });
+    });
 
     // 4. Mysterious Seed Clay Pot in Thanh Khê Home Courtyard
     if (this.regionCfg.seedPotPos) {
@@ -1532,18 +1649,34 @@ export class VillageWorld {
       }
     }
 
-    // 14. Fluttering Colorful Butterflies & Glowing Golden-Jade Spirit Fireflies
-    const bColors = [0xffdf78, 0xffb3c8, 0x9cecff, 0xfff3b8];
-    for (let i = 0; i < 8; i++) {
+    // 14. Fluttering Delicate 4-Wing Meadow Butterflies (strictly over land meadows, never hovering over rivers!)
+    const bColors = [0xffdf78, 0xffb3c8, 0xfff3b8, 0xffd088];
+    for (let i = 0; i < 6; i++) {
       const col = bColors[i % bColors.length];
       const wrap = new Container();
+      const body = new Graphics();
+      body.ellipse(0, 0, 1.1, 4.2).fill({ color: 0x4b2f16, alpha: 0.92 });
       const wingL = new Graphics();
-      wingL.ellipse(-4, -1, 4.8, 3.2).fill({ color: col, alpha: 0.92 }).stroke({ color: 0x5c3b1e, width: 0.7 });
+      wingL
+        .ellipse(-4.6, -2.2, 4.6, 3.0)
+        .fill({ color: col, alpha: 0.88 })
+        .stroke({ color: 0x6b4423, width: 0.65, alpha: 0.72 })
+        .ellipse(-3.4, 2.0, 3.1, 2.2)
+        .fill({ color: 0xfff5d6, alpha: 0.82 })
+        .stroke({ color: 0x6b4423, width: 0.55, alpha: 0.62 });
       const wingR = new Graphics();
-      wingR.ellipse(4, -1, 4.8, 3.2).fill({ color: col, alpha: 0.92 }).stroke({ color: 0x5c3b1e, width: 0.7 });
-      wrap.addChild(wingL, wingR);
-      const ax = 260 + (i % 4) * 520 + (Math.random() - 0.5) * 140;
-      const ay = 360 + Math.floor(i / 4) * 540 + (Math.random() - 0.5) * 140;
+      wingR
+        .ellipse(4.6, -2.2, 4.6, 3.0)
+        .fill({ color: col, alpha: 0.88 })
+        .stroke({ color: 0x6b4423, width: 0.65, alpha: 0.72 })
+        .ellipse(3.4, 2.0, 3.1, 2.2)
+        .fill({ color: 0xfff5d6, alpha: 0.82 })
+        .stroke({ color: 0x6b4423, width: 0.55, alpha: 0.62 });
+      wrap.addChild(wingL, wingR, body);
+      // Place 3 on west meadow (x: 320..880) and 3 on east meadow (x: 1620..2120) — well clear of the central river!
+      const isEast = i >= 3;
+      const ax = isEast ? 1660 + (i - 3) * 210 : 340 + i * 240;
+      const ay = 360 + (i % 2) * 460 + (i % 3) * 75;
       wrap.position.set(ax, ay);
       this.fxLayer.addChild(wrap);
       this.butterflies.push({
@@ -1552,9 +1685,9 @@ export class VillageWorld {
         wingR,
         anchorX: ax,
         anchorY: ay,
-        radX: 48 + (i % 3) * 26,
-        radY: 28 + (i % 2) * 18,
-        speed: 0.85 + (i % 4) * 0.22,
+        radX: 38 + (i % 3) * 18,
+        radY: 24 + (i % 2) * 14,
+        speed: 0.85 + (i % 4) * 0.2,
         phase: i * 1.4,
       });
     }
@@ -3566,7 +3699,14 @@ export class VillageWorld {
     if (this.teleportOuterRing && this.teleportInnerRing && this.teleportArrayNode) {
       this.teleportOuterRing.rotation = this.elapsed * 0.45;
       this.teleportInnerRing.rotation = -this.elapsed * 0.72;
-      this.teleportArrayNode.alpha = 0.82 + Math.sin(this.elapsed * 2.6) * 0.16;
+      this.teleportArrayNode.alpha = 0.84 + Math.sin(this.elapsed * 2.6) * 0.14;
+    }
+
+    // Animate Ancient Spirit-Gathering Arrays (Tụ Linh Trận Cổ / Đài Sen Bạch Liên / Tiên Trì)
+    for (const sa of this.spiritArrays) {
+      sa.outer.rotation = this.elapsed * 0.34 + sa.phase;
+      sa.inner.rotation = -this.elapsed * 0.56 + sa.phase;
+      sa.wrap.alpha = 0.78 + Math.sin(this.elapsed * 2.2 + sa.phase) * 0.18;
     }
 
     // Animate Mysterious Seed aura
@@ -3754,6 +3894,20 @@ export class VillageWorld {
     }
   }
 
+  /** Returns true when the hero is physically standing inside this region's Ancient Teleportation Array sanctuary. */
+  isNearTeleportArray(): boolean {
+    if (this.towerFloor) return false;
+    const tp = this.regionCfg.teleportPos;
+    return Math.hypot(this.playerX - tp.x, this.playerY - tp.y) <= 175;
+  }
+
+  /** Lock the 2.5D Qi Compass Arrow onto this region's Ancient Teleportation Array with a luminous jade pulse! */
+  guideToTeleportArray(durationSec = 30): void {
+    const tp = this.regionCfg.teleportPos;
+    this.manualGuideTarget = { x: tp.x, y: tp.y, color: 0x5cf5cb, timer: durationSec };
+    this.guidePulseTimer = 3.2;
+  }
+
   /** Set active Quest Guidance spec for the 2.5D Qi Compass Arrow orbiting the hero. */
   setQuestGuide(spec: QuestGuideSpec | null): void {
     this.questGuideSpec = spec;
@@ -3770,6 +3924,15 @@ export class VillageWorld {
       const alive = this.enemies.find((e) => e.alive);
       if (alive) return { x: alive.x, y: alive.y, color: 0xffd268 };
       return null;
+    }
+
+    // Active manual waypoint (e.g., guiding hero to this region's Cổ Trận Truyền Tống!)
+    if (this.manualGuideTarget && this.manualGuideTarget.timer > 0) {
+      return {
+        x: this.manualGuideTarget.x,
+        y: this.manualGuideTarget.y,
+        color: this.manualGuideTarget.color,
+      };
     }
 
     const spec = this.questGuideSpec;
@@ -3846,9 +4009,16 @@ export class VillageWorld {
     if (this.guidePulseTimer > 0) {
       this.guidePulseTimer = Math.max(0, this.guidePulseTimer - dt);
     }
+    if (this.manualGuideTarget) {
+      this.manualGuideTarget.timer -= dt;
+      const dManual = Math.hypot(this.manualGuideTarget.x - this.playerX, this.manualGuideTarget.y - this.playerY);
+      if (this.manualGuideTarget.timer <= 0 || dManual < 110) {
+        this.manualGuideTarget = null;
+      }
+    }
     const g = this.guideArrowGfx;
     g.clear();
-    if (teleporting || !this.questGuideSpec) {
+    if (teleporting || (!this.questGuideSpec && !this.manualGuideTarget && !this.towerFloor)) {
       g.visible = false;
       return;
     }
