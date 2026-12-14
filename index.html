@@ -570,6 +570,7 @@
             <button type="button" class="rpg-tab-btn active" data-gtab="equip" id="lbl-gtab-equip">Trang Bị &amp; Túi</button>
             <button type="button" class="rpg-tab-btn" data-gtab="manuals" id="lbl-gtab-manuals">Tâm Pháp</button>
             <button type="button" class="rpg-tab-btn" data-gtab="pets" id="lbl-gtab-pets">Linh Thú</button>
+            <button type="button" class="rpg-tab-btn" data-gtab="titles" id="lbl-gtab-titles">Danh Hiệu</button>
           </div>
           <div id="gear-panel-equip" class="gear-split">
             <div class="gear-left-col">
@@ -583,6 +584,7 @@
           </div>
           <div id="gear-panel-manuals" class="rpg-scroll-list" style="display:none;"></div>
           <div id="gear-panel-pets" class="rpg-scroll-list" style="display:none;"></div>
+          <div id="gear-panel-titles" class="rpg-scroll-list" style="display:none;"></div>
         </div>
         <!-- Equipment Enhancement (+1..+9) Radiant Celebration Overlay -->
         <div id="gear-enhance-fx" class="craft-fx-stage" aria-hidden="true">
@@ -693,6 +695,31 @@
       </div>
     </div>
 
+    <!-- OFFLINE CULTIVATION REWARDS MODAL (CUỘN GIẤY BẾ QUAN XUẤT QUAN — v2.8.0) -->
+    <div id="modal-offline" class="modal" role="dialog" aria-modal="true" aria-label="Bế quan xuất quan">
+      <div class="modal-card wood-modal-card offline-card">
+        <img class="modal-panel-art" src="./art/ui_modal_panel.png" alt="" aria-hidden="true">
+        <div class="modal-head">
+          <h3 id="offline-title">BẾ QUAN XUẤT QUAN</h3>
+        </div>
+        <div class="modal-body offline-body">
+          <div class="offline-hero-row">
+            <div class="dialogue-portrait-frame" style="width:58px;height:58px;flex-shrink:0;">
+              <img id="offline-hero-portrait" src="./art/m3_portrait_vansinh.png" alt="">
+            </div>
+            <div class="offline-hero-copy">
+              <strong id="offline-duration-txt">Bế quan tụ linh 2 giờ 15 phút</strong>
+              <span id="offline-rate-txt">Linh mạch tự tụ khí ngay cả khi rời thế giới tu tiên!</span>
+            </div>
+          </div>
+          <div id="offline-rewards-grid" class="offline-rewards-grid"></div>
+          <div class="interact-actions">
+            <button type="button" id="btn-offline-claim" class="wood-action-btn gold">Xuất Quan Nhận Thưởng</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- SETTINGS MODAL -->
     <div id="modal-settings" class="modal" role="dialog" aria-modal="true" aria-label="Cài đặt">
       <div class="modal-card wood-modal-card settings-modal-card">
@@ -728,7 +755,7 @@
             </div>
           </div>
           <div class="modal-foot">
-            <span class="ver-note">Phàm Trần Thăng Tiên · v2.7.0</span>
+            <span class="ver-note">Phàm Trần Thăng Tiên · v2.8.0</span>
             <button type="button" id="btn-reset-save" class="wood-action-btn danger">Xóa dữ liệu</button>
           </div>
         </div>

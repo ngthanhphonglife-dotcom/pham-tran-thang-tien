@@ -381,6 +381,7 @@ export class VillageWorld {
   private playerSprite: Sprite;
   private playerNameBg = new Graphics();
   private playerNameTxt: Text;
+  private playerTitleTxt: Text;
   private playerAura = new Graphics();
   private heroBaseScale = 1;
   private playerX = 480;
@@ -553,7 +554,21 @@ export class VillageWorld {
     this.playerNameTxt.anchor.set(0.5);
     this.playerNameBg.y = -120;
     this.playerNameTxt.y = -120;
-    this.playerWrap.addChild(this.playerNameBg, this.playerNameTxt);
+
+    this.playerTitleTxt = new Text({
+      text: '« Thanh Khê Tân Tu »',
+      style: new TextStyle({
+        fontFamily: '"Nunito", -apple-system, sans-serif',
+        fontSize: 11.5,
+        fontWeight: '900',
+        fill: 0x8ef5c8,
+        stroke: { color: 0x261004, width: 3.4 },
+      }),
+    });
+    this.playerTitleTxt.anchor.set(0.5);
+    this.playerTitleTxt.y = -139;
+
+    this.playerWrap.addChild(this.playerNameBg, this.playerNameTxt, this.playerTitleTxt);
     this.redrawNameplate();
 
     // Build Hand-Painted Spirit Companion container (follows hero gracefully in 2.5D!)
@@ -586,6 +601,17 @@ export class VillageWorld {
       .roundRect(-w / 2, -11, w, 22, 11)
       .fill({ color: 0x3b1d0b, alpha: 0.88 })
       .stroke({ color: 0xd8a649, width: 1.6 });
+  }
+
+  /** Set glowing Cultivation Title displayed directly above the hero's nameplate in 2.5D. */
+  setHeroTitle(label: string | null, colorHex = 0xffe484): void {
+    if (!label) {
+      this.playerTitleTxt.visible = false;
+      return;
+    }
+    this.playerTitleTxt.visible = true;
+    this.playerTitleTxt.text = `« ${label} »`;
+    this.playerTitleTxt.style.fill = colorHex;
   }
 
   private bindKeyboard(): void {

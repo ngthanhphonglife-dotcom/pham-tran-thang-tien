@@ -157,6 +157,8 @@ export interface RpgState {
   seedTier: 1 | 2 | 3;
   towerBestFloor: number;
   towerClaimedFloors: number[];
+  lastActiveTs: number;
+  activeTitleId: string;
 }
 
 export const TIER_NAMES: Record<0 | 1 | 2 | 3, BiText> = {
@@ -1416,6 +1418,8 @@ export function createDefaultRpgState(): RpgState {
     seedTier: 1,
     towerBestFloor: 0,
     towerClaimedFloors: [],
+    lastActiveTs: Date.now(),
+    activeTitleId: 'title_thanh_khe_tan_tu',
   };
 }
 
@@ -1447,6 +1451,8 @@ export function ensureRpgState(raw?: Partial<RpgState>): RpgState {
     seedTier: rawSeed,
     towerBestFloor: Number.isFinite(raw.towerBestFloor) ? Math.max(0, Math.min(9, Number(raw.towerBestFloor))) : 0,
     towerClaimedFloors: Array.isArray(raw.towerClaimedFloors) ? [...raw.towerClaimedFloors] : [],
+    lastActiveTs: Number.isFinite(raw.lastActiveTs) && Number(raw.lastActiveTs) > 0 ? Number(raw.lastActiveTs) : Date.now(),
+    activeTitleId: typeof raw.activeTitleId === 'string' ? raw.activeTitleId : 'title_thanh_khe_tan_tu',
   };
 }
 
@@ -1748,7 +1754,243 @@ export function computeGearBonuses(rpg: RpgState): HeroGearBonuses {
   totals.atkBonus += compDef.passiveAtk + (compLv - 1) * 3;
   totals.qiBonus += compDef.passiveQi + (compLv - 1);
   totals.companionHealPerSec = compDef.passiveHealPerSec > 0 ? compDef.passiveHealPerSec + (compLv - 1) * 1.5 : 0;
+
+  // 4. Equipped Cultivation Title (Danh Hiệu Tu Tiên — v2.8.0!)
+  const titleDef = TITLES.find((td) => td.id === rpg.activeTitleId);
+  if (titleDef) {
+    totals.atkBonus += titleDef.atkBonus;
+    totals.maxHpBonus += titleDef.hpBonus;
+    totals.qiBonus += titleDef.qiBonus;
+    totals.maxStaminaBonus += titleDef.staminaBonus;
+    totals.speedBonus += titleDef.speedBonus;
+    totals.cdReductionPct = Math.min(48, totals.cdReductionPct + titleDef.cdReduce);
+  }
   return totals;
+}
+
+/* =========================================================
+   THÀNH TỰU & DANH HIỆU TU TIÊN (8 OVERHEAD TITLES — v2.8.0)
+   ========================================================= */
+export interface TitleDef {
+  id: string;
+  name: BiText;
+  condition: BiText;
+  tier: 0 | 1 | 2 | 3;
+  colorHex: number;
+  colorCss: string;
+  icon: string;
+  atkBonus: number;
+  hpBonus: number;
+  qiBonus: number;
+  staminaBonus: number;
+  speedBonus: number;
+  cdReduce: number;
+}
+
+export const TITLES: TitleDef[] = [
+  {
+    id: 'title_thanh_khe_tan_tu',
+    name: { vi: 'Thanh Khê Tân Tu', en: 'Clearstream Initiate' },
+    condition: { vi: 'Bước chân vào con đường tu tiên tại Thanh Khê Thôn.', en: 'Begin your cultivation journey in Clearstream Village.' },
+    tier: 0,
+    colorHex: 0x8ef5c8,
+    colorCss: '#8ef5c8',
+    icon: './art/v250_ico_herb_clear.png',
+    atkBonus: 4,
+    hpBonus: 15,
+    qiBonus: 4,
+    staminaBonus: 10,
+    speedBonus: 0,
+    cdReduce: 0,
+  },
+  {
+    id: 'title_duoc_vien_chu',
+    name: { vi: 'Linh Điền Dược Sư', en: 'Spirit Garden Alchemist' },
+    condition: { vi: 'Nâng cấp Linh Điền đạt Cấp 2 trở lên.', en: 'Upgrade the Spirit Seed Garden to Lv.2 or higher.' },
+    tier: 1,
+    colorHex: 0x62f5a8,
+    colorCss: '#62f5a8',
+    icon: './art/v250_ico_cauldron.png',
+    atkBonus: 8,
+    hpBonus: 30,
+    qiBonus: 12,
+    staminaBonus: 25,
+    speedBonus: 0,
+    cdReduce: 0,
+  },
+  {
+    id: 'title_luyen_khi_su',
+    name: { vi: 'Thiên Công Luyện Khí', en: 'Master Artificer' },
+    condition: { vi: 'Tinh Luyện bất kỳ Pháp Khí nào đạt cấp +3 trở lên.', en: 'Refine any piece of Equipment to +3 or higher.' },
+    tier: 1,
+    colorHex: 0xffd875,
+    colorCss: '#ffd875',
+    icon: './art/v250_ico_wp_jade_glaive.png',
+    atkBonus: 15,
+    hpBonus: 45,
+    qiBonus: 10,
+    staminaBonus: 15,
+    speedBonus: 3,
+    cdReduce: 0,
+  },
+  {
+    id: 'title_tru_yeu_hiep',
+    name: { vi: 'Trừ Yêu Kiếm Hiệp', en: 'Demon-Slaying Blade' },
+    condition: { vi: 'Hoàn thành 5 nhiệm vụ hoặc vượt Tầng 3 Cửu Trọng Tháp.', en: 'Claim 5 quests or clear Floor 3 of the Trial Tower.' },
+    tier: 2,
+    colorHex: 0xffe484,
+    colorCss: '#ffe484',
+    icon: './art/v250_ico_wp_frost_sword.png',
+    atkBonus: 22,
+    hpBonus: 65,
+    qiBonus: 14,
+    staminaBonus: 20,
+    speedBonus: 5,
+    cdReduce: 2,
+  },
+  {
+    id: 'title_thuy_long_khac',
+    name: { vi: 'Hàng Long Thủy Các', en: 'Flood Dragon Vanquisher' },
+    condition: { vi: 'Vượt Tầng 6 Cửu Trọng Tháp hoặc sở hữu Giao Long Ngọc Bội.', en: 'Clear Trial Tower Floor 6 or own the Dragon Jade Pendant.' },
+    tier: 2,
+    colorHex: 0x72ebff,
+    colorCss: '#72ebff',
+    icon: './art/v250_ico_jade_dragon.png',
+    atkBonus: 28,
+    hpBonus: 90,
+    qiBonus: 18,
+    staminaBonus: 30,
+    speedBonus: 8,
+    cdReduce: 3,
+  },
+  {
+    id: 'title_tu_tien_dai_su',
+    name: { vi: 'Bách Nghệ Tông Sư', en: 'Grandmaster of Arts' },
+    condition: { vi: 'Sở hữu đủ 3 Linh Thú hoặc đạt tổng 8 tầng Tâm Pháp.', en: 'Own all 3 Companions or reach 8 total Manual levels.' },
+    tier: 2,
+    colorHex: 0xdfa6ff,
+    colorCss: '#dfa6ff',
+    icon: './art/v250_ico_manual_book.png',
+    atkBonus: 32,
+    hpBonus: 100,
+    qiBonus: 24,
+    staminaBonus: 35,
+    speedBonus: 6,
+    cdReduce: 4,
+  },
+  {
+    id: 'title_kim_dan_chan_nhan',
+    name: { vi: 'Kim Đan Chân Nhân', en: 'Golden Core Perfected' },
+    condition: { vi: 'Đột phá đạt cảnh giới Kim Đan (Tầng 5 trở lên).', en: 'Break through to Golden Core realm or higher.' },
+    tier: 3,
+    colorHex: 0xffe878,
+    colorCss: '#ffe878',
+    icon: './art/v250_ico_wp_golden_sword.png',
+    atkBonus: 40,
+    hpBonus: 135,
+    qiBonus: 28,
+    staminaBonus: 40,
+    speedBonus: 10,
+    cdReduce: 4,
+  },
+  {
+    id: 'title_cuu_trong_thap_chu',
+    name: { vi: 'Cửu Trọng Tháp Chủ', en: 'Ninefold Tower Sovereign' },
+    condition: { vi: 'Chinh phục trọn vẹn Tầng 9 Cửu Trọng Thí Luyện Tháp.', en: 'Conquer Floor 9 of the Ninefold Trial Tower.' },
+    tier: 3,
+    colorHex: 0xfff3a8,
+    colorCss: '#fff3a8',
+    icon: './art/v250_ico_sk_ult.png',
+    atkBonus: 58,
+    hpBonus: 190,
+    qiBonus: 38,
+    staminaBonus: 55,
+    speedBonus: 12,
+    cdReduce: 6,
+  },
+];
+
+export function isTitleUnlocked(titleId: string, realm: number, rpg: RpgState): boolean {
+  const maxEnh = Math.max(0, ...Object.values(rpg.equipLevels || {}));
+  const totalManuals = Object.values(rpg.manuals || {}).reduce((a, b) => a + b, 0);
+  switch (titleId) {
+    case 'title_thanh_khe_tan_tu':
+      return true;
+    case 'title_duoc_vien_chu':
+      return rpg.seedTier >= 2;
+    case 'title_luyen_khi_su':
+      return maxEnh >= 3;
+    case 'title_tru_yeu_hiep':
+      return rpg.claimedQuests.length >= 5 || rpg.towerBestFloor >= 3;
+    case 'title_thuy_long_khac':
+      return rpg.towerBestFloor >= 6 || rpg.ownedEquips.includes('eq_giao_long_ngoc_boi');
+    case 'title_tu_tien_dai_su':
+      return rpg.ownedCompanions.length >= 3 || totalManuals >= 8;
+    case 'title_kim_dan_chan_nhan':
+      return realm >= 4;
+    case 'title_cuu_trong_thap_chu':
+      return rpg.towerBestFloor >= 9;
+    default:
+      return false;
+  }
+}
+
+export function getActiveTitleDef(realm: number, rpg: RpgState): TitleDef {
+  const found = TITLES.find((t) => t.id === rpg.activeTitleId && isTitleUnlocked(t.id, realm, rpg));
+  return found || TITLES[0];
+}
+
+/* =========================================================
+   BẾ QUAN TREO MÁY (OFFLINE CULTIVATION REWARDS — v2.8.0)
+   ========================================================= */
+export interface OfflineRates {
+  qiPerHour: number;
+  stonesPerHour: number;
+}
+
+export interface OfflineRewardSummary {
+  elapsedMinutes: number;
+  qiGain: number;
+  stoneGain: number;
+  items: Array<{ itemId: string; qty: number }>;
+}
+
+export function getOfflineRates(realm: number, rpg: RpgState): OfflineRates {
+  const manualLv = rpg.manuals?.tf_thanh_phong || 0;
+  const qiPerMin = 1.9 + realm * 0.95 + rpg.seedTier * 0.65 + rpg.towerBestFloor * 0.4 + manualLv * 0.35;
+  const stonesPerMin = 0.38 + realm * 0.24 + rpg.towerBestFloor * 0.14;
+  return {
+    qiPerHour: Math.round(qiPerMin * 60),
+    stonesPerHour: Math.round(stonesPerMin * 60),
+  };
+}
+
+export function computeOfflineRewards(realm: number, rpg: RpgState, nowMs = Date.now()): OfflineRewardSummary | null {
+  const last = rpg.lastActiveTs || nowMs;
+  const rawMin = Math.floor((nowMs - last) / 60000);
+  if (rawMin < 5) return null;
+  const elapsedMinutes = Math.min(720, rawMin); // Cap cleanly at 12 hours of seclusion
+  const rates = getOfflineRates(realm, rpg);
+  const qiGain = Math.max(12, Math.round((rates.qiPerHour * elapsedMinutes) / 60));
+  const stoneGain = Math.max(3, Math.round((rates.stonesPerHour * elapsedMinutes) / 60));
+
+  const items: Array<{ itemId: string; qty: number }> = [];
+  const herbQty = Math.min(8, Math.max(1, Math.floor(elapsedMinutes / 25)));
+  const herbId =
+    realm >= 4
+      ? 'kim_duong_linh_chi'
+      : realm >= 2
+        ? 'bach_lien_ngoc'
+        : realm >= 1
+          ? 'tu_kim_sam'
+          : 'thanh_tam_thao';
+  items.push({ itemId: herbId, qty: herbQty });
+
+  if (elapsedMinutes >= 45) {
+    const oreId = realm >= 4 ? 'thien_loi_tinh' : realm >= 2 ? 'han_ngoc_tinh' : 'da_linh_thach';
+    items.push({ itemId: oreId, qty: Math.min(5, Math.floor(elapsedMinutes / 45)) });
+  }
+  return { elapsedMinutes, qiGain, stoneGain, items };
 }
 
 export function getActiveTrackedQuest(rpg: RpgState): QuestDef | null {

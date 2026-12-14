@@ -21,6 +21,7 @@ import {
   MANUALS,
   MARKET_BUY_OFFERS,
   MAX_EQUIP_ENHANCE,
+  OfflineRewardSummary,
   QUESTS,
   QuestActionKey,
   RECIPES,
@@ -29,13 +30,16 @@ import {
   SEED_TIERS,
   SLOT_NAMES,
   TIER_NAMES,
+  TITLES,
   TOWER_FLOORS,
   TowerFloorDef,
   WORLD_REGIONS,
   computeGearBonuses,
+  computeOfflineRewards,
   countClaimableQuests,
   createDefaultRpgState,
   ensureRpgState,
+  getActiveTitleDef,
   getActiveTrackedQuest,
   getEnhancedEquipStats,
   getEquipEnhanceCost,
@@ -45,7 +49,9 @@ import {
   getHeroSkillIcon,
   getItemIcon,
   getManualIcon,
+  getOfflineRates,
   getQuestGuideSpec,
+  isTitleUnlocked,
   resolveNpcPortrait,
 } from './game/rpgSystems';
 
@@ -90,7 +96,7 @@ let posSaveAccum = 0;
 
 // Active RPG modal tab/selection state
 let activeQuestTab: 'main' | 'daily' | 'tower' = 'main';
-let activeGearTab: 'equip' | 'manuals' | 'pets' = 'equip';
+let activeGearTab: 'equip' | 'manuals' | 'pets' | 'titles' = 'equip';
 let activeCraftTab: 'alchemy' | 'forge' = 'alchemy';
 let activeMarketTab: 'buy' | 'sell' = 'buy';
 let selectedWorldRegion: RegionId = 'thanh_khe_thon';
@@ -99,6 +105,7 @@ let craftFxRevealTimer: number | null = null;
 let craftFxHideTimer: number | null = null;
 let gearFxHideTimer: number | null = null;
 let lastTowerFloor: TowerFloorDef | null = null;
+let pendingOffline: OfflineRewardSummary | null = null;
 
 function loadProfile(): PlayerProfile | null {
   try {
@@ -144,12 +151,16 @@ function saveProfile(): void {
   profile.music = musicEnabled;
   profile.sound = soundEnabled;
   profile.haptics = hapticsEnabled;
+  const rpg = getRpg();
+  if (!pendingOffline) {
+    rpg.lastActiveTs = Date.now();
+  }
   const v = stage?.getVillage();
-  if (v && activeScreen === 'hub') {
+  if (v && activeScreen === 'hub' && !v.isInTowerMode()) {
     const pos = v.getPosition();
     profile.posX = pos.x;
     profile.posY = pos.y;
-    getRpg().regionId = v.getRegionId();
+    rpg.regionId = v.getRegionId();
   }
   try {
     localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
@@ -304,6 +315,8 @@ function applyGearToWorld(): void {
   v?.setSpeedMultiplier(1 + b.speedBonus / 100);
   v?.setCombatStats(maxHp, atk, b.cdReductionPct, b.companionHealPerSec);
   v?.setCompanion(rpg.activeCompanion, rpg.companionLevels?.[rpg.activeCompanion] || 1);
+  const activeTitle = getActiveTitleDef(realm, rpg);
+  v?.setHeroTitle(bi(activeTitle.name), activeTitle.colorHex);
   syncCombatSkillLabels();
 }
 
@@ -356,6 +369,7 @@ function applyLanguage(): void {
   $('lbl-gtab-equip').textContent = t(UI_TEXT.gearTabEquip);
   $('lbl-gtab-manuals').textContent = t(UI_TEXT.gearTabManuals);
   $('lbl-gtab-pets').textContent = t(UI_TEXT.gearTabPets);
+  $('lbl-gtab-titles').textContent = lang === 'en' ? 'Titles' : 'Danh Hiệu';
   $('lbl-bag-subhead').textContent = t(UI_TEXT.bagSubhead);
   $('lbl-market-title').textContent = t(UI_TEXT.marketTitle);
   $('lbl-mtab-buy').textContent = t(UI_TEXT.mtabBuy);
@@ -451,7 +465,58 @@ function showScreen(screen: SceneMode): void {
     applyGearToWorld();
     if (profile.realm >= 1) recordQuestAction('reach_realm_1', 1);
     renderHub();
+    checkOfflineSeclusion();
   }
+}
+
+function checkOfflineSeclusion(): void {
+  if (!profile) return;
+  const rpg = getRpg();
+  const rew = computeOfflineRewards(profile.realm, rpg, Date.now());
+  if (!rew) return;
+  pendingOffline = rew;
+
+  const hrs = Math.floor(rew.elapsedMinutes / 60);
+  const mins = rew.elapsedMinutes % 60;
+  const durStr =
+    getLang() === 'en'
+      ? hrs > 0
+        ? `Cultivated in seclusion for ${hrs}h ${mins}m`
+        : `Cultivated in seclusion for ${mins}m`
+      : hrs > 0
+        ? `Bế quan tụ linh ${hrs} giờ ${mins} phút`
+        : `Bế quan tụ linh ${mins} phút`;
+  const rates = getOfflineRates(profile.realm, rpg);
+
+  $('offline-title').textContent = getLang() === 'en' ? 'SECLUSION REWARDS' : 'BẾ QUAN XUẤT QUAN';
+  const portImg = document.getElementById('offline-hero-portrait') as HTMLImageElement | null;
+  if (portImg) portImg.src = getHeroPortrait(profile.characterId);
+  $('offline-duration-txt').textContent = durStr;
+  $('offline-rate-txt').textContent =
+    getLang() === 'en'
+      ? `Spirit Vein Rate: +${rates.qiPerHour} Qi/h · +${rates.stonesPerHour} Stones/h`
+      : `Tốc độ Linh Mạch: +${rates.qiPerHour} Linh khí/giờ · +${rates.stonesPerHour} Linh thạch/giờ`;
+
+  const grid = $('offline-rewards-grid');
+  grid.innerHTML = '';
+  const chips: Array<{ icon: string; label: string }> = [
+    { icon: './art/v250_ico_pill_qi.png', label: `+${fmt(rew.qiGain)} ${t(UI_TEXT.qiLabel)}` },
+    { icon: './art/v250_ico_ore_jade.png', label: `+${fmt(rew.stoneGain)} ${t(UI_TEXT.stoneLabel)}` },
+  ];
+  for (const it of rew.items) {
+    const def = ITEMS[it.itemId];
+    if (!def) continue;
+    chips.push({ icon: getItemIcon(it.itemId), label: `+${it.qty} ${bi(def.name)}` });
+  }
+  for (const c of chips) {
+    const chip = document.createElement('div');
+    chip.className = 'offline-rew-chip';
+    chip.innerHTML = `<img src="${c.icon}" alt=""><span>${c.label}</span>`;
+    grid.appendChild(chip);
+  }
+  $('btn-offline-claim').textContent =
+    getLang() === 'en' ? 'Claim Seclusion Rewards' : 'Xuất Quan Nhận Thưởng';
+  $('modal-offline').classList.add('open');
 }
 
 function renderTitleScreen(): void {
@@ -1480,6 +1545,85 @@ function renderPetsTab(): void {
   }
 }
 
+function renderTitlesTab(): void {
+  if (!profile) return;
+  const rpg = getRpg();
+  const list = $('gear-panel-titles');
+  list.innerHTML = '';
+
+  const rates = getOfflineRates(profile.realm, rpg);
+  const activeDef = getActiveTitleDef(profile.realm, rpg);
+  const summary = document.createElement('div');
+  summary.className = 'tower-summary-banner';
+  summary.innerHTML = `
+    <strong style="white-space:nowrap;">${getLang() === 'en' ? 'Active' : 'Đang Đeo'}: <span style="color:${activeDef.colorCss};">« ${bi(activeDef.name)} »</span></strong>
+    <span>${getLang() === 'en' ? `Offline Vein: +${rates.qiPerHour} Qi/h · +${rates.stonesPerHour} Stones/h` : `Bế Quan: +${rates.qiPerHour} Linh khí/h · +${rates.stonesPerHour} Linh thạch/h`}</span>
+  `;
+  list.appendChild(summary);
+
+  for (const td of TITLES) {
+    const unlocked = isTitleUnlocked(td.id, profile.realm, rpg);
+    const equipped = activeDef.id === td.id;
+    const stats: string[] = [];
+    if (td.atkBonus > 0) stats.push(`+${td.atkBonus} ${t(UI_TEXT.atkStatLabel)}`);
+    if (td.hpBonus > 0) stats.push(`+${td.hpBonus} HP`);
+    if (td.qiBonus > 0) stats.push(`+${td.qiBonus} ${t(UI_TEXT.qiLabel)}`);
+    if (td.staminaBonus > 0) stats.push(`+${td.staminaBonus} ${t(UI_TEXT.staminaLabel)}`);
+    if (td.speedBonus > 0) stats.push(`+${td.speedBonus}% ${getLang() === 'en' ? 'Spd' : 'Tốc'}`);
+    if (td.cdReduce > 0) stats.push(`-${td.cdReduce}% CD`);
+
+    const row = document.createElement('div');
+    row.className = 'rpg-card-row';
+    row.innerHTML = `
+      <div class="item-art-frame t${td.tier}">
+        <img src="${td.icon}" alt="">
+      </div>
+      <div class="rpg-card-copy">
+        <div class="rpg-card-title">
+          <span class="title-preview-pill" style="color:${td.colorCss};">« ${bi(td.name)} »</span>
+        </div>
+        <p class="rpg-card-desc">${bi(td.condition)}</p>
+        <div class="rpg-card-meta" style="color:${unlocked ? '#1d7557' : '#8b5c34'};">
+          ${stats.join(' · ')}
+        </div>
+      </div>
+    `;
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = equipped ? 'wood-action-btn' : unlocked ? 'wood-action-btn gold' : 'wood-action-btn';
+    btn.disabled = equipped || !unlocked;
+    btn.style.opacity = equipped ? '0.68' : unlocked ? '1' : '0.48';
+    btn.textContent = equipped
+      ? getLang() === 'en'
+        ? 'Active'
+        : 'Đang Đeo'
+      : unlocked
+        ? getLang() === 'en'
+          ? 'Equip'
+          : 'Đeo Danh Hiệu'
+        : getLang() === 'en'
+          ? 'Locked'
+          : 'Chưa Đạt';
+
+    if (unlocked && !equipped) {
+      btn.addEventListener('click', () => {
+        rpg.activeTitleId = td.id;
+        applyGearToWorld();
+        audioEngine.playUiJadeConfirm();
+        okHaptic();
+        stage.getVillage()?.spawnWorldFloat(`« ${bi(td.name)} »`, td.colorHex, -148);
+        stage.getVillage()?.triggerInteractEffect(td.colorHex);
+        saveProfile();
+        renderHub();
+        renderGearModal();
+      });
+    }
+    row.appendChild(btn);
+    list.appendChild(row);
+  }
+}
+
 function renderGearModal(): void {
   const rpg = getRpg();
 
@@ -1490,6 +1634,7 @@ function renderGearModal(): void {
   $('gear-panel-equip').style.display = activeGearTab === 'equip' ? 'grid' : 'none';
   $('gear-panel-manuals').style.display = activeGearTab === 'manuals' ? 'flex' : 'none';
   $('gear-panel-pets').style.display = activeGearTab === 'pets' ? 'flex' : 'none';
+  $('gear-panel-titles').style.display = activeGearTab === 'titles' ? 'flex' : 'none';
 
   if (activeGearTab === 'manuals') {
     renderManualsTab();
@@ -1497,6 +1642,10 @@ function renderGearModal(): void {
   }
   if (activeGearTab === 'pets') {
     renderPetsTab();
+    return;
+  }
+  if (activeGearTab === 'titles') {
+    renderTitlesTab();
     return;
   }
 
@@ -2536,10 +2685,34 @@ async function boot(): Promise<void> {
   document.querySelectorAll<HTMLButtonElement>('#gear-tabs .rpg-tab-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
       const tab = btn.dataset.gtab;
-      activeGearTab = tab === 'manuals' ? 'manuals' : tab === 'pets' ? 'pets' : 'equip';
+      activeGearTab =
+        tab === 'manuals' ? 'manuals' : tab === 'pets' ? 'pets' : tab === 'titles' ? 'titles' : 'equip';
       audioEngine.playUiWoodClick();
       renderGearModal();
     });
+  });
+
+  $('btn-offline-claim').addEventListener('click', () => {
+    if (!profile || !pendingOffline) {
+      $('modal-offline').classList.remove('open');
+      return;
+    }
+    const rew = pendingOffline;
+    pendingOffline = null;
+    for (const it of rew.items) {
+      addItemToBag(it.itemId, it.qty);
+    }
+    getRpg().lastActiveTs = Date.now();
+    $('modal-offline').classList.remove('open');
+    audioEngine.playUiJadeConfirm();
+    okHaptic();
+    stage.getVillage()?.triggerInteractEffect(0xffe88c);
+    addRewards(
+      rew.qiGain,
+      rew.stoneGain,
+      0,
+      `+${fmt(rew.qiGain)} ${t(UI_TEXT.qiLabel)} · +${fmt(rew.stoneGain)} ${t(UI_TEXT.stoneLabel)}`
+    );
   });
 
   $('btn-close-market').addEventListener('click', () => {
