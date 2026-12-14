@@ -29,6 +29,8 @@ import {
   SEED_TIERS,
   SLOT_NAMES,
   TIER_NAMES,
+  TOWER_FLOORS,
+  TowerFloorDef,
   WORLD_REGIONS,
   computeGearBonuses,
   countClaimableQuests,
@@ -87,7 +89,7 @@ let lastAmbience: 'valley' | 'bamboo' = 'valley';
 let posSaveAccum = 0;
 
 // Active RPG modal tab/selection state
-let activeQuestTab: 'main' | 'daily' = 'main';
+let activeQuestTab: 'main' | 'daily' | 'tower' = 'main';
 let activeGearTab: 'equip' | 'manuals' | 'pets' = 'equip';
 let activeCraftTab: 'alchemy' | 'forge' = 'alchemy';
 let activeMarketTab: 'buy' | 'sell' = 'buy';
@@ -96,6 +98,7 @@ let lastEquippedSlot: EquipSlot | null = null;
 let craftFxRevealTimer: number | null = null;
 let craftFxHideTimer: number | null = null;
 let gearFxHideTimer: number | null = null;
+let lastTowerFloor: TowerFloorDef | null = null;
 
 function loadProfile(): PlayerProfile | null {
   try {
@@ -346,6 +349,9 @@ function applyLanguage(): void {
   $('lbl-quests-title').textContent = t(UI_TEXT.questsTitle);
   $('lbl-qtab-main').textContent = t(UI_TEXT.qtabMain);
   $('lbl-qtab-daily').textContent = t(UI_TEXT.qtabDaily);
+  $('lbl-qtab-tower').textContent = lang === 'en' ? 'Trial Tower' : 'Cửu Trọng Tháp';
+  $('btn-wm-tower').textContent = lang === 'en' ? 'Trial Tower' : 'Tháp Cửu Trọng';
+  $('btn-tower-exit').textContent = lang === 'en' ? 'Exit' : 'Rời Tháp';
   $('lbl-gear-title').textContent = t(UI_TEXT.gearTitle);
   $('lbl-gtab-equip').textContent = t(UI_TEXT.gearTabEquip);
   $('lbl-gtab-manuals').textContent = t(UI_TEXT.gearTabManuals);
@@ -935,6 +941,36 @@ function handleVillageHud(state: VillageHudState): void {
     bossBanner.classList.remove('visible');
   }
 
+  // Trial Tower HUD Banner (Cửu Trọng Thí Luyện Tháp)
+  const towerBanner = $('tower-hud-banner');
+  if (state.activeTower) {
+    towerBanner.classList.add('visible');
+    towerBanner.classList.toggle('below-boss', Boolean(state.activeBoss));
+    $('tower-hud-title').textContent = state.activeTower.name;
+    $('tower-hud-meta').textContent =
+      getLang() === 'en'
+        ? `Foes: ${state.activeTower.remaining}/${state.activeTower.total} · ${state.activeTower.timeLeftSec}s`
+        : `Còn ${state.activeTower.remaining}/${state.activeTower.total} yêu thú · ${state.activeTower.timeLeftSec}s`;
+    $('lbl-minimap-title').textContent =
+      getLang() === 'en'
+        ? `Trial Tower · F${state.activeTower.floor}`
+        : `Cửu Trọng Tháp · T.${state.activeTower.floor}`;
+  } else {
+    if (towerBanner.classList.contains('visible')) {
+      const regDef = WORLD_REGIONS.find((r) => r.id === state.regionId) || WORLD_REGIONS[0];
+      $('lbl-minimap-title').textContent = bi(regDef.name);
+    }
+    towerBanner.classList.remove('visible', 'below-boss');
+  }
+
+  // Perfect Dodge Counter (+50% ATK) Floating Buff Pill
+  const dodgePill = $('dodge-counter-pill');
+  dodgePill.classList.toggle('visible', state.dodgeCounterActive);
+  dodgePill.textContent =
+    getLang() === 'en'
+      ? '⚡ PERFECT DODGE · +50% ATK'
+      : '⚡ THÂN PHÁP TUYỆT LUÂN · +50% CÔNG';
+
   drawMinimap(state);
 
   posSaveAccum += 1;
@@ -1024,6 +1060,80 @@ function closeInteractModal(): void {
    4 INTERACTIVE CARVED-WOOD RPG MODALS
    ========================================================= */
 
+function showTowerResult(floor: TowerFloorDef, victory: boolean, reason?: 'hp' | 'timeout'): void {
+  if (!profile) return;
+  const rpg = getRpg();
+  lastTowerFloor = floor;
+  joystick?.reset();
+  closeAllRpgModals();
+
+  const titleEl = $('tower-res-title');
+  const subEl = $('tower-res-subtitle');
+  const rewEl = $('tower-res-rewards');
+  const nextBtn = $<HTMLButtonElement>('btn-tower-next');
+  const retBtn = $<HTMLButtonElement>('btn-tower-return');
+
+  if (victory) {
+    const firstClear = !rpg.towerClaimedFloors.includes(floor.floor);
+    if (floor.floor > rpg.towerBestFloor) rpg.towerBestFloor = floor.floor;
+    if (firstClear) rpg.towerClaimedFloors.push(floor.floor);
+
+    const qiGain = firstClear ? floor.rewardQi : Math.round(floor.rewardQi * 0.35);
+    const stoneGain = firstClear ? floor.rewardStones : Math.round(floor.rewardStones * 0.35);
+    const itemDef = ITEMS[floor.rewardItem.itemId];
+    if (firstClear && itemDef) {
+      addItemToBag(floor.rewardItem.itemId, floor.rewardItem.qty);
+    }
+
+    titleEl.textContent =
+      getLang() === 'en' ? `FLOOR ${floor.floor} CLEARED!` : `VƯỢT TẦNG ${floor.floor} THÀNH CÔNG!`;
+    subEl.textContent = firstClear
+      ? getLang() === 'en'
+        ? `First-clear milestone achieved for ${bi(floor.name)}!`
+        : `Đạt kỷ lục vượt lần đầu ${bi(floor.name)}!`
+      : getLang() === 'en'
+        ? `Repeat trial completed for ${bi(floor.name)}.`
+        : `Hoàn tất rèn luyện lại ${bi(floor.name)}.`;
+
+    const rewParts = [`+${qiGain} ${t(UI_TEXT.qiLabel)}`, `+${stoneGain} ${t(UI_TEXT.stoneLabel)}`];
+    if (firstClear && itemDef) {
+      rewParts.push(`+${floor.rewardItem.qty} ${bi(itemDef.name)}`);
+    }
+    rewEl.innerHTML = rewParts.map((p) => `<span>${p}</span>`).join('');
+    rewEl.style.display = 'flex';
+
+    addRewards(qiGain, stoneGain, 0, `+${qiGain} ${t(UI_TEXT.qiLabel)}`);
+    audioEngine.playUiJadeConfirm();
+    okHaptic();
+
+    const hasNext = floor.floor < TOWER_FLOORS.length;
+    nextBtn.style.display = hasNext ? 'inline-flex' : 'none';
+    nextBtn.textContent =
+      getLang() === 'en' ? `Next Floor (${floor.floor + 1})` : `Lên Tầng ${floor.floor + 1}`;
+  } else {
+    titleEl.textContent =
+      getLang() === 'en' ? `FLOOR ${floor.floor} FAILED` : `THÍ LUYỆN TẦNG ${floor.floor} CHƯA ĐẠT`;
+    subEl.textContent =
+      reason === 'timeout'
+        ? getLang() === 'en'
+          ? 'Time expired! Enhance your gear or trigger Perfect Dodge (+50% ATK) to clear faster.'
+          : 'Đã hết thời gian thí luyện! Hãy Tinh Luyện pháp khí hoặc Khinh Công né vòng đỏ nhận +50% Công.'
+        : getLang() === 'en'
+          ? 'You were overwhelmed! Drink recovery pills & dash out of red Boss warnings.'
+          : 'Khí huyết đã cạn! Hãy chuẩn bị đan dược hồi huyết và Khinh Công né vòng đỏ Boss.';
+    rewEl.innerHTML = '';
+    rewEl.style.display = 'none';
+    audioEngine.playUiWoodClick();
+    nextBtn.style.display = 'inline-flex';
+    nextBtn.textContent = getLang() === 'en' ? `Retry Floor ${floor.floor}` : `Thử Lại Tầng ${floor.floor}`;
+  }
+
+  retBtn.textContent = getLang() === 'en' ? 'Leave Tower' : 'Rời Tháp';
+  saveProfile();
+  renderHub();
+  $('modal-tower-result').classList.add('open');
+}
+
 function renderQuestsModal(): void {
   const rpg = getRpg();
   const list = $('quest-list');
@@ -1032,6 +1142,76 @@ function renderQuestsModal(): void {
   document.querySelectorAll<HTMLButtonElement>('#quest-tabs .rpg-tab-btn').forEach((b) => {
     b.classList.toggle('active', b.dataset.qtab === activeQuestTab);
   });
+
+  if (activeQuestTab === 'tower') {
+    const summary = document.createElement('div');
+    summary.className = 'tower-summary-banner';
+    summary.innerHTML = `
+      <strong>${getLang() === 'en' ? `Best Record: Floor ${rpg.towerBestFloor}/9` : `Kỷ Lục: Tầng ${rpg.towerBestFloor}/9`}</strong>
+      <span>${getLang() === 'en' ? 'Dash out of Red Boss AoE → +50% ATK!' : 'Khinh Công né vòng đỏ Boss → +50% Công!'}</span>
+    `;
+    list.appendChild(summary);
+
+    for (const fl of TOWER_FLOORS) {
+      const unlocked = fl.floor <= rpg.towerBestFloor + 1;
+      const cleared = rpg.towerClaimedFloors.includes(fl.floor);
+      const itemDef = ITEMS[fl.rewardItem.itemId];
+      const iconSrc = getItemIcon(fl.rewardItem.itemId);
+      const tier = fl.isBossFloor ? 3 : fl.floor >= 7 ? 2 : fl.floor >= 4 ? 1 : 0;
+      const recName = REALMS[fl.recRealm] ? bi(REALMS[fl.recRealm].name) : '';
+
+      const rewParts = [`+${fl.rewardQi} ${t(UI_TEXT.qiLabel)}`, `+${fl.rewardStones} ${t(UI_TEXT.stoneLabel)}`];
+      if (itemDef) rewParts.push(`+${fl.rewardItem.qty} ${bi(itemDef.name)}`);
+
+      const row = document.createElement('div');
+      row.className = 'rpg-card-row';
+      row.innerHTML = `
+        <div class="item-art-frame t${tier}">
+          <img src="${iconSrc}" alt="">
+        </div>
+        <div class="rpg-card-copy">
+          <div class="rpg-card-title">
+            ${fl.isBossFloor ? `<span class="tier-pill t3">BOSS</span>` : `<span class="tier-pill t${tier}">Tầng ${fl.floor}</span>`}
+            ${bi(fl.name)}
+            ${cleared ? `<span class="enhance-lv-badge max">✓</span>` : ''}
+          </div>
+          <p class="rpg-card-desc">${bi(fl.desc)}</p>
+          <div class="rpg-card-meta">
+            ${getLang() === 'en' ? 'Rec.' : 'Khuyên'}: ${recName} · ${rewParts.join(' · ')}
+          </div>
+        </div>
+      `;
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = unlocked ? 'wood-action-btn gold' : 'wood-action-btn';
+      btn.disabled = !unlocked;
+      btn.style.opacity = unlocked ? '1' : '0.52';
+      btn.textContent = !unlocked
+        ? getLang() === 'en'
+          ? `Clear F${fl.floor - 1}`
+          : `Vượt T.${fl.floor - 1}`
+        : cleared
+          ? getLang() === 'en'
+            ? 'Replay'
+            : 'Đánh Lại'
+          : getLang() === 'en'
+            ? 'Challenge'
+            : 'Khiêu Chiến';
+
+      if (unlocked) {
+        btn.addEventListener('click', () => {
+          closeAllRpgModals();
+          stage.getVillage()?.startTowerFloor(fl);
+          audioEngine.playUiJadeConfirm();
+          okHaptic();
+        });
+      }
+      row.appendChild(btn);
+      list.appendChild(row);
+    }
+    return;
+  }
 
   const filtered = QUESTS.filter((q) => q.category === activeQuestTab);
   for (const q of filtered) {
@@ -1818,6 +1998,7 @@ function closeAllRpgModals(): void {
   $('modal-craft').classList.remove('open');
   $('modal-market').classList.remove('open');
   $('modal-worldmap').classList.remove('open');
+  $('modal-tower-result').classList.remove('open');
 }
 
 function syncAudioUI(): void {
@@ -1936,6 +2117,16 @@ async function boot(): Promise<void> {
       audioEngine.playEnemyHit(isCrit);
       if (isCrit) tapHaptic();
     },
+    onPerfectDodge: () => {
+      audioEngine.playUiJadeConfirm();
+      okHaptic();
+    },
+    onTowerClear: (floor) => {
+      showTowerResult(floor, true);
+    },
+    onTowerFail: (floor, reason) => {
+      showTowerResult(floor, false, reason);
+    },
     onPlayerHit: (_dmg, retreated) => {
       audioEngine.playEnemyHit(true);
       if (hapticsEnabled) hapticWarning();
@@ -1947,6 +2138,10 @@ async function boot(): Promise<void> {
       if (!profile) return;
       audioEngine.playEnemyDefeat(def.isBoss);
       okHaptic();
+      if (def.id.startsWith('tower_')) {
+        recordQuestAction('daily_spar', 1);
+        return;
+      }
       const bonuses = computeGearBonuses(getRpg());
       const qiTotal = def.rewardQi + bonuses.qiBonus;
       const parts: string[] = [];
@@ -2273,10 +2468,53 @@ async function boot(): Promise<void> {
   });
   document.querySelectorAll<HTMLButtonElement>('#quest-tabs .rpg-tab-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
-      activeQuestTab = btn.dataset.qtab === 'daily' ? 'daily' : 'main';
+      const qtab = btn.dataset.qtab;
+      activeQuestTab = qtab === 'daily' ? 'daily' : qtab === 'tower' ? 'tower' : 'main';
       audioEngine.playUiWoodClick();
       renderQuestsModal();
     });
+  });
+
+  $('btn-wm-tower').addEventListener('click', () => {
+    joystick.reset();
+    closeAllRpgModals();
+    activeQuestTab = 'tower';
+    renderQuestsModal();
+    $('modal-quests').classList.add('open');
+    audioEngine.playUiWoodClick();
+    tapHaptic();
+  });
+
+  $('btn-tower-exit').addEventListener('click', () => {
+    closeAllRpgModals();
+    stage.getVillage()?.exitTowerMode();
+    audioEngine.playUiWoodClick();
+    tapHaptic();
+    renderHub();
+  });
+
+  $('btn-tower-return').addEventListener('click', () => {
+    closeAllRpgModals();
+    stage.getVillage()?.exitTowerMode();
+    audioEngine.playUiWoodClick();
+    tapHaptic();
+    renderHub();
+  });
+
+  $('btn-tower-next').addEventListener('click', () => {
+    closeAllRpgModals();
+    const rpg = getRpg();
+    const cur = lastTowerFloor;
+    if (!cur) {
+      stage.getVillage()?.exitTowerMode();
+      return;
+    }
+    const cleared = rpg.towerClaimedFloors.includes(cur.floor);
+    const targetFloorNum = cleared ? Math.min(TOWER_FLOORS.length, cur.floor + 1) : cur.floor;
+    const nextFloor = TOWER_FLOORS.find((f) => f.floor === targetFloorNum) || cur;
+    stage.getVillage()?.startTowerFloor(nextFloor);
+    audioEngine.playUiJadeConfirm();
+    okHaptic();
   });
 
   $('btn-open-gear').addEventListener('click', () => {

@@ -267,6 +267,20 @@
         </div>
       </div>
 
+      <!-- Top Center: Cửu Trọng Thí Luyện Tháp Live Wave HUD Banner -->
+      <div id="tower-hud-banner" class="tower-hud-banner" aria-live="polite">
+        <div class="tower-hud-info">
+          <strong id="tower-hud-title">Tầng 1 · Trúc Lâm Khảo Nghiệm</strong>
+          <span id="tower-hud-meta" class="tower-hud-meta">Còn 2 yêu thú · 90s</span>
+        </div>
+        <button type="button" id="btn-tower-exit" class="tower-exit-btn">Rời Tháp</button>
+      </div>
+
+      <!-- Perfect Dodge Counter (+50% ATK) Floating Buff Pill -->
+      <div id="dodge-counter-pill" class="dodge-counter-pill" aria-hidden="true">
+        ⚡ THÂN PHÁP TUYỆT LUÂN · +50% CÔNG
+      </div>
+
       <!-- Top Left: Ornate Carved-Wood & Gold Filigree Player Card + Zone Plaque + Ancient Quest Scroll -->
       <div class="world-top-left">
         <div class="hub-hud-left wood-hud-card ornate-hud-card">
@@ -536,6 +550,7 @@
           <div class="rpg-tabs" id="quest-tabs">
             <button type="button" class="rpg-tab-btn active" data-qtab="main" id="lbl-qtab-main">Chính Tuyến</button>
             <button type="button" class="rpg-tab-btn" data-qtab="daily" id="lbl-qtab-daily">Thường Ngày</button>
+            <button type="button" class="rpg-tab-btn" data-qtab="tower" id="lbl-qtab-tower">Cửu Trọng Tháp</button>
           </div>
           <div id="quest-list" class="rpg-scroll-list"></div>
         </div>
@@ -652,7 +667,28 @@
             <span id="wm-sel-req" class="wm-req-tag">Phàm Nhân</span>
             <p id="wm-sel-desc"></p>
           </div>
-          <button type="button" id="btn-wm-teleport" class="wood-action-btn gold">Truyền Tống</button>
+          <div class="wm-actions-wrap">
+            <button type="button" id="btn-wm-tower" class="wood-action-btn enhance-btn">Tháp Cửu Trọng</button>
+            <button type="button" id="btn-wm-teleport" class="wood-action-btn gold">Truyền Tống</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TRIAL TOWER FLOOR RESULT MODAL (CỬU TRỌNG THÍ LUYỆN THÁP) -->
+    <div id="modal-tower-result" class="modal" role="dialog" aria-modal="true" aria-label="Kết quả Thí Luyện Tháp">
+      <div class="modal-card wood-modal-card tower-result-card">
+        <img class="modal-panel-art" src="./art/ui_modal_panel.png" alt="" aria-hidden="true">
+        <div class="modal-head">
+          <h3 id="tower-res-title">VƯỢT TẦNG THÀNH CÔNG!</h3>
+        </div>
+        <div class="modal-body tower-res-body">
+          <p id="tower-res-subtitle" class="tower-res-sub"></p>
+          <div id="tower-res-rewards" class="tower-res-rewards"></div>
+          <div class="interact-actions">
+            <button type="button" id="btn-tower-next" class="wood-action-btn gold">Lên Tầng Kế Tiếp</button>
+            <button type="button" id="btn-tower-return" class="wood-action-btn">Rời Tháp</button>
+          </div>
         </div>
       </div>
     </div>
@@ -692,7 +728,7 @@
             </div>
           </div>
           <div class="modal-foot">
-            <span class="ver-note">Phàm Trần Thăng Tiên · v2.6.0</span>
+            <span class="ver-note">Phàm Trần Thăng Tiên · v2.7.0</span>
             <button type="button" id="btn-reset-save" class="wood-action-btn danger">Xóa dữ liệu</button>
           </div>
         </div>

@@ -155,6 +155,8 @@ export interface RpgState {
   ownedCompanions: CompanionId[];
   companionLevels: Record<string, number>;
   seedTier: 1 | 2 | 3;
+  towerBestFloor: number;
+  towerClaimedFloors: number[];
 }
 
 export const TIER_NAMES: Record<0 | 1 | 2 | 3, BiText> = {
@@ -1412,6 +1414,8 @@ export function createDefaultRpgState(): RpgState {
     ownedCompanions: ['tieu_hac_tien'],
     companionLevels: { tieu_hac_tien: 1 },
     seedTier: 1,
+    towerBestFloor: 0,
+    towerClaimedFloors: [],
   };
 }
 
@@ -1441,8 +1445,202 @@ export function ensureRpgState(raw?: Partial<RpgState>): RpgState {
     ownedCompanions,
     companionLevels: { tieu_hac_tien: 1, ...(raw.companionLevels || {}) },
     seedTier: rawSeed,
+    towerBestFloor: Number.isFinite(raw.towerBestFloor) ? Math.max(0, Math.min(9, Number(raw.towerBestFloor))) : 0,
+    towerClaimedFloors: Array.isArray(raw.towerClaimedFloors) ? [...raw.towerClaimedFloors] : [],
   };
 }
+
+/* =========================================================
+   BÍ CẢNH LEO TẦNG — CỬU TRỌNG THÍ LUYỆN THÁP (9 FLOORS — v2.7.0)
+   ========================================================= */
+export interface TowerEnemySpec {
+  visual:
+    | 'leaf_spirit'
+    | 'jade_golem'
+    | 'treant_boss'
+    | 'water_serpent'
+    | 'jade_tortoise'
+    | 'water_dragon_boss'
+    | 'crane_sentinel'
+    | 'thunder_spirit'
+    | 'sword_sovereign_boss';
+  name: BiText;
+  title?: BiText;
+  isBoss: boolean;
+  maxHp: number;
+  atk: number;
+  ox: number;
+  oy: number;
+}
+
+export interface TowerFloorDef {
+  floor: number;
+  name: BiText;
+  desc: BiText;
+  arenaRegion: 'van_moc_son_coc' | 'huyen_ngoc_thuy_cac' | 'linh_tieu_tien_son';
+  recRealm: number;
+  timeLimitSec: number;
+  isBossFloor: boolean;
+  rewardQi: number;
+  rewardStones: number;
+  rewardItem: { itemId: string; qty: number };
+  enemies: TowerEnemySpec[];
+}
+
+export const TOWER_FLOORS: TowerFloorDef[] = [
+  {
+    floor: 1,
+    name: { vi: 'Tầng 1 · Trúc Lâm Khảo Nghiệm', en: 'Floor 1 · Bamboo Grove Trial' },
+    desc: { vi: 'Khởi động thân pháp trước đàn Diệp Linh trong rừng sâu.', en: 'Warm up your footwork against wandering Leaf Spirits.' },
+    arenaRegion: 'van_moc_son_coc',
+    recRealm: 0,
+    timeLimitSec: 90,
+    isBossFloor: false,
+    rewardQi: 60,
+    rewardStones: 22,
+    rewardItem: { itemId: 'da_linh_thach', qty: 3 },
+    enemies: [
+      { visual: 'leaf_spirit', name: { vi: 'Diệp Linh Thủ Tháp', en: 'Tower Leaf Spirit' }, isBoss: false, maxHp: 110, atk: 10, ox: 90, oy: -45 },
+      { visual: 'leaf_spirit', name: { vi: 'Diệp Linh Thủ Tháp', en: 'Tower Leaf Spirit' }, isBoss: false, maxHp: 110, atk: 10, ox: 120, oy: 45 },
+    ],
+  },
+  {
+    floor: 2,
+    name: { vi: 'Tầng 2 · Thạch Yêu Vây Hãm', en: 'Floor 2 · Jade Golem Ambush' },
+    desc: { vi: 'Bích Ngọc Thạch Yêu giáp dày cùng Diệp Linh hợp kích.', en: 'Armored Jade Golems flanked by nimble Leaf Spirits.' },
+    arenaRegion: 'van_moc_son_coc',
+    recRealm: 1,
+    timeLimitSec: 90,
+    isBossFloor: false,
+    rewardQi: 95,
+    rewardStones: 34,
+    rewardItem: { itemId: 'yeu_dan_so_cap', qty: 2 },
+    enemies: [
+      { visual: 'jade_golem', name: { vi: 'Bích Ngọc Thạch Yêu', en: 'Jade Stone Golem' }, isBoss: false, maxHp: 190, atk: 15, ox: 105, oy: -40 },
+      { visual: 'jade_golem', name: { vi: 'Bích Ngọc Thạch Yêu', en: 'Jade Stone Golem' }, isBoss: false, maxHp: 190, atk: 15, ox: 110, oy: 55 },
+      { visual: 'leaf_spirit', name: { vi: 'Diệp Linh Độc Ảnh', en: 'Leaf Phantom' }, isBoss: false, maxHp: 135, atk: 13, ox: 165, oy: 0 },
+    ],
+  },
+  {
+    floor: 3,
+    name: { vi: 'Tầng 3 · Cổ Thụ Vương Đình', en: 'Floor 3 · Ancient Treant Sanctum' },
+    desc: { vi: 'Boss Cổ Thụ Yêu Vương trấn giữ tầng 3 — nhớ Khinh Công né vòng đỏ!', en: 'Boss Ancient Treant guards Floor 3 — dash out of red AoE strikes!' },
+    arenaRegion: 'van_moc_son_coc',
+    recRealm: 2,
+    timeLimitSec: 105,
+    isBossFloor: true,
+    rewardQi: 165,
+    rewardStones: 60,
+    rewardItem: { itemId: 'cuu_chuyen_hoi_huyet', qty: 2 },
+    enemies: [
+      { visual: 'treant_boss', name: { vi: 'Cổ Thụ Yêu Vương · Tháp Chủ', en: 'Treant Sovereign' }, title: { vi: 'Trấn Tháp Tầng 3', en: 'Floor 3 Guardian' }, isBoss: true, maxHp: 560, atk: 24, ox: 120, oy: 0 },
+      { visual: 'leaf_spirit', name: { vi: 'Hộ Vệ Diệp Linh', en: 'Leaf Guard' }, isBoss: false, maxHp: 150, atk: 14, ox: 160, oy: -65 },
+    ],
+  },
+  {
+    floor: 4,
+    name: { vi: 'Tầng 4 · Hàn Thủy Phục Kích', en: 'Floor 4 · Frostwater Ambush' },
+    desc: { vi: 'Thủy Xà Tinh linh hoạt và Hàn Ngọc Quy canh giữ thủy đạo.', en: 'Swift Water Serpents and Jade Tortoises guard the waters.' },
+    arenaRegion: 'huyen_ngoc_thuy_cac',
+    recRealm: 2,
+    timeLimitSec: 95,
+    isBossFloor: false,
+    rewardQi: 210,
+    rewardStones: 72,
+    rewardItem: { itemId: 'han_ngoc_tinh', qty: 2 },
+    enemies: [
+      { visual: 'water_serpent', name: { vi: 'Thủy Xà Tinh', en: 'Water Serpent' }, isBoss: false, maxHp: 240, atk: 19, ox: 95, oy: -55 },
+      { visual: 'water_serpent', name: { vi: 'Thủy Xà Tinh', en: 'Water Serpent' }, isBoss: false, maxHp: 240, atk: 19, ox: 95, oy: 55 },
+      { visual: 'jade_tortoise', name: { vi: 'Hàn Ngọc Quy', en: 'Frost Jade Tortoise' }, isBoss: false, maxHp: 320, atk: 20, ox: 155, oy: 0 },
+    ],
+  },
+  {
+    floor: 5,
+    name: { vi: 'Tầng 5 · Thủy Các Song Tướng', en: 'Floor 5 · Twin Pavilion Wardens' },
+    desc: { vi: 'Đôi Hàn Ngọc Quy hộ pháp cùng bầy Thủy Xà tấn công liên hoàn.', en: 'Twin Frost Tortoises and serpents unleash relentless combos.' },
+    arenaRegion: 'huyen_ngoc_thuy_cac',
+    recRealm: 3,
+    timeLimitSec: 100,
+    isBossFloor: false,
+    rewardQi: 270,
+    rewardStones: 90,
+    rewardItem: { itemId: 'linh_thu_dan', qty: 3 },
+    enemies: [
+      { visual: 'jade_tortoise', name: { vi: 'Hàn Ngọc Hộ Pháp', en: 'Jade Warden' }, isBoss: false, maxHp: 380, atk: 24, ox: 110, oy: -55 },
+      { visual: 'jade_tortoise', name: { vi: 'Hàn Ngọc Hộ Pháp', en: 'Jade Warden' }, isBoss: false, maxHp: 380, atk: 24, ox: 110, oy: 55 },
+      { visual: 'water_serpent', name: { vi: 'Huyền Thủy Xà', en: 'Mystic Serpent' }, isBoss: false, maxHp: 270, atk: 23, ox: 170, oy: -25 },
+      { visual: 'water_serpent', name: { vi: 'Huyền Thủy Xà', en: 'Mystic Serpent' }, isBoss: false, maxHp: 270, atk: 23, ox: 170, oy: 35 },
+    ],
+  },
+  {
+    floor: 6,
+    name: { vi: 'Tầng 6 · Giao Long Thủ Tháp', en: 'Floor 6 · Flood Dragon Keep' },
+    desc: { vi: 'Boss Huyền Thủy Giao Long trấn giữ tầng 6 — canh Khinh Công phản công +50% Công!', en: 'Boss Jade Flood Dragon guards Floor 6 — perfect-dodge for +50% ATK!' },
+    arenaRegion: 'huyen_ngoc_thuy_cac',
+    recRealm: 3,
+    timeLimitSec: 115,
+    isBossFloor: true,
+    rewardQi: 360,
+    rewardStones: 125,
+    rewardItem: { itemId: 'giao_long_noi_dan', qty: 1 },
+    enemies: [
+      { visual: 'water_dragon_boss', name: { vi: 'Huyền Thủy Giao Long · Tháp Chủ', en: 'Jade Flood Dragon' }, title: { vi: 'Trấn Tháp Tầng 6', en: 'Floor 6 Guardian' }, isBoss: true, maxHp: 1080, atk: 34, ox: 130, oy: 0 },
+      { visual: 'water_serpent', name: { vi: 'Long Cung Thủy Xà', en: 'Dragon Serpent' }, isBoss: false, maxHp: 280, atk: 22, ox: 170, oy: -70 },
+    ],
+  },
+  {
+    floor: 7,
+    name: { vi: 'Tầng 7 · Lôi Vân Kiếm Trận', en: 'Floor 7 · Thundercloud Array' },
+    desc: { vi: 'Lôi Vân Tinh Linh và Tiên Hạc Thủ Hộ thử thách tốc độ tu sĩ Kim Đan.', en: 'Thunder Spirits & Crane Sentinels test Golden Core agility.' },
+    arenaRegion: 'linh_tieu_tien_son',
+    recRealm: 4,
+    timeLimitSec: 105,
+    isBossFloor: false,
+    rewardQi: 430,
+    rewardStones: 150,
+    rewardItem: { itemId: 'thien_loi_tinh', qty: 2 },
+    enemies: [
+      { visual: 'thunder_spirit', name: { vi: 'Lôi Vân Tinh Linh', en: 'Thunder Spirit' }, isBoss: false, maxHp: 460, atk: 30, ox: 105, oy: -55 },
+      { visual: 'thunder_spirit', name: { vi: 'Lôi Vân Tinh Linh', en: 'Thunder Spirit' }, isBoss: false, maxHp: 460, atk: 30, ox: 105, oy: 55 },
+      { visual: 'crane_sentinel', name: { vi: 'Tiên Hạc Thủ Hộ', en: 'Crane Sentinel' }, isBoss: false, maxHp: 540, atk: 32, ox: 165, oy: 0 },
+    ],
+  },
+  {
+    floor: 8,
+    name: { vi: 'Tầng 8 · Linh Tiêu Hộ Pháp', en: 'Floor 8 · Cloudspire Wardens' },
+    desc: { vi: 'Đội hình hộ pháp tinh nhuệ nhất trước đỉnh tháp tầng 9.', en: 'The elite Cloudspire guard stands before the 9th summit.' },
+    arenaRegion: 'linh_tieu_tien_son',
+    recRealm: 4,
+    timeLimitSec: 110,
+    isBossFloor: false,
+    rewardQi: 520,
+    rewardStones: 185,
+    rewardItem: { itemId: 'kim_duong_linh_chi', qty: 2 },
+    enemies: [
+      { visual: 'crane_sentinel', name: { vi: 'Kim Vũ Tiên Hạc', en: 'Golden Crane' }, isBoss: false, maxHp: 620, atk: 35, ox: 110, oy: -55 },
+      { visual: 'crane_sentinel', name: { vi: 'Kim Vũ Tiên Hạc', en: 'Golden Crane' }, isBoss: false, maxHp: 620, atk: 35, ox: 110, oy: 55 },
+      { visual: 'thunder_spirit', name: { vi: 'Thiên Lôi Linh', en: 'Sky Thunder Spirit' }, isBoss: false, maxHp: 500, atk: 34, ox: 175, oy: -35 },
+      { visual: 'thunder_spirit', name: { vi: 'Thiên Lôi Linh', en: 'Sky Thunder Spirit' }, isBoss: false, maxHp: 500, atk: 34, ox: 175, oy: 35 },
+    ],
+  },
+  {
+    floor: 9,
+    name: { vi: 'Tầng 9 · Cửu Trọng Kiếm Tôn Đỉnh', en: 'Floor 9 · Sovereign Summit' },
+    desc: { vi: 'Đỉnh cao Cửu Trọng Tháp! Đánh bại Kim Đan Kiếm Tôn Tối Thượng đoạt Kiếm Tâm.', en: 'Summit of the Ninefold Tower! Vanquish the Supreme Sword Sovereign.' },
+    arenaRegion: 'linh_tieu_tien_son',
+    recRealm: 5,
+    timeLimitSec: 130,
+    isBossFloor: true,
+    rewardQi: 760,
+    rewardStones: 300,
+    rewardItem: { itemId: 'kim_dan_kiem_tam', qty: 1 },
+    enemies: [
+      { visual: 'sword_sovereign_boss', name: { vi: 'Kim Đan Kiếm Tôn · Tháp Chủ', en: 'Supreme Sword Sovereign' }, title: { vi: 'Đỉnh Cửu Trọng Tháp', en: '9th Floor Apex' }, isBoss: true, maxHp: 1850, atk: 46, ox: 135, oy: 0 },
+      { visual: 'thunder_spirit', name: { vi: 'Kiếm Khí Lôi Linh', en: 'Sword Thunder Spirit' }, isBoss: false, maxHp: 440, atk: 30, ox: 175, oy: -70 },
+      { visual: 'thunder_spirit', name: { vi: 'Kiếm Khí Lôi Linh', en: 'Sword Thunder Spirit' }, isBoss: false, maxHp: 440, atk: 30, ox: 175, oy: 70 },
+    ],
+  },
+];
 
 /* =========================================================
    CƯỜNG HÓA / TINH LUYỆN PHÁP KHÍ (+1 → +9 — v2.6.0)

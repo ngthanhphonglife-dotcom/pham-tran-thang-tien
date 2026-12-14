@@ -16,7 +16,13 @@ import {
   ZoneDef,
 } from './villageData';
 import { MODULAR_BLUEPRINTS, ModularRegionBlueprint, PlayableRegionId } from './modularData';
-import { COMPANIONS, type CompanionId, type QuestGuideSpec, type RegionId } from './rpgSystems';
+import {
+  COMPANIONS,
+  type CompanionId,
+  type QuestGuideSpec,
+  type RegionId,
+  type TowerFloorDef,
+} from './rpgSystems';
 import {
   ENEMY_SPAWNS,
   EnemySpawnDef,
@@ -70,6 +76,14 @@ export interface ActiveBossHud {
   maxHp: number;
 }
 
+export interface ActiveTowerHud {
+  floor: number;
+  name: string;
+  remaining: number;
+  total: number;
+  timeLeftSec: number;
+}
+
 export interface VillageHudState {
   regionId: RegionId;
   x: number;
@@ -89,16 +103,21 @@ export interface VillageHudState {
   artCdRatio: number;
   artCdSec: number;
   buffActive: boolean;
+  dodgeCounterActive: boolean;
   ultCdRatio: number;
   ultCdSec: number;
   enemies: MinimapEnemyDot[];
   activeBoss: ActiveBossHud | null;
+  activeTower: ActiveTowerHud | null;
 }
 
 export interface CombatCallbacks {
   onEnemyDefeat?: (def: EnemySpawnDef) => void;
   onCombatHit?: (isCrit: boolean) => void;
   onPlayerHit?: (dmg: number, retreated: boolean) => void;
+  onPerfectDodge?: () => void;
+  onTowerClear?: (floor: TowerFloorDef) => void;
+  onTowerFail?: (floor: TowerFloorDef, reason: 'hp' | 'timeout') => void;
 }
 
 interface QiOrb {
@@ -287,6 +306,11 @@ interface CombatEnemy {
   outOfCombatTimer: number;
   windupTimer: number;
   attackCd: number;
+  attackCount: number;
+  isHeavyStrike: boolean;
+  heavyX: number;
+  heavyY: number;
+  noRespawn?: boolean;
   patrolAngle: number;
   patrolTimer: number;
   phase: number;
@@ -472,6 +496,11 @@ export class VillageWorld {
   private guideArrowGfx = new Graphics();
   private questGuideSpec: QuestGuideSpec | null = null;
   private guidePulseTimer = 0;
+  private dodgeCounterTimer = 0;
+  private towerFloor: TowerFloorDef | null = null;
+  private towerTimeLeft = 0;
+  private towerReturnState: { regionId: PlayableRegionId; x: number; y: number } | null = null;
+  private towerTotalEnemies = 0;
 
   private elapsed = 0;
   private meditateTick = 0;
@@ -1632,109 +1661,219 @@ export class VillageWorld {
   private buildEnemiesForRegion(regionId: PlayableRegionId): void {
     const spawns = ENEMY_SPAWNS.filter((s) => s.regionId === regionId);
     for (const def of spawns) {
-      const wrap = new Container();
-      wrap.position.set(def.x, def.y);
-      wrap.zIndex = def.y;
-
-      const telegraph = new Graphics();
-      telegraph.visible = false;
-      this.groundFxLayer.addChild(telegraph);
-
-      const shadow = new Graphics();
-      const srx = def.isBoss ? 54 : def.visual === 'jade_golem' || def.visual === 'crane_sentinel' ? 34 : 26;
-      shadow.ellipse(0, 3, srx, srx * 0.34).fill({ color: 0x221408, alpha: 0.36 });
-      wrap.addChild(shadow);
-
-      // Subtle sacred glowing Boss Seal Ring under Bosses (pure VFX, never obscures hand-painted art!)
-      const aura = new Graphics();
-      if (def.isBoss) {
-        const ringCol =
-          def.visual === 'water_dragon_boss'
-            ? 0x5be8ff
-            : def.visual === 'sword_sovereign_boss'
-              ? 0xffe478
-              : 0x56f2bc;
-        aura
-          .ellipse(0, 2, 62, 26)
-          .fill({ color: ringCol, alpha: 0.13 })
-          .stroke({ color: 0xffe284, width: 2.2, alpha: 0.8 });
-        aura.ellipse(0, 2, 46, 19).stroke({ color: ringCol, width: 1.5, alpha: 0.72 });
-      }
-      wrap.addChild(aura);
-
-      const tex = this.assets.enemies[def.visual] || this.assets.enemies.leaf_spirit;
-      const targetH = this.getEnemyTargetHeight(def.visual);
-      const baseScale = targetH / Math.max(1, tex.height);
-      const body = new Sprite(tex);
-      body.anchor.set(0.5, 0.94);
-      body.scale.set(baseScale);
-      wrap.addChild(body);
-
-      const floatHeight =
-        def.visual === 'leaf_spirit' || def.visual === 'thunder_spirit' || def.visual === 'sword_sovereign_boss'
-          ? 9
-          : def.visual === 'water_dragon_boss'
-            ? 5
-            : 0;
-
-      const barW = def.isBoss ? 92 : 58;
-      const barY = this.getEnemyBarY(def.visual, def.isBoss);
-
-      const hpBg = new Graphics();
-      hpBg
-        .roundRect(-barW / 2 - 1.5, barY - 1.5, barW + 3, 9, 4.5)
-        .fill({ color: 0x2a1206, alpha: 0.9 })
-        .stroke({ color: def.isBoss ? 0xf6cf68 : 0xc79540, width: 1.4 });
-      const hpFill = new Graphics();
-
-      const nameTxt = new Text({
-        text: bi(def.name),
-        style: new TextStyle({
-          fontFamily: '"Nunito", -apple-system, sans-serif',
-          fontSize: def.isBoss ? 13 : 11.5,
-          fontWeight: '900',
-          fill: def.isBoss ? 0xffe488 : def.hostile ? 0xffd7c8 : 0xf4efc6,
-          stroke: { color: 0x2d1206, width: 3.4 },
-        }),
-      });
-      nameTxt.anchor.set(0.5);
-      nameTxt.y = barY - 11;
-
-      wrap.addChild(hpBg, hpFill, nameTxt);
-      this.ySortLayer.addChild(wrap);
-
-      const enemy: CombatEnemy = {
-        def,
-        wrap,
-        aura,
-        body,
-        baseScale,
-        facing: 1,
-        floatHeight,
-        telegraph,
-        hpBg,
-        hpFill,
-        nameTxt,
-        x: def.x,
-        y: def.y,
-        vx: 0,
-        vy: 0,
-        hp: def.maxHp,
-        maxHp: def.maxHp,
-        alive: true,
-        respawnTimer: 0,
-        hitFlash: 0,
-        wobble: 0,
-        outOfCombatTimer: 0,
-        windupTimer: 0,
-        attackCd: 0.5,
-        patrolAngle: Math.random() * Math.PI * 2,
-        patrolTimer: 1.5 + Math.random() * 2,
-        phase: Math.random() * Math.PI * 2,
-      };
-      this.redrawEnemyHpBar(enemy);
-      this.enemies.push(enemy);
+      this.spawnSingleEnemy(def, false);
     }
+  }
+
+  private clearActiveEnemies(): void {
+    for (const e of this.enemies) {
+      e.wrap.destroy({ children: true });
+      e.telegraph.destroy();
+    }
+    this.enemies = [];
+    for (const pr of this.projectiles) {
+      pr.gfx.destroy();
+    }
+    this.projectiles = [];
+  }
+
+  private spawnSingleEnemy(def: EnemySpawnDef, noRespawn: boolean): void {
+    const wrap = new Container();
+    wrap.position.set(def.x, def.y);
+    wrap.zIndex = def.y;
+
+    const telegraph = new Graphics();
+    telegraph.visible = false;
+    this.groundFxLayer.addChild(telegraph);
+
+    const shadow = new Graphics();
+    const srx = def.isBoss ? 54 : def.visual === 'jade_golem' || def.visual === 'crane_sentinel' ? 34 : 26;
+    shadow.ellipse(0, 3, srx, srx * 0.34).fill({ color: 0x221408, alpha: 0.36 });
+    wrap.addChild(shadow);
+
+    // Subtle sacred glowing Boss Seal Ring under Bosses (pure VFX, never obscures hand-painted art!)
+    const aura = new Graphics();
+    if (def.isBoss) {
+      const ringCol =
+        def.visual === 'water_dragon_boss'
+          ? 0x5be8ff
+          : def.visual === 'sword_sovereign_boss'
+            ? 0xffe478
+            : 0x56f2bc;
+      aura
+        .ellipse(0, 2, 62, 26)
+        .fill({ color: ringCol, alpha: 0.13 })
+        .stroke({ color: 0xffe284, width: 2.2, alpha: 0.8 });
+      aura.ellipse(0, 2, 46, 19).stroke({ color: ringCol, width: 1.5, alpha: 0.72 });
+    }
+    wrap.addChild(aura);
+
+    const tex = this.assets.enemies[def.visual] || this.assets.enemies.leaf_spirit;
+    const targetH = this.getEnemyTargetHeight(def.visual);
+    const baseScale = targetH / Math.max(1, tex.height);
+    const body = new Sprite(tex);
+    body.anchor.set(0.5, 0.94);
+    body.scale.set(baseScale);
+    wrap.addChild(body);
+
+    const floatHeight =
+      def.visual === 'leaf_spirit' || def.visual === 'thunder_spirit' || def.visual === 'sword_sovereign_boss'
+        ? 9
+        : def.visual === 'water_dragon_boss'
+          ? 5
+          : 0;
+
+    const barW = def.isBoss ? 92 : 58;
+    const barY = this.getEnemyBarY(def.visual, def.isBoss);
+
+    const hpBg = new Graphics();
+    hpBg
+      .roundRect(-barW / 2 - 1.5, barY - 1.5, barW + 3, 9, 4.5)
+      .fill({ color: 0x2a1206, alpha: 0.9 })
+      .stroke({ color: def.isBoss ? 0xf6cf68 : 0xc79540, width: 1.4 });
+    const hpFill = new Graphics();
+
+    const nameTxt = new Text({
+      text: bi(def.name),
+      style: new TextStyle({
+        fontFamily: '"Nunito", -apple-system, sans-serif',
+        fontSize: def.isBoss ? 13 : 11.5,
+        fontWeight: '900',
+        fill: def.isBoss ? 0xffe488 : def.hostile ? 0xffd7c8 : 0xf4efc6,
+        stroke: { color: 0x2d1206, width: 3.4 },
+      }),
+    });
+    nameTxt.anchor.set(0.5);
+    nameTxt.y = barY - 11;
+
+    wrap.addChild(hpBg, hpFill, nameTxt);
+    this.ySortLayer.addChild(wrap);
+
+    const enemy: CombatEnemy = {
+      def,
+      wrap,
+      aura,
+      body,
+      baseScale,
+      facing: 1,
+      floatHeight,
+      telegraph,
+      hpBg,
+      hpFill,
+      nameTxt,
+      x: def.x,
+      y: def.y,
+      vx: 0,
+      vy: 0,
+      hp: def.maxHp,
+      maxHp: def.maxHp,
+      alive: true,
+      respawnTimer: 0,
+      hitFlash: 0,
+      wobble: 0,
+      outOfCombatTimer: 0,
+      windupTimer: 0,
+      attackCd: 0.55,
+      attackCount: 0,
+      isHeavyStrike: false,
+      heavyX: def.x,
+      heavyY: def.y,
+      noRespawn,
+      patrolAngle: Math.random() * Math.PI * 2,
+      patrolTimer: 1.5 + Math.random() * 2,
+      phase: Math.random() * Math.PI * 2,
+    };
+    this.redrawEnemyHpBar(enemy);
+    this.enemies.push(enemy);
+  }
+
+  /** Launch a real-time 2.5D Cửu Trọng Thí Luyện Tháp trial wave! */
+  startTowerFloor(floor: TowerFloorDef): void {
+    if (!this.towerReturnState) {
+      this.towerReturnState = {
+        regionId: this.regionCfg.id as PlayableRegionId,
+        x: this.playerX,
+        y: this.playerY,
+      };
+    }
+    this.towerFloor = floor;
+    this.towerTimeLeft = floor.timeLimitSec;
+    this.towerTotalEnemies = floor.enemies.length;
+
+    // Load the scenic biome plaza for this tier of floors
+    this.buildRegion(floor.arenaRegion);
+    this.clearActiveEnemies();
+
+    // Place hero cleanly on the west side of the spacious Boss Sanctuary plaza
+    const heroX = 1710;
+    const heroY = 1025;
+    this.playerX = heroX;
+    this.playerY = heroY;
+    this.camX = heroX;
+    this.camY = heroY;
+    this.facing = 1;
+    this.dir = 'side';
+    this.meditating = false;
+    this.heroHp = this.heroMaxHp;
+    this.heroInvulnTimer = 0.8;
+    this.dodgeCounterTimer = 0;
+
+    floor.enemies.forEach((sp, idx) => {
+      const def: EnemySpawnDef = {
+        id: `tower_f${floor.floor}_e${idx}`,
+        regionId: floor.arenaRegion,
+        visual: sp.visual,
+        name: sp.name,
+        title: sp.title,
+        x: heroX + sp.ox,
+        y: heroY + sp.oy,
+        maxHp: sp.maxHp,
+        atk: sp.atk,
+        moveSpeed: sp.isBoss ? 72 : 84,
+        aggroRadius: 720,
+        leashRadius: 680,
+        attackRange: sp.isBoss ? 124 : 76,
+        attackWindup: sp.isBoss ? 0.86 : 0.72,
+        attackCooldown: sp.isBoss ? 1.85 : 1.7,
+        hostile: true,
+        isBoss: sp.isBoss,
+        bodyRadius: sp.isBoss ? 44 : 28,
+        respawnSec: 9999,
+        rewardQi: 0,
+        rewardStones: 0,
+        drops: [],
+      };
+      this.spawnSingleEnemy(def, true);
+    });
+
+    this.triggerInteractEffect(0xffe484);
+    this.spawnWorldFloat(bi(floor.name), 0xffe88c, -142);
+    this.updatePlayerVisual();
+  }
+
+  /** Exit Cửu Trọng Thí Luyện Tháp back to the hero's previous world region & coordinates. */
+  exitTowerMode(): void {
+    const ret = this.towerReturnState;
+    this.towerFloor = null;
+    this.towerTimeLeft = 0;
+    this.towerTotalEnemies = 0;
+    this.towerReturnState = null;
+    this.dodgeCounterTimer = 0;
+    if (ret) {
+      this.buildRegion(ret.regionId);
+      this.playerX = ret.x;
+      this.playerY = ret.y;
+      this.camX = ret.x;
+      this.camY = ret.y;
+    } else {
+      this.buildRegion(this.regionCfg.id as PlayableRegionId);
+    }
+    this.heroHp = Math.max(Math.round(this.heroMaxHp * 0.6), this.heroHp);
+    this.updatePlayerVisual();
+  }
+
+  isInTowerMode(): boolean {
+    return this.towerFloor !== null;
   }
 
   private redrawEnemyHpBar(e: CombatEnemy): void {
@@ -1763,7 +1902,9 @@ export class VillageWorld {
   }
 
   private getEffectiveAtk(): number {
-    return Math.round(this.heroAtk * (this.heroBuffTimer > 0 ? 1.3 : 1.0));
+    const wardMult = this.heroBuffTimer > 0 ? 1.3 : 1.0;
+    const dodgeMult = this.dodgeCounterTimer > 0 ? 1.5 : 1.0;
+    return Math.round(this.heroAtk * wardMult * dodgeMult);
   }
 
   /** Trigger active hero's unique Basic Attack (Auto-aims nearest enemy or fires along facing direction!) */
@@ -2453,9 +2594,15 @@ export class VillageWorld {
       }
     }
 
-    // 3. Update Enemies, Respawns, AI Chase, Telegraphed Wind-ups & Hero Damage
+    // 3. Update Enemies, Respawns, AI Chase, Heavy Boss Red AoE Telegraphs & Trial Tower Waves
+    if (this.dodgeCounterTimer > 0) {
+      this.dodgeCounterTimer = Math.max(0, this.dodgeCounterTimer - dt);
+    }
+
+    let aliveTowerEnemies = 0;
     for (const e of this.enemies) {
       if (!e.alive) {
+        if (e.noRespawn) continue;
         e.respawnTimer -= dt;
         if (e.respawnTimer <= 0) {
           e.alive = true;
@@ -2463,6 +2610,7 @@ export class VillageWorld {
           e.x = e.def.x;
           e.y = e.def.y;
           e.windupTimer = 0;
+          e.isHeavyStrike = false;
           e.attackCd = 0.8;
           e.wrap.position.set(e.x, e.y);
           e.wrap.zIndex = e.y;
@@ -2471,6 +2619,7 @@ export class VillageWorld {
         }
         continue;
       }
+      aliveTowerEnemies++;
 
       e.outOfCombatTimer += dt;
       if (e.hitFlash > 0) e.hitFlash = Math.max(0, e.hitFlash - dt);
@@ -2486,23 +2635,22 @@ export class VillageWorld {
       // 60fps silky Sprite breathing, floating hover, auto-facing, wind-up anticipation & hit-flash!
       const animT = this.elapsed + e.phase;
       if (e.def.hostile && Math.abs(this.playerX - e.x) > 10) {
-        // Most sprites face left-front naturally; flip horizontally when hero is to the right
         e.facing = this.playerX > e.x ? -1 : 1;
       }
       const isWindup = e.windupTimer > 0;
       const breath = Math.sin(animT * (e.def.isBoss ? 2.8 : 3.6)) * (isWindup ? 0.065 : 0.032);
-      const windupStretch = isWindup ? 0.07 : 0;
+      const windupStretch = isWindup ? (e.isHeavyStrike ? 0.12 : 0.07) : 0;
       e.body.scale.set(
         e.facing * e.baseScale * (1 + breath + windupStretch),
         e.baseScale * (1 - breath - windupStretch * 0.5)
       );
       e.body.y = e.floatHeight > 0 ? -e.floatHeight + Math.sin(animT * 3.2) * 5.5 : 0;
-      e.body.tint = e.hitFlash > 0 ? 0xffe4aa : isWindup ? 0xffd2b8 : 0xffffff;
+      e.body.tint = e.hitFlash > 0 ? 0xffe4aa : e.isHeavyStrike && isWindup ? 0xff9e8a : isWindup ? 0xffd2b8 : 0xffffff;
       e.body.rotation =
         e.wobble > 0
           ? Math.sin(e.wobble * 48) * (e.def.visual === 'dummy' ? 0.2 : 0.11)
           : isWindup
-            ? Math.sin(animT * 24) * 0.045
+            ? Math.sin(animT * 26) * (e.isHeavyStrike ? 0.07 : 0.045)
             : 0;
       if (e.def.isBoss) {
         const aPulse = 1 + Math.sin(animT * 2.6) * 0.06;
@@ -2520,42 +2668,92 @@ export class VillageWorld {
       const distHome = Math.hypot(e.x - e.def.x, e.y - e.def.y);
 
       if (e.windupTimer > 0) {
-        // Enemy is charging a telegraphed strike — show clear crimson-gold dodge ring!
+        // Enemy is charging a telegraphed strike — Boss Heavy AoE locks a wide crimson danger circle!
         e.windupTimer -= dt;
-        const prog = 1 - Math.max(0, e.windupTimer) / e.def.attackWindup;
-        const strikeR = e.def.attackRange + (e.def.isBoss ? 22 : 12);
+        const maxWind = e.isHeavyStrike ? 1.25 : e.def.attackWindup;
+        const prog = 1 - Math.max(0, e.windupTimer) / maxWind;
+        const cx = e.isHeavyStrike ? e.heavyX : e.x;
+        const cy = e.isHeavyStrike ? e.heavyY : e.y;
+        const strikeR = e.isHeavyStrike ? 136 : e.def.attackRange + (e.def.isBoss ? 22 : 12);
+
         e.telegraph.visible = true;
         e.telegraph.clear();
-        e.telegraph
-          .ellipse(e.x, e.y, strikeR, strikeR * 0.54)
-          .fill({ color: 0xe84838, alpha: 0.12 + prog * 0.22 })
-          .stroke({ color: 0xffd268, width: 2.4, alpha: 0.9 });
-        e.telegraph
-          .ellipse(e.x, e.y, strikeR * prog, strikeR * 0.54 * prog)
-          .fill({ color: 0xff6248, alpha: 0.24 });
+        if (e.isHeavyStrike) {
+          // Dramatic pulsing Crimson-Gold Boss Heavy Danger Ring with 4 crosshairs!
+          const pulseRim = 1 + Math.sin(this.elapsed * 22) * 0.03;
+          e.telegraph
+            .ellipse(cx, cy, strikeR * pulseRim, strikeR * 0.55 * pulseRim)
+            .fill({ color: 0xd92626, alpha: 0.16 + prog * 0.28 })
+            .stroke({ color: 0xff3b3b, width: 3.6, alpha: 0.96 });
+          e.telegraph
+            .ellipse(cx, cy, strikeR * 0.92, strikeR * 0.5)
+            .stroke({ color: 0xffe484, width: 1.8, alpha: 0.85 });
+          e.telegraph
+            .ellipse(cx, cy, strikeR * prog, strikeR * 0.55 * prog)
+            .fill({ color: 0xff4c38, alpha: 0.34 });
+          // 4 directional warning spikes
+          for (let k = 0; k < 4; k++) {
+            const a = this.elapsed * 2.2 + (Math.PI / 2) * k;
+            const sx = cx + Math.cos(a) * strikeR * 0.72;
+            const sy = cy + Math.sin(a) * strikeR * 0.4;
+            const ex = cx + Math.cos(a) * strikeR * 1.04;
+            const ey = cy + Math.sin(a) * strikeR * 0.57;
+            e.telegraph.moveTo(sx, sy).lineTo(ex, ey).stroke({ color: 0xffe896, width: 2.4, alpha: 0.92 });
+          }
+        } else {
+          e.telegraph
+            .ellipse(cx, cy, strikeR, strikeR * 0.54)
+            .fill({ color: 0xe84838, alpha: 0.12 + prog * 0.22 })
+            .stroke({ color: 0xffd268, width: 2.4, alpha: 0.9 });
+          e.telegraph
+            .ellipse(cx, cy, strikeR * prog, strikeR * 0.54 * prog)
+            .fill({ color: 0xff6248, alpha: 0.24 });
+        }
 
         if (e.windupTimer <= 0) {
+          const wasHeavy = e.isHeavyStrike;
+          e.isHeavyStrike = false;
           e.telegraph.visible = false;
           e.attackCd = e.def.attackCooldown;
-          // Strike shockwave visual
-          for (let k = 0; k < 10; k++) {
+
+          // Strike detonation shockwave VFX
+          const sparkCount = wasHeavy ? 18 : 10;
+          for (let k = 0; k < sparkCount; k++) {
             const sp = new Graphics();
-            sp.circle(0, 0, e.def.isBoss ? 4.5 : 3).fill({ color: 0xff9254, alpha: 0.9 });
-            sp.position.set(e.x, e.y - 14);
+            sp.circle(0, 0, wasHeavy ? 5.2 : e.def.isBoss ? 4.5 : 3).fill({
+              color: wasHeavy && k % 2 === 0 ? 0xff4638 : 0xffa854,
+              alpha: 0.94,
+            });
+            sp.position.set(cx, cy - 12);
             this.fxLayer.addChild(sp);
-            const a = (Math.PI * 2 * k) / 10;
-            this.particles.push({ gfx: sp, vx: Math.cos(a) * 115, vy: Math.sin(a) * 65, life: 0.34, maxLife: 0.34 });
+            const a = (Math.PI * 2 * k) / sparkCount;
+            const spd = wasHeavy ? 155 : 115;
+            this.particles.push({ gfx: sp, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd * 0.56, life: 0.38, maxLife: 0.38 });
+          }
+          if (wasHeavy) {
+            this.shakeTimer = 0.24;
+            this.shakeAmp = 7.2;
           }
 
           // Fair check: hero can cleanly dodge with Khinh Công (dashTimer > 0) or stepping out of the ring!
-          const strikeDist = Math.hypot(this.playerX - e.x, this.playerY - e.y);
+          const strikeDist = Math.hypot(this.playerX - cx, this.playerY - cy);
           if (strikeDist <= strikeR && this.heroInvulnTimer <= 0 && this.dashTimer <= 0) {
-            this.applyHeroDamage(e.def.atk);
+            this.applyHeroDamage(wasHeavy ? Math.round(e.def.atk * 1.65) : e.def.atk);
           }
         }
-      } else if (distHero <= e.def.attackRange && e.attackCd <= 0) {
-        // Begin telegraphed attack wind-up
-        e.windupTimer = e.def.attackWindup;
+      } else if (distHero <= (e.def.isBoss ? e.def.attackRange + 55 : e.def.attackRange) && e.attackCd <= 0) {
+        // Begin telegraphed attack wind-up (every 2nd Boss strike is a Red AoE Heavy Strike!)
+        e.attackCount += 1;
+        if (e.def.isBoss && e.attackCount % 2 === 0) {
+          e.isHeavyStrike = true;
+          e.windupTimer = 1.25;
+          e.heavyX = this.playerX;
+          e.heavyY = this.playerY;
+          this.spawnWorldFloat('⚠ Sát Chiêu Đỏ! Khinh Công né!', 0xff8a7a, -148);
+        } else {
+          e.isHeavyStrike = false;
+          e.windupTimer = e.def.attackWindup;
+        }
       } else if (distHero <= e.def.aggroRadius && distHome < e.def.leashRadius) {
         // Chase hero smoothly
         const len = distHero || 1;
@@ -2601,6 +2799,21 @@ export class VillageWorld {
       e.wrap.position.set(e.x, e.y);
       e.wrap.zIndex = e.y;
     }
+
+    // 4. Trial Tower Wave Timer & Victory Check
+    if (this.towerFloor && !teleporting) {
+      this.towerTimeLeft = Math.max(0, this.towerTimeLeft - dt);
+      if (aliveTowerEnemies === 0) {
+        const cleared = this.towerFloor;
+        this.towerFloor = null;
+        this.triggerInteractEffect(0xffe88c);
+        this.combatCbs.onTowerClear?.(cleared);
+      } else if (this.towerTimeLeft <= 0) {
+        const failed = this.towerFloor;
+        this.towerFloor = null;
+        this.combatCbs.onTowerFail?.(failed, 'timeout');
+      }
+    }
   }
 
   private applyHeroDamage(dmg: number): void {
@@ -2616,6 +2829,13 @@ export class VillageWorld {
 
     let retreated = false;
     if (this.heroHp <= 0) {
+      if (this.towerFloor) {
+        const failed = this.towerFloor;
+        this.towerFloor = null;
+        this.heroHp = Math.round(this.heroMaxHp * 0.65);
+        this.combatCbs.onTowerFail?.(failed, 'hp');
+        return;
+      }
       retreated = true;
       this.heroHp = this.heroMaxHp;
       this.playerX = this.regionCfg.playerStart.x;
@@ -2667,6 +2887,34 @@ export class VillageWorld {
     this.dashTimer = this.dashDuration;
     this.dashCooldown = this.dashMaxCd;
     this.dashGhostTimer = 0;
+
+    // Perfect Dodge Counter check: if dashing out of an active Enemy/Boss red telegraph zone!
+    let perfectDodge = false;
+    for (const e of this.enemies) {
+      if (!e.alive || e.windupTimer <= 0) continue;
+      const cx = e.isHeavyStrike ? e.heavyX : e.x;
+      const cy = e.isHeavyStrike ? e.heavyY : e.y;
+      const strikeR = e.isHeavyStrike ? 136 : e.def.attackRange + (e.def.isBoss ? 22 : 12);
+      if (Math.hypot(this.playerX - cx, this.playerY - cy) <= strikeR + 22) {
+        perfectDodge = true;
+        break;
+      }
+    }
+    if (perfectDodge && this.dodgeCounterTimer < 3.6) {
+      this.dodgeCounterTimer = 4.2;
+      this.heroInvulnTimer = Math.max(this.heroInvulnTimer, 0.55);
+      this.spawnWorldFloat('⚡ Thân Pháp Tuyệt Luân! +50% Công', 0x7ef5ff, -144);
+      this.triggerInteractEffect(0x6bf5ff);
+      for (let k = 0; k < 14; k++) {
+        const sp = new Graphics();
+        sp.circle(0, 0, 3.6).fill({ color: k % 2 === 0 ? 0x7ef5ff : 0xffe484, alpha: 0.94 });
+        sp.position.set(this.playerX, this.playerY - 20);
+        this.fxLayer.addChild(sp);
+        const a = (Math.PI * 2 * k) / 14;
+        this.particles.push({ gfx: sp, vx: Math.cos(a) * 125, vy: Math.sin(a) * 72 - 18, life: 0.42, maxLife: 0.42 });
+      }
+      this.combatCbs.onPerfectDodge?.();
+    }
 
     let dx = this.inputX;
     let dy = this.inputY;
@@ -3462,10 +3710,20 @@ export class VillageWorld {
         artCdRatio: this.artCooldown / Math.max(0.1, kit.artCooldown * this.cdMult),
         artCdSec: Math.ceil(this.artCooldown),
         buffActive: this.heroBuffTimer > 0,
+        dodgeCounterActive: this.dodgeCounterTimer > 0,
         ultCdRatio: this.ultCooldown / Math.max(0.1, kit.ultCooldown * this.cdMult),
         ultCdSec: Math.ceil(this.ultCooldown),
         enemies,
         activeBoss,
+        activeTower: this.towerFloor
+          ? {
+              floor: this.towerFloor.floor,
+              name: bi(this.towerFloor.name),
+              remaining: this.enemies.filter((e) => e.alive).length,
+              total: this.towerTotalEnemies,
+              timeLeftSec: Math.ceil(this.towerTimeLeft),
+            }
+          : null,
       });
     }
   }
@@ -3481,6 +3739,13 @@ export class VillageWorld {
   }
 
   private resolveQuestWorldTarget(): { x: number; y: number; color: number } | null {
+    // Inside Trial Tower, always guide smoothly toward the nearest living Tower enemy!
+    if (this.towerFloor) {
+      const alive = this.enemies.find((e) => e.alive);
+      if (alive) return { x: alive.x, y: alive.y, color: 0xffd268 };
+      return null;
+    }
+
     const spec = this.questGuideSpec;
     if (!spec) return null;
 
