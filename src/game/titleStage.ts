@@ -173,7 +173,7 @@ export class WorldStage {
   ): void {
     if (!this.village) return;
     const anim = this.heroAnims.get(characterId) || this.heroAnims.get('diep_van_sinh')!;
-    this.village.setPlayer(anim, daoHieu, regionId, startX, startY);
+    this.village.setPlayer(anim, daoHieu, regionId, startX, startY, characterId);
     this.village.snapCamera(this.app.screen.width, this.app.screen.height);
   }
 

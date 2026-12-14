@@ -29,6 +29,7 @@ export interface ItemDef {
   color: string;
   qiUse?: number;
   staminaUse?: number;
+  hpUse?: number;
 }
 
 export interface EquipDef {
@@ -42,6 +43,8 @@ export interface EquipDef {
   gatherBonus: number;
   maxStaminaBonus: number;
   speedBonus: number;
+  atkBonus?: number;
+  maxHpBonus?: number;
 }
 
 export interface RecipeDef {
@@ -65,6 +68,9 @@ export type QuestActionKey =
   | 'equip_any'
   | 'reach_realm_1'
   | 'visit_van_moc'
+  | 'defeat_beasts'
+  | 'defeat_boss'
+  | 'daily_spar'
   | 'daily_fish'
   | 'daily_tea'
   | 'daily_gather';
@@ -254,6 +260,32 @@ export const ITEMS: Record<string, ItemDef> = {
     staminaUse: 25,
     desc: { vi: 'Linh đan thượng hạng từ Vân Mộc, dùng ngay +85 Linh Khí & +25 Thể Lực.', en: 'Refined Cloudwood pill granting +85 Spirit Qi & +25 Stamina.' },
   },
+  yeu_dan_so_cap: {
+    id: 'yeu_dan_so_cap',
+    name: { vi: 'Yêu Đan Sơ Cấp', en: 'Spirit Beast Core' },
+    kind: 'material',
+    tier: 1,
+    color: '#f26a4b',
+    desc: { vi: 'Nội đan kết tinh từ yêu thú Vân Mộc Sơn Cốc — nguyên liệu cốt lõi rèn đồ Trúc Cơ.', en: 'Condensed core dropped by Cloudwood Spirit Beasts — key to forging Foundation gear.' },
+  },
+  moc_linh_hach: {
+    id: 'moc_linh_hach',
+    name: { vi: 'Mộc Linh Hạch', en: 'Ancient Wood Heart' },
+    kind: 'material',
+    tier: 2,
+    color: '#4cf2b8',
+    desc: { vi: 'Linh hạch quý hiếm từ Thủ Lĩnh Vân Mộc Yêu Vương, ẩn chứa sinh cơ và kiếm ý Trúc Cơ.', en: 'Rare spirit heart dropped by the Cloudwood Treant King, brimming with Foundation power.' },
+  },
+  cuu_chuyen_hoi_huyet: {
+    id: 'cuu_chuyen_hoi_huyet',
+    name: { vi: 'Hồi Huyết Linh Đan', en: 'Crimson Recovery Pill' },
+    kind: 'pill',
+    tier: 1,
+    color: '#e85a5a',
+    hpUse: 85,
+    staminaUse: 25,
+    desc: { vi: 'Luyện từ Yêu Đan & Tử Kim Sâm, phục hồi ngay +85 Khí Huyết & +25 Thể Lực.', en: 'Brewed from Beast Core & Ginseng, restoring +85 Vitality & +25 Stamina.' },
+  },
 };
 
 export const EQUIP_CATALOG: Record<string, EquipDef> = {
@@ -264,11 +296,13 @@ export const EQUIP_CATALOG: Record<string, EquipDef> = {
     tier: 0,
     realmReq: 0,
     name: { vi: 'Quạt Trúc Thanh Phong', en: 'Breeze Bamboo Fan' },
-    desc: { vi: 'Quạt trúc nhẹ tay giúp dẫn linh khí tự nhiên khi hoạt động.', en: 'Light bamboo fan channeling gentle natural Qi.' },
+    desc: { vi: 'Quạt trúc nhẹ tay giúp dẫn linh khí tự nhiên & tăng +6 Sức Công.', en: 'Light bamboo fan channeling natural Qi & +6 ATK.' },
     qiBonus: 3,
     gatherBonus: 1,
     maxStaminaBonus: 0,
     speedBonus: 0,
+    atkBonus: 6,
+    maxHpBonus: 0,
   },
   eq_ao_son_thon: {
     id: 'eq_ao_son_thon',
@@ -276,11 +310,13 @@ export const EQUIP_CATALOG: Record<string, EquipDef> = {
     tier: 0,
     realmReq: 0,
     name: { vi: 'Đạo Bào Sơn Thôn', en: 'Village Dao Robe' },
-    desc: { vi: 'Áo vải thêu lá trúc thoáng mát, tăng sức bền hành tẩu.', en: 'Breathable bamboo-embroidered robe boosting stamina.' },
+    desc: { vi: 'Áo vải thêu lá trúc thoáng mát, tăng +25 Khí Huyết & +20 Thể Lực.', en: 'Breathable bamboo-embroidered robe boosting +25 HP & +20 Stamina.' },
     qiBonus: 1,
     gatherBonus: 0,
     maxStaminaBonus: 20,
     speedBonus: 0,
+    atkBonus: 0,
+    maxHpBonus: 25,
   },
   eq_ngoc_thanh_khe: {
     id: 'eq_ngoc_thanh_khe',
@@ -288,11 +324,13 @@ export const EQUIP_CATALOG: Record<string, EquipDef> = {
     tier: 0,
     realmReq: 0,
     name: { vi: 'Ngọc Bội Thanh Khê', en: 'Thanh Khê Jade Pendant' },
-    desc: { vi: 'Miếng ngọc suối mát lành, tụ linh khí nhanh hơn khi tĩnh tâm.', en: 'Cool stream jade accelerating Qi intake.' },
+    desc: { vi: 'Miếng ngọc suối mát lành, tụ linh khí nhanh hơn & +3 Sức Công.', en: 'Cool stream jade accelerating Qi intake & +3 ATK.' },
     qiBonus: 4,
     gatherBonus: 0,
     maxStaminaBonus: 10,
     speedBonus: 0,
+    atkBonus: 3,
+    maxHpBonus: 10,
   },
   eq_hai_rom: {
     id: 'eq_hai_rom',
@@ -300,11 +338,13 @@ export const EQUIP_CATALOG: Record<string, EquipDef> = {
     tier: 0,
     realmReq: 0,
     name: { vi: 'Hài Đạp Cỏ Nhẹ Bước', en: 'Light Meadow Boots' },
-    desc: { vi: 'Đôi hài dệt từ cỏ thanh tâm giúp bước chân nhẹ nhàng.', en: 'Woven herb sandals for swift footsteps.' },
+    desc: { vi: 'Đôi hài dệt từ cỏ thanh tâm giúp bước chân nhẹ nhàng né chiêu.', en: 'Woven herb sandals for swift footsteps and dodging.' },
     qiBonus: 0,
     gatherBonus: 0,
     maxStaminaBonus: 5,
     speedBonus: 14,
+    atkBonus: 0,
+    maxHpBonus: 10,
   },
 
   // Tier 1 — Linh Phẩm (Luyện Khí Kỳ)
@@ -314,11 +354,13 @@ export const EQUIP_CATALOG: Record<string, EquipDef> = {
     tier: 1,
     realmReq: 1,
     name: { vi: 'Thanh Sương Linh Kiếm', en: 'Azure Frost Spirit Sword' },
-    desc: { vi: 'Linh kiếm rèn từ Huyền Thiết & Bích Ngọc, tăng mạnh linh khí thu nhận.', en: 'Spirit blade forged from Mystic Iron & Jade Crystal.' },
+    desc: { vi: 'Linh kiếm rèn từ Huyền Thiết & Bích Ngọc, +15 Sức Công & +9 Linh Khí.', en: 'Spirit blade forged from Mystic Iron & Jade Crystal (+15 ATK, +9 Qi).' },
     qiBonus: 9,
     gatherBonus: 2,
     maxStaminaBonus: 0,
     speedBonus: 4,
+    atkBonus: 15,
+    maxHpBonus: 0,
   },
   eq_van_vu_bao: {
     id: 'eq_van_vu_bao',
@@ -326,11 +368,13 @@ export const EQUIP_CATALOG: Record<string, EquipDef> = {
     tier: 1,
     realmReq: 1,
     name: { vi: 'Vân Vũ Thanh Bào', en: 'Cloudmist Azure Robe' },
-    desc: { vi: 'Pháp bào dệt từ sợi sương mây Vân Mộc, nâng cao thể lực tối đa.', en: 'Mist-woven robe expanding stamina capacity.' },
+    desc: { vi: 'Pháp bào dệt từ sợi sương mây Vân Mộc, +55 Khí Huyết & +45 Thể Lực.', en: 'Mist-woven robe expanding +55 Max HP & +45 Stamina.' },
     qiBonus: 4,
     gatherBonus: 0,
     maxStaminaBonus: 45,
     speedBonus: 4,
+    atkBonus: 2,
+    maxHpBonus: 55,
   },
   eq_bich_ngoc_boi: {
     id: 'eq_bich_ngoc_boi',
@@ -338,11 +382,13 @@ export const EQUIP_CATALOG: Record<string, EquipDef> = {
     tier: 1,
     realmReq: 1,
     name: { vi: 'Bích Ngọc Tụ Linh Bội', en: 'Emerald Qi-Focus Pendant' },
-    desc: { vi: 'Chế tác từ tinh thể Bích Ngọc, cộng hưởng mạnh với Tụ Linh Trận.', en: 'Carved jade crystal resonating with spirit arrays.' },
+    desc: { vi: 'Chế tác từ tinh thể Bích Ngọc, +8 Sức Công & +11 Linh Khí.', en: 'Carved jade crystal resonating with arrays (+8 ATK, +11 Qi).' },
     qiBonus: 11,
     gatherBonus: 1,
     maxStaminaBonus: 15,
     speedBonus: 0,
+    atkBonus: 8,
+    maxHpBonus: 20,
   },
   eq_hai_dap_truc: {
     id: 'eq_hai_dap_truc',
@@ -350,11 +396,57 @@ export const EQUIP_CATALOG: Record<string, EquipDef> = {
     tier: 1,
     realmReq: 1,
     name: { vi: 'Hài Đạp Trúc Vân Mộc', en: 'Cloudwood Bamboo Boots' },
-    desc: { vi: 'Bước nhẹ như gió lướt qua đỉnh trúc, tăng mạnh tốc độ di chuyển.', en: 'Swift wind-step boots for rapid exploration.' },
+    desc: { vi: 'Bước nhẹ như gió lướt qua đỉnh trúc, +26% Tốc độ & +20 Khí Huyết.', en: 'Swift wind-step boots for rapid combat dodging (+26% Speed, +20 HP).' },
     qiBonus: 2,
     gatherBonus: 0,
     maxStaminaBonus: 15,
     speedBonus: 26,
+    atkBonus: 0,
+    maxHpBonus: 20,
+  },
+
+  // Tier 2 — Huyền Phẩm (Rèn Từ Yêu Đan & Mộc Linh Hạch Trúc Cơ!)
+  eq_huyen_ngoc_kiem: {
+    id: 'eq_huyen_ngoc_kiem',
+    slot: 'weapon',
+    tier: 2,
+    realmReq: 1,
+    name: { vi: 'Huyền Mộc Trảm Yêu Pháp Khí', en: 'Foundation Beast-Slayer Arm' },
+    desc: { vi: 'Rèn từ Yêu Đan & Mộc Linh Hạch Trúc Cơ: +28 Sức Công, +16 Linh Khí, +2 Thu thập.', en: 'Forged from Beast Cores & Ancient Wood Heart: +28 ATK, +16 Qi, +2 Yield.' },
+    qiBonus: 16,
+    gatherBonus: 2,
+    maxStaminaBonus: 10,
+    speedBonus: 6,
+    atkBonus: 28,
+    maxHpBonus: 25,
+  },
+  eq_moc_linh_giap: {
+    id: 'eq_moc_linh_giap',
+    slot: 'robe',
+    tier: 2,
+    realmReq: 1,
+    name: { vi: 'Mộc Linh Hộ Tâm Pháp Bào', en: 'Woodheart Foundation Robe' },
+    desc: { vi: 'Pháp bào Huyền Phẩm khắc trận bảo hộ: +105 Khí Huyết, +65 Thể Lực, +8 Linh Khí.', en: 'Mystic Foundation robe inscribed with warding runes: +105 HP, +65 Stamina, +8 Qi.' },
+    qiBonus: 8,
+    gatherBonus: 0,
+    maxStaminaBonus: 65,
+    speedBonus: 6,
+    atkBonus: 6,
+    maxHpBonus: 105,
+  },
+  eq_yeu_dan_boi: {
+    id: 'eq_yeu_dan_boi',
+    slot: 'jade',
+    tier: 2,
+    realmReq: 1,
+    name: { vi: 'Yêu Đan Tụ Nguyên Ngọc Bội', en: 'Beast-Core Convergence Jade' },
+    desc: { vi: 'Ngọc bội khảm Yêu Đan tinh luyện: +16 Sức Công, +18 Linh Khí, +40 Khí Huyết.', en: 'Pendant inlaid with refined Beast Core: +16 ATK, +18 Qi, +40 Max HP.' },
+    qiBonus: 18,
+    gatherBonus: 1,
+    maxStaminaBonus: 25,
+    speedBonus: 0,
+    atkBonus: 16,
+    maxHpBonus: 40,
   },
 };
 
@@ -389,6 +481,20 @@ export const RECIPES: RecipeDef[] = [
     desc: { vi: 'Đan dược thanh nhiệt hồi nhanh +45 Thể Lực.', en: 'Restorative pill recovering +45 Stamina.' },
   },
   {
+    id: 'rec_hoi_huyet_dan',
+    tab: 'alchemy',
+    resultType: 'item',
+    resultId: 'cuu_chuyen_hoi_huyet',
+    resultQty: 1,
+    realmReq: 1,
+    stoneCost: 8,
+    ingredients: [
+      { itemId: 'yeu_dan_so_cap', qty: 1 },
+      { itemId: 'tu_kim_sam', qty: 1 },
+    ],
+    desc: { vi: 'Đan dược thực chiến từ Yêu Đan: hồi ngay +85 Khí Huyết & +25 Thể Lực.', en: 'Combat elixir from Beast Core: restores +85 HP & +25 Stamina.' },
+  },
+  {
     id: 'rec_truc_co_dan',
     tab: 'alchemy',
     resultType: 'item',
@@ -398,9 +504,9 @@ export const RECIPES: RecipeDef[] = [
     stoneCost: 12,
     ingredients: [
       { itemId: 'tu_kim_sam', qty: 2 },
-      { itemId: 'bich_ngoc_khoang', qty: 1 },
+      { itemId: 'yeu_dan_so_cap', qty: 1 },
     ],
-    desc: { vi: 'Linh đan thượng hạng từ Vân Mộc (+85 Linh Khí & +25 Thể Lực).', en: 'Refined Cloudwood elixir (+85 Qi & +25 Stamina).' },
+    desc: { vi: 'Linh đan thượng hạng từ Vân Mộc & Yêu Đan (+85 Linh Khí & +25 Thể Lực).', en: 'Refined Cloudwood & Beast-Core elixir (+85 Qi & +25 Stamina).' },
   },
 
   // Forge (Luyện Khí — Trang Bị Theo Cảnh Giới)
@@ -416,7 +522,7 @@ export const RECIPES: RecipeDef[] = [
       { itemId: 'truc_thanh_tam', qty: 2 },
       { itemId: 'thanh_tam_thao', qty: 1 },
     ],
-    desc: { vi: 'Pháp khí Phàm Phẩm: +3 Linh Khí, +1 Thu thập.', en: 'Mortal Arm: +3 Qi gain, +1 Gather yield.' },
+    desc: { vi: 'Pháp khí Phàm Phẩm: +6 Sức Công, +3 Linh Khí, +1 Thu thập.', en: 'Mortal Arm: +6 ATK, +3 Qi gain, +1 Gather yield.' },
   },
   {
     id: 'rec_ao_son_thon',
@@ -430,7 +536,7 @@ export const RECIPES: RecipeDef[] = [
       { itemId: 'thanh_tam_thao', qty: 2 },
       { itemId: 'truc_thanh_tam', qty: 1 },
     ],
-    desc: { vi: 'Đạo bào Phàm Phẩm: +20 Thể Lực tối đa, +1 Linh Khí.', en: 'Mortal Robe: +20 Max Stamina, +1 Qi gain.' },
+    desc: { vi: 'Đạo bào Phàm Phẩm: +25 Khí Huyết, +20 Thể Lực, +1 Linh Khí.', en: 'Mortal Robe: +25 Max HP, +20 Stamina, +1 Qi gain.' },
   },
   {
     id: 'rec_ngoc_thanh_khe',
@@ -444,7 +550,7 @@ export const RECIPES: RecipeDef[] = [
       { itemId: 'da_linh_thach', qty: 2 },
       { itemId: 'ca_chep_suoi', qty: 1 },
     ],
-    desc: { vi: 'Ngọc bội Phàm Phẩm: +4 Linh Khí, +10 Thể Lực.', en: 'Mortal Jade: +4 Qi gain, +10 Max Stamina.' },
+    desc: { vi: 'Ngọc bội Phàm Phẩm: +3 Sức Công, +4 Linh Khí, +10 Khí Huyết.', en: 'Mortal Jade: +3 ATK, +4 Qi gain, +10 Max HP.' },
   },
   {
     id: 'rec_hai_rom',
@@ -458,7 +564,7 @@ export const RECIPES: RecipeDef[] = [
       { itemId: 'truc_thanh_tam', qty: 1 },
       { itemId: 'thanh_tam_thao', qty: 2 },
     ],
-    desc: { vi: 'Hài Phàm Phẩm: +14% Tốc độ di chuyển.', en: 'Mortal Boots: +14% Movement Speed.' },
+    desc: { vi: 'Hài Phàm Phẩm: +14% Tốc độ di chuyển, +10 Khí Huyết.', en: 'Mortal Boots: +14% Movement Speed, +10 Max HP.' },
   },
   {
     id: 'rec_kiem_thanh_suong',
@@ -472,7 +578,7 @@ export const RECIPES: RecipeDef[] = [
       { itemId: 'huyen_thiet', qty: 2 },
       { itemId: 'bich_ngoc_khoang', qty: 2 },
     ],
-    desc: { vi: 'Pháp khí Linh Phẩm: +9 Linh Khí, +2 Thu thập, +4% Tốc độ.', en: 'Spirit Arm: +9 Qi, +2 Gather yield, +4% Speed.' },
+    desc: { vi: 'Pháp khí Linh Phẩm: +15 Sức Công, +9 Linh Khí, +2 Thu thập.', en: 'Spirit Arm: +15 ATK, +9 Qi, +2 Gather yield.' },
   },
   {
     id: 'rec_van_vu_bao',
@@ -486,7 +592,7 @@ export const RECIPES: RecipeDef[] = [
       { itemId: 'tu_kim_sam', qty: 2 },
       { itemId: 'bich_ngoc_khoang', qty: 1 },
     ],
-    desc: { vi: 'Đạo bào Linh Phẩm: +45 Thể Lực tối đa, +4 Linh Khí.', en: 'Spirit Robe: +45 Max Stamina, +4 Qi gain.' },
+    desc: { vi: 'Đạo bào Linh Phẩm: +55 Khí Huyết, +45 Thể Lực, +4 Linh Khí.', en: 'Spirit Robe: +55 Max HP, +45 Stamina, +4 Qi gain.' },
   },
   {
     id: 'rec_bich_ngoc_boi',
@@ -500,7 +606,7 @@ export const RECIPES: RecipeDef[] = [
       { itemId: 'bich_ngoc_khoang', qty: 3 },
       { itemId: 'tu_kim_sam', qty: 1 },
     ],
-    desc: { vi: 'Ngọc bội Linh Phẩm: +11 Linh Khí, +1 Thu thập.', en: 'Spirit Jade: +11 Qi gain, +1 Gather yield.' },
+    desc: { vi: 'Ngọc bội Linh Phẩm: +8 Sức Công, +11 Linh Khí, +20 Khí Huyết.', en: 'Spirit Jade: +8 ATK, +11 Qi gain, +20 Max HP.' },
   },
   {
     id: 'rec_hai_dap_truc',
@@ -514,7 +620,52 @@ export const RECIPES: RecipeDef[] = [
       { itemId: 'truc_thanh_tam', qty: 3 },
       { itemId: 'huyen_thiet', qty: 1 },
     ],
-    desc: { vi: 'Hài Linh Phẩm: +26% Tốc độ di chuyển, +15 Thể Lực.', en: 'Spirit Boots: +26% Speed, +15 Max Stamina.' },
+    desc: { vi: 'Hài Linh Phẩm: +26% Tốc độ di chuyển, +20 Khí Huyết.', en: 'Spirit Boots: +26% Speed, +20 Max HP.' },
+  },
+  // Tier 2 — Huyền Phẩm (Rèn đồ Trúc Cơ từ Yêu Đan & Mộc Linh Hạch!)
+  {
+    id: 'rec_huyen_ngoc_kiem',
+    tab: 'forge',
+    resultType: 'equip',
+    resultId: 'eq_huyen_ngoc_kiem',
+    resultQty: 1,
+    realmReq: 1,
+    stoneCost: 34,
+    ingredients: [
+      { itemId: 'yeu_dan_so_cap', qty: 3 },
+      { itemId: 'moc_linh_hach', qty: 1 },
+      { itemId: 'huyen_thiet', qty: 2 },
+    ],
+    desc: { vi: 'Pháp khí Trúc Cơ Huyền Phẩm: +28 Sức Công, +16 Linh Khí, +25 Khí Huyết.', en: 'Mystic Foundation Arm: +28 ATK, +16 Qi, +25 Max HP.' },
+  },
+  {
+    id: 'rec_moc_linh_giap',
+    tab: 'forge',
+    resultType: 'equip',
+    resultId: 'eq_moc_linh_giap',
+    resultQty: 1,
+    realmReq: 1,
+    stoneCost: 32,
+    ingredients: [
+      { itemId: 'yeu_dan_so_cap', qty: 2 },
+      { itemId: 'moc_linh_hach', qty: 1 },
+      { itemId: 'bich_ngoc_khoang', qty: 2 },
+    ],
+    desc: { vi: 'Pháp bào Trúc Cơ Huyền Phẩm: +105 Khí Huyết, +65 Thể Lực, +6 Sức Công.', en: 'Mystic Foundation Robe: +105 Max HP, +65 Stamina, +6 ATK.' },
+  },
+  {
+    id: 'rec_yeu_dan_boi',
+    tab: 'forge',
+    resultType: 'equip',
+    resultId: 'eq_yeu_dan_boi',
+    resultQty: 1,
+    realmReq: 1,
+    stoneCost: 28,
+    ingredients: [
+      { itemId: 'yeu_dan_so_cap', qty: 3 },
+      { itemId: 'bich_ngoc_khoang', qty: 2 },
+    ],
+    desc: { vi: 'Ngọc bội Trúc Cơ Huyền Phẩm: +16 Sức Công, +18 Linh Khí, +40 Khí Huyết.', en: 'Mystic Foundation Jade: +16 ATK, +18 Qi, +40 Max HP.' },
   },
 ];
 
@@ -577,14 +728,47 @@ export const QUESTS: QuestDef[] = [
     id: 'q_main_6',
     category: 'main',
     title: { vi: 'Thám Hiểm Vân Mộc Sơn Cốc', en: 'Explore Cloudwood Valley' },
-    desc: { vi: 'Kích hoạt Truyền Tống Trận để dịch chuyển tới Vân Mộc Sơn Cốc.', en: 'Activate the Teleportation Array and travel to Cloudwood Valley.' },
+    desc: { vi: 'Kích hoạt Cổ Truyền Tống Trận để dịch chuyển tới Vân Mộc Sơn Cốc.', en: 'Activate the Ancient Teleportation Array and travel to Cloudwood Valley.' },
     action: 'visit_van_moc',
     target: 1,
     rewardQi: 60,
     rewardStones: 30,
     rewardItem: { itemId: 'bich_ngoc_khoang', qty: 2 },
   },
-  // Daily repeatable village errands
+  {
+    id: 'q_main_7',
+    category: 'main',
+    title: { vi: 'Trừ Yêu Vân Mộc Cốc', en: 'Purge Cloudwood Beasts' },
+    desc: { vi: 'Tiêu diệt 3 yêu thú tại Vân Mộc Sơn Cốc để thu thập Yêu Đan rèn đồ Trúc Cơ.', en: 'Defeat 3 Spirit Beasts in Cloudwood Valley to gather Beast Cores.' },
+    action: 'defeat_beasts',
+    target: 3,
+    rewardQi: 90,
+    rewardStones: 35,
+    rewardItem: { itemId: 'yeu_dan_so_cap', qty: 2 },
+  },
+  {
+    id: 'q_main_8',
+    category: 'main',
+    title: { vi: 'Khiêu Chiến Vân Mộc Yêu Vương', en: 'Defeat Cloudwood Treant King' },
+    desc: { vi: 'Đánh bại Thủ Lĩnh Vân Mộc Yêu Vương tại Bãi Thí Luyện để đoạt Mộc Linh Hạch.', en: 'Defeat the Cloudwood Treant King Boss at the Martial Trial Courtyard.' },
+    action: 'defeat_boss',
+    target: 1,
+    rewardQi: 160,
+    rewardStones: 60,
+    rewardItem: { itemId: 'moc_linh_hach', qty: 1 },
+  },
+  // Daily repeatable village & martial errands
+  {
+    id: 'q_daily_spar',
+    category: 'daily',
+    title: { vi: 'Thí Luyện Võ Đạo', en: 'Daily Martial Practice' },
+    desc: { vi: 'Hạ Mộc Nhân ở Rừng Trúc hoặc Yêu Thú Vân Mộc 2 lần để rèn chiêu thức.', en: 'Defeat the Bamboo Dummy or Spirit Beasts 2 times to hone your arts.' },
+    action: 'daily_spar',
+    target: 2,
+    rewardQi: 28,
+    rewardStones: 12,
+    rewardItem: { itemId: 'yeu_dan_so_cap', qty: 1 },
+  },
   {
     id: 'q_daily_fish',
     category: 'daily',
@@ -650,10 +834,19 @@ export interface HeroGearBonuses {
   gatherBonus: number;
   maxStaminaBonus: number;
   speedBonus: number;
+  atkBonus: number;
+  maxHpBonus: number;
 }
 
 export function computeGearBonuses(rpg: RpgState): HeroGearBonuses {
-  const totals: HeroGearBonuses = { qiBonus: 0, gatherBonus: 0, maxStaminaBonus: 0, speedBonus: 0 };
+  const totals: HeroGearBonuses = {
+    qiBonus: 0,
+    gatherBonus: 0,
+    maxStaminaBonus: 0,
+    speedBonus: 0,
+    atkBonus: 0,
+    maxHpBonus: 0,
+  };
   (Object.keys(rpg.equipped) as EquipSlot[]).forEach((slot) => {
     const eqId = rpg.equipped[slot];
     if (!eqId) return;
@@ -663,6 +856,8 @@ export function computeGearBonuses(rpg: RpgState): HeroGearBonuses {
     totals.gatherBonus += def.gatherBonus;
     totals.maxStaminaBonus += def.maxStaminaBonus;
     totals.speedBonus += def.speedBonus;
+    totals.atkBonus += def.atkBonus ?? 0;
+    totals.maxHpBonus += def.maxHpBonus ?? 0;
   });
   return totals;
 }

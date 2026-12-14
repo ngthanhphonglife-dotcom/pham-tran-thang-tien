@@ -628,6 +628,85 @@ class GameAudioEngine {
     this.playChime(ctx, out, 880.0, now + 0.06, 0.45, 0.10);
   }
 
+  /** Màn 5 Combat: Signature Normal & Ultimate SFX tailored to each of the 4 heroes! */
+  playHeroAttack(heroId: HeroAudioId, isUltimate: boolean): void {
+    const r = this.readySfx();
+    if (!r) return;
+    const { ctx, out, now } = r;
+    if (heroId === 'diep_van_sinh') {
+      // Bamboo fan wind slash / swirling tempest
+      this.playNoiseSweep(ctx, out, now, isUltimate ? 0.58 : 0.2, 520, isUltimate ? 2800 : 1950, 420, isUltimate ? 0.28 : 0.19, 2.2);
+      this.playPluck(ctx, out, isUltimate ? 659.25 : 587.33, now + 0.02, 0.35, 0.14, 2600);
+      if (isUltimate) {
+        this.playChime(ctx, out, 880, now + 0.12, 0.55, 0.14);
+        this.playNoiseSweep(ctx, out, now + 0.18, 0.45, 900, 3200, 500, 0.22, 1.8);
+      }
+    } else if (heroId === 'to_mien') {
+      // Celestial Guqin chord wave / Nine-Heavens arpeggio
+      const notes = isUltimate ? [523.25, 659.25, 783.99, 1046.5, 1318.5] : [587.33, 880.0];
+      notes.forEach((hz, i) => {
+        this.playPluck(ctx, out, hz, now + i * (isUltimate ? 0.055 : 0.03), isUltimate ? 0.85 : 0.42, isUltimate ? 0.15 : 0.14, 3400);
+      });
+      if (isUltimate) this.playChime(ctx, out, 1567.98, now + 0.24, 0.78, 0.14);
+    } else if (heroId === 'lam_thanh_dao') {
+      // Crisp jade spirit petal dart / blooming lotus healing nova
+      this.playChime(ctx, out, 880, now, 0.32, 0.13);
+      this.playChime(ctx, out, 1174.66, now + 0.04, 0.36, 0.11);
+      if (isUltimate) {
+        this.playChime(ctx, out, 587.33, now + 0.06, 0.9, 0.16);
+        this.playChime(ctx, out, 1318.5, now + 0.14, 0.75, 0.14);
+        this.playNoiseSweep(ctx, out, now + 0.05, 0.42, 1200, 3400, 900, 0.14, 2.4);
+      }
+    } else {
+      // Thẩm Thanh Y: razor frost sword slash / myriad sword rain
+      this.playNoiseSweep(ctx, out, now, isUltimate ? 0.48 : 0.18, 1200, 4200, 900, isUltimate ? 0.26 : 0.2, 3.0);
+      this.playChime(ctx, out, isUltimate ? 1318.5 : 1046.5, now + 0.01, isUltimate ? 0.6 : 0.26, 0.16);
+      if (isUltimate) {
+        [1567.98, 1174.66, 1760, 1396.91].forEach((hz, i) => {
+          this.playChime(ctx, out, hz, now + 0.09 + i * 0.075, 0.45, 0.13);
+        });
+      }
+    }
+  }
+
+  /** Màn 5 Combat: Crisp impact thud + harmonic spark on hitting an enemy */
+  playEnemyHit(isCrit = false): void {
+    const r = this.readySfx();
+    if (!r) return;
+    const { ctx, out, now } = r;
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.type = isCrit ? 'sawtooth' : 'triangle';
+    o.frequency.setValueAtTime(isCrit ? 320 : 210, now);
+    o.frequency.exponentialRampToValueAtTime(68, now + 0.095);
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(isCrit ? 0.2 : 0.15, now + 0.005);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.11);
+    o.connect(g);
+    g.connect(out);
+    o.start(now);
+    o.stop(now + 0.12);
+    if (isCrit) {
+      this.playChime(ctx, out, 1174.66, now + 0.015, 0.32, 0.11);
+    }
+  }
+
+  /** Màn 5 Combat: Spirit beast dissolution / grand Boss victory chord */
+  playEnemyDefeat(isBoss = false): void {
+    const r = this.readySfx();
+    if (!r) return;
+    const { ctx, out, now } = r;
+    if (isBoss) {
+      [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((hz, i) => {
+        this.playChime(ctx, out, hz, now + i * 0.075, 0.95, 0.17);
+      });
+      this.playNoiseSweep(ctx, out, now, 0.5, 400, 2400, 600, 0.2, 1.5);
+    } else {
+      this.playChime(ctx, out, 659.25, now, 0.42, 0.14);
+      this.playChime(ctx, out, 987.77, now + 0.07, 0.52, 0.14);
+    }
+  }
+
   /** Backward-compatible gentle tone helper */
   playTone(
     enabled: boolean,

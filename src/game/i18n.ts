@@ -133,6 +133,16 @@ export const UI_TEXT = {
     en: 'Bag empty — harvest natural resources across the map!',
   },
   allQuestsDone: { vi: 'Đã hoàn thành tất cả nhiệm vụ!', en: 'All quests completed!' },
+  atkLabel: { vi: 'Công Kích', en: 'Attack' },
+  ultLabel: { vi: 'Tuyệt Chiêu', en: 'Ultimate' },
+  hpLabel: { vi: 'Khí Huyết', en: 'Vitality' },
+  atkStatLabel: { vi: 'Sức Công', en: 'ATK' },
+  bossDefeatedBanner: (name: string) =>
+    currentLang === 'en' ? `Defeated ${name}!` : `Hạ gục ${name}!`,
+  retreatFloat: {
+    vi: 'Khí huyết suy kiệt — tạm lui về dưỡng thương!',
+    en: 'Vitality depleted — retreating to recover!',
+  },
 } as const;
 
 export function t(entry: { vi: string; en: string }): string {

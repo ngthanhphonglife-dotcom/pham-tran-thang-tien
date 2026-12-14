@@ -1,6 +1,7 @@
 import './style.css';
 import { CHARACTERS, CharacterDef, REALMS, bi, fmt } from './game/data';
-import { audioEngine, hapticLight, hapticSuccess, playTone, type HeroAudioId } from './game/audio';
+import { audioEngine, hapticLight, hapticSuccess, hapticWarning, playTone, type HeroAudioId } from './game/audio';
+import { getHeroSkillKit } from './game/combatData';
 import { SceneMode, WorldStage } from './game/titleStage';
 import { VirtualJoystick } from './game/joystick';
 import { InteractableDef } from './game/villageData';
@@ -167,9 +168,24 @@ function recordQuestAction(action: QuestActionKey, amount = 1): void {
   }
 }
 
+function syncCombatSkillLabels(): void {
+  const heroId = profile?.characterId || 'diep_van_sinh';
+  const kit = getHeroSkillKit(heroId);
+  const atkEl = document.getElementById('atk-label');
+  const ultEl = document.getElementById('ult-label');
+  if (atkEl) atkEl.textContent = bi(kit.basicShort);
+  if (ultEl) ultEl.textContent = bi(kit.ultShort);
+}
+
 function applyGearToWorld(): void {
   const b = computeGearBonuses(getRpg());
-  stage?.getVillage()?.setSpeedMultiplier(1 + b.speedBonus / 100);
+  const realm = profile ? profile.realm : 0;
+  const maxHp = 120 + realm * 25 + b.maxHpBonus;
+  const atk = 22 + realm * 8 + b.atkBonus;
+  const v = stage?.getVillage();
+  v?.setSpeedMultiplier(1 + b.speedBonus / 100);
+  v?.setCombatStats(maxHp, atk);
+  syncCombatSkillLabels();
 }
 
 function applyLanguage(): void {
@@ -205,6 +221,7 @@ function applyLanguage(): void {
 
   // Màn 5 HUD & 4 RPG Modals
   $('dash-label').textContent = t(UI_TEXT.dashLabel);
+  syncCombatSkillLabels();
   $('btn-interact-cancel').textContent = t(UI_TEXT.btnLeave);
   $('lbl-dock-quests').textContent = t(UI_TEXT.dockQuests);
   $('lbl-dock-gear').textContent = t(UI_TEXT.dockGear);
@@ -520,6 +537,7 @@ function addRewards(qi: number, stones: number, staminaDelta: number, floatMsg?:
     v?.spawnWorldFloat(UI_TEXT.breakthroughFloat(bi(nextRealm.name)), 0x9ef5c8, -142);
   }
   if (broke) {
+    applyGearToWorld();
     audioEngine.playUiJadeConfirm();
     okHaptic();
     v?.triggerInteractEffect(0x7df5c3);
@@ -663,6 +681,37 @@ function drawMinimap(state: VillageHudState): void {
     ctx.stroke();
   }
 
+  // Live Spirit Beasts & Highland Boss markers on minimap!
+  for (const en of state.enemies) {
+    const ex = en.x * sx;
+    const ey = en.y * sy;
+    if (en.isBoss) {
+      ctx.fillStyle = 'rgba(255, 190, 72, 0.36)';
+      ctx.beginPath();
+      ctx.arc(ex, ey, 7.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ff6a2b';
+      ctx.strokeStyle = '#ffe994';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(ex, ey - 4.8);
+      ctx.lineTo(ex + 4.8, ey);
+      ctx.lineTo(ex, ey + 4.8);
+      ctx.lineTo(ex - 4.8, ey);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    } else if (en.hostile) {
+      ctx.fillStyle = '#ff784e';
+      ctx.strokeStyle = '#3d1306';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(ex, ey, 2.9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+  }
+
   // Player crimson-gold pin
   ctx.fillStyle = '#e84838';
   ctx.strokeStyle = '#fff9e6';
@@ -700,9 +749,31 @@ function handleVillageHud(state: VillageHudState): void {
     }
   }
 
+  // Hero HP bar & Martial Cooldowns
+  const hpPct = Math.max(0, Math.min(100, Math.round((state.hp / Math.max(1, state.maxHp)) * 100)));
+  $('hub-hp-fill').style.width = `${hpPct}%`;
+  $('hub-hp-text').textContent = `${state.hp}/${state.maxHp}`;
+
   $('btn-meditate').classList.toggle('active', state.meditating);
   $('meditate-label').textContent = state.meditating ? t(UI_TEXT.meditateActive) : t(UI_TEXT.meditateIdle);
   $('dash-cd-fill').style.height = `${Math.round(state.dashCooldownRatio * 100)}%`;
+  $('atk-cd-fill').style.height = `${Math.round(state.attackCdRatio * 100)}%`;
+  $('ult-cd-fill').style.height = `${Math.round(state.ultCdRatio * 100)}%`;
+  $('ult-cd-num').textContent = state.ultCdSec > 0 ? String(state.ultCdSec) : '';
+  $('btn-ult').classList.toggle('ready', state.ultCdSec <= 0);
+
+  // Boss HP Banner (top-center)
+  const bossBanner = $('boss-hp-banner');
+  if (state.activeBoss) {
+    bossBanner.classList.add('visible');
+    $('boss-banner-name').textContent = state.activeBoss.name;
+    $('boss-banner-title').textContent = state.activeBoss.title;
+    $('boss-banner-hp-txt').textContent = `${state.activeBoss.hp}/${state.activeBoss.maxHp}`;
+    const bPct = Math.max(0, Math.min(100, (state.activeBoss.hp / Math.max(1, state.activeBoss.maxHp)) * 100));
+    $('boss-banner-fill').style.width = `${bPct.toFixed(1)}%`;
+  } else {
+    bossBanner.classList.remove('visible');
+  }
 
   drawMinimap(state);
 
@@ -814,6 +885,8 @@ function renderGearModal(): void {
 
   const b = computeGearBonuses(rpg);
   $('gear-bonus-bar').innerHTML = `
+    <span>+${b.atkBonus} ${t(UI_TEXT.atkStatLabel)}</span>
+    <span>+${b.maxHpBonus} HP</span>
     <span>+${b.qiBonus} ${t(UI_TEXT.qiLabel)}</span>
     <span>+${b.gatherBonus} ${getLang() === 'en' ? 'Yield' : 'Thu thập'}</span>
     <span>+${b.maxStaminaBonus} ${t(UI_TEXT.staminaLabel)}</span>
@@ -892,6 +965,10 @@ function renderGearModal(): void {
         audioEngine.playUiJadeConfirm();
         okHaptic();
         const parts: string[] = [];
+        if (def.hpUse) {
+          stage.getVillage()?.healHero(def.hpUse);
+          parts.push(`+${def.hpUse} HP`);
+        }
         if (def.qiUse) parts.push(`+${def.qiUse} ${t(UI_TEXT.qiLabel)}`);
         if (def.staminaUse) parts.push(`+${def.staminaUse} ${t(UI_TEXT.staminaLabel)}`);
         addRewards(def.qiUse || 0, 0, def.staminaUse || 0, parts.join(' · '));
@@ -1183,6 +1260,43 @@ async function boot(): Promise<void> {
     const gain = qiAmt + profile.realm + bonuses.qiBonus;
     audioEngine.playQiPickup();
     addRewards(gain, 0, 1, `+${gain} ${t(UI_TEXT.qiLabel)}`);
+  });
+  village?.setCombatCallbacks({
+    onCombatHit: (isCrit) => {
+      audioEngine.playEnemyHit(isCrit);
+      if (isCrit) tapHaptic();
+    },
+    onPlayerHit: (_dmg, retreated) => {
+      audioEngine.playEnemyHit(true);
+      if (hapticsEnabled) hapticWarning();
+      if (retreated) {
+        village.spawnWorldFloat(t(UI_TEXT.retreatFloat), 0xffc6a8, -142);
+      }
+    },
+    onEnemyDefeat: (def) => {
+      if (!profile) return;
+      audioEngine.playEnemyDefeat(def.isBoss);
+      okHaptic();
+      const bonuses = computeGearBonuses(getRpg());
+      const qiTotal = def.rewardQi + bonuses.qiBonus;
+      const parts: string[] = [];
+      for (const drop of def.drops) {
+        addItemToBag(drop.itemId, drop.qty);
+        if (ITEMS[drop.itemId]) {
+          parts.push(`+${drop.qty} ${bi(ITEMS[drop.itemId].name)}`);
+        }
+      }
+      parts.push(`+${qiTotal} ${t(UI_TEXT.qiLabel)}`);
+      if (def.rewardStones > 0) parts.push(`+${def.rewardStones} ${t(UI_TEXT.stoneLabel)}`);
+
+      recordQuestAction('daily_spar', 1);
+      if (def.hostile) recordQuestAction('defeat_beasts', 1);
+      if (def.isBoss) {
+        recordQuestAction('defeat_boss', 1);
+        village.spawnWorldFloat(UI_TEXT.bossDefeatedBanner(bi(def.name)), 0xffe484, -158);
+      }
+      addRewards(qiTotal, def.rewardStones, 0, parts.join(' · '));
+    },
   });
 
   joystick = new VirtualJoystick($('joystick-base'), $('joystick-knob'), (vec) => {
@@ -1515,6 +1629,57 @@ async function boot(): Promise<void> {
     if (ok) {
       audioEngine.playDashWhoosh();
       tapHaptic();
+    }
+  });
+
+  const doBasicAttack = () => {
+    if (activeScreen !== 'hub' || !profile) return;
+    const v = stage.getVillage();
+    if (!v) return;
+    const ok = v.triggerBasicAttack();
+    if (ok) {
+      audioEngine.playHeroAttack(profile.characterId as HeroAudioId, false);
+      tapHaptic();
+    }
+  };
+
+  const doUltimateSkill = () => {
+    if (activeScreen !== 'hub' || !profile) return;
+    const v = stage.getVillage();
+    if (!v) return;
+    const kit = v.getActiveSkillKit();
+    if (profile.stamina < kit.ultStaminaCost) {
+      v.spawnWorldFloat(t(UI_TEXT.lowStamina), 0xf5b5a8);
+      playTone(soundEnabled, 260, 0.1, 'sawtooth', 0.04);
+      return;
+    }
+    const res = v.triggerUltimateSkill();
+    if (res.ok) {
+      profile.stamina = Math.max(0, profile.stamina - kit.ultStaminaCost);
+      renderHub();
+      audioEngine.playHeroAttack(profile.characterId as HeroAudioId, true);
+      okHaptic();
+    }
+  };
+
+  $('btn-attack').addEventListener('click', doBasicAttack);
+  $('btn-ult').addEventListener('click', doUltimateSkill);
+
+  window.addEventListener('keydown', (e) => {
+    if (activeScreen !== 'hub') return;
+    const tag = (e.target as HTMLElement | null)?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+    if (document.querySelector('.modal.open')) return;
+    const k = e.key.toLowerCase();
+    if (k === 'j' || e.code === 'Space') {
+      e.preventDefault();
+      doBasicAttack();
+    } else if (k === 'k') {
+      doUltimateSkill();
+    } else if (k === 'l' || k === 'shift') {
+      $('btn-dash').click();
+    } else if (k === 'e') {
+      $('btn-interact').click();
     }
   });
 

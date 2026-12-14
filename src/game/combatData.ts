@@ -1,0 +1,315 @@
+import type { BiText } from './data';
+import type { RegionId } from './rpgSystems';
+
+export type HeroId = 'diep_van_sinh' | 'to_mien' | 'lam_thanh_dao' | 'tham_mac';
+export type BasicProjStyle = 'wind_blade' | 'sonic_arc' | 'petal_dart' | 'sword_arc';
+export type UltimateVfxKind = 'leaf_storm' | 'zither_wave' | 'lotus_nova' | 'sword_rain';
+export type EnemyVisualKind = 'dummy' | 'leaf_spirit' | 'jade_golem' | 'treant_boss';
+
+export interface HeroSkillKit {
+  heroId: HeroId;
+  basicName: BiText;
+  basicShort: BiText;
+  basicColor: number;
+  basicAccent: number;
+  basicStyle: BasicProjStyle;
+  basicRange: number;
+  basicSpeed: number;
+  basicCooldown: number;
+  basicDmgMult: number;
+
+  ultName: BiText;
+  ultShort: BiText;
+  ultColor: number;
+  ultAccent: number;
+  ultVfx: UltimateVfxKind;
+  ultRadius: number;
+  ultCooldown: number;
+  ultStaminaCost: number;
+  ultDmgMult: number;
+  ultHealHp: number;
+}
+
+export interface EnemySpawnDef {
+  id: string;
+  regionId: RegionId;
+  visual: EnemyVisualKind;
+  name: BiText;
+  title?: BiText;
+  x: number;
+  y: number;
+  maxHp: number;
+  atk: number;
+  moveSpeed: number;
+  aggroRadius: number;
+  leashRadius: number;
+  attackRange: number;
+  attackWindup: number;
+  attackCooldown: number;
+  hostile: boolean;
+  isBoss: boolean;
+  bodyRadius: number;
+  respawnSec: number;
+  rewardQi: number;
+  rewardStones: number;
+  drops: Array<{ itemId: string; qty: number }>;
+}
+
+export const HERO_SKILL_KITS: Record<HeroId, HeroSkillKit> = {
+  diep_van_sinh: {
+    heroId: 'diep_van_sinh',
+    basicName: { vi: 'Thanh Phong Phiến Khí', en: 'Emerald Fan Gale' },
+    basicShort: { vi: 'Phiến Khí', en: 'Fan Gale' },
+    basicColor: 0x44e8a4,
+    basicAccent: 0xe6fff2,
+    basicStyle: 'wind_blade',
+    basicRange: 275,
+    basicSpeed: 540,
+    basicCooldown: 0.42,
+    basicDmgMult: 1.0,
+
+    ultName: { vi: 'Vạn Diệp Phong Bạo', en: 'Myriad Leaf Tempest' },
+    ultShort: { vi: 'Phong Bạo', en: 'Tempest' },
+    ultColor: 0x35d694,
+    ultAccent: 0xffe484,
+    ultVfx: 'leaf_storm',
+    ultRadius: 180,
+    ultCooldown: 6.4,
+    ultStaminaCost: 8,
+    ultDmgMult: 2.85,
+    ultHealHp: 0,
+  },
+  to_mien: {
+    heroId: 'to_mien',
+    basicName: { vi: 'Cầm Âm Xuyên Vân', en: 'Cloud-Piercing Chord' },
+    basicShort: { vi: 'Cầm Âm', en: 'Chord' },
+    basicColor: 0x5cd8ff,
+    basicAccent: 0xffe896,
+    basicStyle: 'sonic_arc',
+    basicRange: 295,
+    basicSpeed: 515,
+    basicCooldown: 0.44,
+    basicDmgMult: 1.02,
+
+    ultName: { vi: 'Cửu Tiêu Tiên Khúc', en: 'Nine-Heavens Melody' },
+    ultShort: { vi: 'Tiên Khúc', en: 'Melody' },
+    ultColor: 0x62d4ff,
+    ultAccent: 0xffdf78,
+    ultVfx: 'zither_wave',
+    ultRadius: 196,
+    ultCooldown: 6.6,
+    ultStaminaCost: 8,
+    ultDmgMult: 2.75,
+    ultHealHp: 0,
+  },
+  lam_thanh_dao: {
+    heroId: 'lam_thanh_dao',
+    basicName: { vi: 'Linh Thảo Phi Hoa', en: 'Spirit Petal Dart' },
+    basicShort: { vi: 'Phi Hoa', en: 'Petals' },
+    basicColor: 0xf690b6,
+    basicAccent: 0x72f5c0,
+    basicStyle: 'petal_dart',
+    basicRange: 280,
+    basicSpeed: 555,
+    basicCooldown: 0.39,
+    basicDmgMult: 0.96,
+
+    ultName: { vi: 'Bách Thảo Linh Trận', en: 'Lotus Spirit Nova' },
+    ultShort: { vi: 'Linh Trận', en: 'Lotus Nova' },
+    ultColor: 0xf48fb1,
+    ultAccent: 0x6ef2bc,
+    ultVfx: 'lotus_nova',
+    ultRadius: 175,
+    ultCooldown: 6.4,
+    ultStaminaCost: 8,
+    ultDmgMult: 2.55,
+    ultHealHp: 30,
+  },
+  tham_mac: {
+    heroId: 'tham_mac',
+    basicName: { vi: 'Thanh Sương Kiếm Khí', en: 'Azure Frost Slash' },
+    basicShort: { vi: 'Kiếm Khí', en: 'Frost Slash' },
+    basicColor: 0x7ceaff,
+    basicAccent: 0xffffff,
+    basicStyle: 'sword_arc',
+    basicRange: 255,
+    basicSpeed: 585,
+    basicCooldown: 0.38,
+    basicDmgMult: 1.12,
+
+    ultName: { vi: 'Vạn Kiếm Quy Tông', en: 'Myriad Frost Swords' },
+    ultShort: { vi: 'Vạn Kiếm', en: 'Sword Rain' },
+    ultColor: 0x76e6ff,
+    ultAccent: 0xffe488,
+    ultVfx: 'sword_rain',
+    ultRadius: 190,
+    ultCooldown: 6.8,
+    ultStaminaCost: 9,
+    ultDmgMult: 3.1,
+    ultHealHp: 0,
+  },
+};
+
+export function getHeroSkillKit(heroId: string): HeroSkillKit {
+  if (heroId in HERO_SKILL_KITS) {
+    return HERO_SKILL_KITS[heroId as HeroId];
+  }
+  return HERO_SKILL_KITS.diep_van_sinh;
+}
+
+export const ENEMY_SPAWNS: EnemySpawnDef[] = [
+  // Thanh Khê Thôn — Safe Wooden Martial Dummy beside Bamboo Grove Meditation Spot
+  {
+    id: 'tk_moc_nhan',
+    regionId: 'thanh_khe_thon',
+    visual: 'dummy',
+    name: { vi: 'Mộc Nhân Thí Luyện', en: 'Martial Wooden Dummy' },
+    x: 1615,
+    y: 1110,
+    maxHp: 140,
+    atk: 0,
+    moveSpeed: 0,
+    aggroRadius: 0,
+    leashRadius: 40,
+    attackRange: 0,
+    attackWindup: 1,
+    attackCooldown: 2,
+    hostile: false,
+    isBoss: false,
+    bodyRadius: 28,
+    respawnSec: 6,
+    rewardQi: 12,
+    rewardStones: 4,
+    drops: [],
+  },
+
+  // Vân Mộc Sơn Cốc — Spirit Beasts & Highland Boss
+  {
+    id: 'vm_thao_yeu_1',
+    regionId: 'van_moc_son_coc',
+    visual: 'leaf_spirit',
+    name: { vi: 'Linh Thảo Mộc Yêu', en: 'Jade Leaf Spirit' },
+    x: 825,
+    y: 605,
+    maxHp: 140,
+    atk: 9,
+    moveSpeed: 96,
+    aggroRadius: 220,
+    leashRadius: 310,
+    attackRange: 64,
+    attackWindup: 0.62,
+    attackCooldown: 1.65,
+    hostile: true,
+    isBoss: false,
+    bodyRadius: 26,
+    respawnSec: 15,
+    rewardQi: 24,
+    rewardStones: 9,
+    drops: [{ itemId: 'yeu_dan_so_cap', qty: 1 }],
+  },
+  {
+    id: 'vm_thao_yeu_2',
+    regionId: 'van_moc_son_coc',
+    visual: 'leaf_spirit',
+    name: { vi: 'Linh Thảo Mộc Yêu', en: 'Jade Leaf Spirit' },
+    x: 455,
+    y: 1005,
+    maxHp: 140,
+    atk: 9,
+    moveSpeed: 96,
+    aggroRadius: 215,
+    leashRadius: 300,
+    attackRange: 64,
+    attackWindup: 0.62,
+    attackCooldown: 1.65,
+    hostile: true,
+    isBoss: false,
+    bodyRadius: 26,
+    respawnSec: 15,
+    rewardQi: 24,
+    rewardStones: 9,
+    drops: [
+      { itemId: 'yeu_dan_so_cap', qty: 1 },
+      { itemId: 'tu_kim_sam', qty: 1 },
+    ],
+  },
+  {
+    id: 'vm_thach_khoi_1',
+    regionId: 'van_moc_son_coc',
+    visual: 'jade_golem',
+    name: { vi: 'Bích Ngọc Thạch Khôi', en: 'Emerald Stone Golem' },
+    x: 1795,
+    y: 495,
+    maxHp: 210,
+    atk: 13,
+    moveSpeed: 82,
+    aggroRadius: 215,
+    leashRadius: 295,
+    attackRange: 72,
+    attackWindup: 0.72,
+    attackCooldown: 1.9,
+    hostile: true,
+    isBoss: false,
+    bodyRadius: 30,
+    respawnSec: 18,
+    rewardQi: 32,
+    rewardStones: 14,
+    drops: [
+      { itemId: 'yeu_dan_so_cap', qty: 1 },
+      { itemId: 'bich_ngoc_khoang', qty: 1 },
+    ],
+  },
+  {
+    id: 'vm_thach_khoi_2',
+    regionId: 'van_moc_son_coc',
+    visual: 'jade_golem',
+    name: { vi: 'Bích Ngọc Thạch Khôi', en: 'Emerald Stone Golem' },
+    x: 1995,
+    y: 710,
+    maxHp: 210,
+    atk: 13,
+    moveSpeed: 82,
+    aggroRadius: 210,
+    leashRadius: 290,
+    attackRange: 72,
+    attackWindup: 0.72,
+    attackCooldown: 1.9,
+    hostile: true,
+    isBoss: false,
+    bodyRadius: 30,
+    respawnSec: 18,
+    rewardQi: 32,
+    rewardStones: 14,
+    drops: [
+      { itemId: 'yeu_dan_so_cap', qty: 1 },
+      { itemId: 'huyen_thiet', qty: 1 },
+    ],
+  },
+  {
+    id: 'vm_boss_thu_vuong',
+    regionId: 'van_moc_son_coc',
+    visual: 'treant_boss',
+    name: { vi: 'Vân Mộc Yêu Vương', en: 'Cloudwood Treant King' },
+    title: { vi: 'Thủ Lĩnh Thí Luyện · Trúc Cơ', en: 'Valley Trial Boss · Foundation' },
+    x: 1905,
+    y: 1038,
+    maxHp: 520,
+    atk: 20,
+    moveSpeed: 90,
+    aggroRadius: 270,
+    leashRadius: 330,
+    attackRange: 108,
+    attackWindup: 0.85,
+    attackCooldown: 2.15,
+    hostile: true,
+    isBoss: true,
+    bodyRadius: 42,
+    respawnSec: 32,
+    rewardQi: 95,
+    rewardStones: 38,
+    drops: [
+      { itemId: 'moc_linh_hach', qty: 1 },
+      { itemId: 'yeu_dan_so_cap', qty: 2 },
+    ],
+  },
+];
