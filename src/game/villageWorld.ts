@@ -20,6 +20,7 @@ import { COMPANIONS, type CompanionId, type RegionId } from './rpgSystems';
 import {
   ENEMY_SPAWNS,
   EnemySpawnDef,
+  EnemyVisualKind,
   HeroId,
   HeroSkillKit,
   UltimateVfxKind,
@@ -45,8 +46,13 @@ export interface VillageAssetPack {
   npcDuocSu: Texture;
   npcTraChu: Texture;
   npcChuSap: Texture;
+  npcGrandElder: Texture;
+  npcAlchemyMaster: Texture;
+  npcSeniorBrother: Texture;
   craneFrames: Texture[];
   props: Record<string, Texture>;
+  enemies: Record<EnemyVisualKind, Texture>;
+  companions: Record<CompanionId, Texture>;
 }
 
 export interface MinimapEnemyDot {
@@ -259,7 +265,11 @@ interface LandmarkMarker {
 interface CombatEnemy {
   def: EnemySpawnDef;
   wrap: Container;
-  body: Graphics;
+  aura: Graphics;
+  body: Sprite;
+  baseScale: number;
+  facing: number;
+  floatHeight: number;
   telegraph: Graphics;
   hpBg: Graphics;
   hpFill: Graphics;
@@ -382,13 +392,16 @@ export class VillageWorld {
   private ultEffects: UltimateEffect[] = [];
   private combatCbs: CombatCallbacks = {};
 
-  // Spirit Companion 2.5D AI (Tiểu Hạc Tiên · Bạch Linh Hồ · Bích Mộc Tiểu Tinh)
+  // Spirit Companion 2.5D AI (Hand-painted Studio Ghibli Sprite: Tiểu Hạc Tiên · Bạch Linh Hồ · Bích Mộc Tiểu Tinh)
   private companionId: CompanionId = 'tieu_hac_tien';
   private companionLevel = 1;
   private companionHealPerSec = 0;
   private companionWrap = new Container();
   private companionShadow = new Graphics();
-  private companionGfx = new Graphics();
+  private companionAura = new Graphics();
+  private companionSprite: Sprite;
+  private compBaseScale = 1;
+  private compFacing = 1;
   private compX = 435;
   private compY = 485;
   private compAtkCd = 1.2;
@@ -507,12 +520,21 @@ export class VillageWorld {
     this.playerWrap.addChild(this.playerNameBg, this.playerNameTxt);
     this.redrawNameplate();
 
-    // Build Spirit Companion container (follows hero gracefully in 2.5D!)
-    this.companionShadow.ellipse(0, 2, 13, 5).fill({ color: 0x1e1308, alpha: 0.28 });
-    this.companionWrap.addChild(this.companionShadow, this.companionGfx);
+    // Build Hand-Painted Spirit Companion container (follows hero gracefully in 2.5D!)
+    this.companionShadow.ellipse(0, 2, 16, 6).fill({ color: 0x1e1308, alpha: 0.28 });
+    this.companionSprite = new Sprite(this.assets.companions.tieu_hac_tien);
+    this.companionSprite.anchor.set(0.5, 0.88);
+    this.applyCompanionScale(this.assets.companions.tieu_hac_tien);
+    this.companionWrap.addChild(this.companionShadow, this.companionAura, this.companionSprite);
 
     this.buildRegion('thanh_khe_thon');
     this.bindKeyboard();
+  }
+
+  private applyCompanionScale(tex: Texture): void {
+    const targetH = this.companionId === 'bach_linh_ho' ? 66 : 70;
+    this.compBaseScale = targetH / Math.max(1, tex.height);
+    this.companionSprite.scale.set(this.compBaseScale);
   }
 
   private applyHeroScale(tex: Texture): void {
@@ -565,6 +587,9 @@ export class VillageWorld {
   setCompanion(id: CompanionId, level = 1): void {
     this.companionId = id;
     this.companionLevel = Math.max(1, level);
+    const tex = this.assets.companions[id] || this.assets.companions.tieu_hac_tien;
+    this.companionSprite.texture = tex;
+    this.applyCompanionScale(tex);
   }
 
   /** Plays a dramatic Heavenly Tribulation Lightning & Ascension VFX on Realm Breakthrough! */
@@ -762,11 +787,13 @@ export class VillageWorld {
     characterId = 'diep_van_sinh'
   ): void {
     const validRegion: PlayableRegionId =
-      regionId === 'huyen_ngoc_thuy_cac'
-        ? 'huyen_ngoc_thuy_cac'
-        : regionId === 'van_moc_son_coc'
-          ? 'van_moc_son_coc'
-          : 'thanh_khe_thon';
+      regionId === 'linh_tieu_tien_son'
+        ? 'linh_tieu_tien_son'
+        : regionId === 'huyen_ngoc_thuy_cac'
+          ? 'huyen_ngoc_thuy_cac'
+          : regionId === 'van_moc_son_coc'
+            ? 'van_moc_son_coc'
+            : 'thanh_khe_thon';
     if (this.regionCfg.id !== validRegion) {
       this.buildRegion(validRegion);
     }
@@ -1141,6 +1168,12 @@ export class VillageWorld {
       './art/npc_duoc_su.png': this.assets.npcDuocSu,
       './art/npc_tra_chu.png': this.assets.npcTraChu,
       './art/npc_chu_sap.png': this.assets.npcChuSap,
+      npcDuocSu: this.assets.npcDuocSu,
+      npcTraChu: this.assets.npcTraChu,
+      npcChuSap: this.assets.npcChuSap,
+      npcGrandElder: this.assets.npcGrandElder,
+      npcAlchemyMaster: this.assets.npcAlchemyMaster,
+      npcSeniorBrother: this.assets.npcSeniorBrother,
     };
 
     for (const item of this.regionCfg.interactables) {
@@ -1175,16 +1208,18 @@ export class VillageWorld {
         this.ySortLayer.addChild(gNode);
         this.gatherNodes.push({ def: item, node: gNode, orb, ring, label, cooldown: 0 });
       } else {
-        // Optional NPC sprite at landmark
+        // Optional hand-painted NPC sprite at landmark
         if (item.npcSprite && npcTexMap[item.npcSprite]) {
           const npcWrap = new Container();
           npcWrap.position.set(item.x, item.y - 6);
           npcWrap.zIndex = item.y - 6;
           const sh = new Graphics();
-          sh.ellipse(0, 2, 22, 8).fill({ color: 0x26170a, alpha: 0.32 });
+          sh.ellipse(0, 2, 24, 8.5).fill({ color: 0x26170a, alpha: 0.34 });
           const sp = new Sprite(npcTexMap[item.npcSprite]);
           sp.anchor.set(0.5, 0.92);
-          const bs = 88 / Math.max(1, sp.texture.height);
+          const isSectNpc = item.npcSprite === 'npcGrandElder' || item.npcSprite === 'npcAlchemyMaster' || item.npcSprite === 'npcSeniorBrother';
+          const targetNpcH = isSectNpc ? 108 : 92;
+          const bs = targetNpcH / Math.max(1, sp.texture.height);
           sp.scale.set(bs);
           npcWrap.addChild(sh, sp);
           this.ySortLayer.addChild(npcWrap);
@@ -1494,7 +1529,14 @@ export class VillageWorld {
         y: pt.y,
         baseY: pt.y,
         phase: Math.random() * Math.PI * 2,
-        value: regionId === 'van_moc_son_coc' ? 4 : 2,
+        value:
+          regionId === 'linh_tieu_tien_son'
+            ? 8
+            : regionId === 'huyen_ngoc_thuy_cac'
+              ? 6
+              : regionId === 'van_moc_son_coc'
+                ? 4
+                : 2,
       });
     }
 
@@ -1538,12 +1580,46 @@ export class VillageWorld {
       });
     }
 
-    // 18. Spawn Spirit Beasts, Martial Dummy & Highland/Water Bosses for active region
+    // 18. Spawn Hand-Painted Studio Ghibli Spirit Beasts, Martial Dummy & Bosses for active region!
     this.buildEnemiesForRegion(regionId);
 
     // Re-attach player & Spirit Companion into y-sorted layer
     this.ySortLayer.sortableChildren = true;
     this.ySortLayer.addChild(this.playerWrap, this.companionWrap);
+  }
+
+  private getEnemyTargetHeight(visual: EnemyVisualKind): number {
+    switch (visual) {
+      case 'treant_boss':
+        return 172;
+      case 'water_dragon_boss':
+        return 176;
+      case 'sword_sovereign_boss':
+        return 166;
+      case 'crane_sentinel':
+        return 126;
+      case 'jade_golem':
+        return 112;
+      case 'thunder_spirit':
+        return 108;
+      case 'water_serpent':
+        return 104;
+      case 'jade_tortoise':
+        return 94;
+      case 'dummy':
+        return 106;
+      case 'leaf_spirit':
+      default:
+        return 90;
+    }
+  }
+
+  private getEnemyBarY(visual: EnemyVisualKind, isBoss: boolean): number {
+    if (isBoss) return -180;
+    if (visual === 'crane_sentinel') return -134;
+    if (visual === 'jade_golem' || visual === 'thunder_spirit') return -120;
+    if (visual === 'dummy' || visual === 'water_serpent') return -114;
+    return -102;
   }
 
   private buildEnemiesForRegion(regionId: PlayableRegionId): void {
@@ -1558,16 +1634,44 @@ export class VillageWorld {
       this.groundFxLayer.addChild(telegraph);
 
       const shadow = new Graphics();
-      const srx = def.isBoss ? 48 : def.visual === 'jade_golem' ? 32 : 25;
-      shadow.ellipse(0, 3, srx, srx * 0.36).fill({ color: 0x221408, alpha: 0.36 });
+      const srx = def.isBoss ? 54 : def.visual === 'jade_golem' || def.visual === 'crane_sentinel' ? 34 : 26;
+      shadow.ellipse(0, 3, srx, srx * 0.34).fill({ color: 0x221408, alpha: 0.36 });
       wrap.addChild(shadow);
 
-      const body = new Graphics();
-      this.drawEnemyBody(body, def.visual, 0);
+      // Subtle sacred glowing Boss Seal Ring under Bosses (pure VFX, never obscures hand-painted art!)
+      const aura = new Graphics();
+      if (def.isBoss) {
+        const ringCol =
+          def.visual === 'water_dragon_boss'
+            ? 0x5be8ff
+            : def.visual === 'sword_sovereign_boss'
+              ? 0xffe478
+              : 0x56f2bc;
+        aura
+          .ellipse(0, 2, 62, 26)
+          .fill({ color: ringCol, alpha: 0.13 })
+          .stroke({ color: 0xffe284, width: 2.2, alpha: 0.8 });
+        aura.ellipse(0, 2, 46, 19).stroke({ color: ringCol, width: 1.5, alpha: 0.72 });
+      }
+      wrap.addChild(aura);
+
+      const tex = this.assets.enemies[def.visual] || this.assets.enemies.leaf_spirit;
+      const targetH = this.getEnemyTargetHeight(def.visual);
+      const baseScale = targetH / Math.max(1, tex.height);
+      const body = new Sprite(tex);
+      body.anchor.set(0.5, 0.94);
+      body.scale.set(baseScale);
       wrap.addChild(body);
 
-      const barW = def.isBoss ? 86 : 56;
-      const barY = def.isBoss ? -122 : def.visual === 'jade_golem' ? -88 : -78;
+      const floatHeight =
+        def.visual === 'leaf_spirit' || def.visual === 'thunder_spirit' || def.visual === 'sword_sovereign_boss'
+          ? 9
+          : def.visual === 'water_dragon_boss'
+            ? 5
+            : 0;
+
+      const barW = def.isBoss ? 92 : 58;
+      const barY = this.getEnemyBarY(def.visual, def.isBoss);
 
       const hpBg = new Graphics();
       hpBg
@@ -1595,7 +1699,11 @@ export class VillageWorld {
       const enemy: CombatEnemy = {
         def,
         wrap,
+        aura,
         body,
+        baseScale,
+        facing: 1,
+        floatHeight,
         telegraph,
         hpBg,
         hpFill,
@@ -1622,169 +1730,9 @@ export class VillageWorld {
     }
   }
 
-  /** Crisp Studio Ghibli hand-inked cel-shaded enemy artwork (warm dark-brown outline #3b2210) */
-  private drawEnemyBody(g: Graphics, visual: EnemySpawnDef['visual'], t: number): void {
-    g.clear();
-    const ink = 0x3b2210;
-
-    if (visual === 'dummy') {
-      // Mộc Nhân Thí Luyện — carved wooden martial post with straw wrap, red target & fluttering jade scarf!
-      g.ellipse(0, 0, 22, 8).fill(0x9a9280).stroke({ color: ink, width: 2.2 });
-      // Main wooden torso post
-      g.roundRect(-12, -56, 24, 54, 7).fill(0xb97a45).stroke({ color: ink, width: 2.4 });
-      g.roundRect(-9, -54, 7, 48, 3).fill({ color: 0xd99b62, alpha: 0.65 });
-      // Dual martial wooden arms
-      g.roundRect(-34, -44, 68, 9, 4.5).fill(0xa96c38).stroke({ color: ink, width: 2.2 });
-      // Woven straw chest band + red target bullseye
-      g.roundRect(-14, -42, 28, 22, 4).fill(0xe4c77b).stroke({ color: ink, width: 1.8 });
-      g.circle(0, -31, 8.5).fill(0xd94b3b).stroke({ color: ink, width: 1.4 });
-      g.circle(0, -31, 4.5).fill(0xfff5dc);
-      g.circle(0, -31, 2).fill(0xd94b3b);
-      // Carved wooden head + bamboo training hat
-      g.circle(0, -64, 13).fill(0xc98a50).stroke({ color: ink, width: 2.3 });
-      g.poly([-24, -71, 0, -86, 24, -71]).fill(0xd8b45c).stroke({ color: ink, width: 2.2 });
-      // Fluttering jade sash
-      const sway = Math.sin(t * 4.2) * 4;
-      g.poly([10, -49, 25 + sway, -38, 20 + sway, -32, 9, -43]).fill(0x47c996).stroke({ color: ink, width: 1.5 });
-      return;
-    }
-
-    if (visual === 'leaf_spirit') {
-      // Linh Thảo Mộc Yêu — charming Ghibli forest-spirit chibi sprout with glowing amber eyes!
-      const bob = Math.sin(t * 3.8) * 3.5;
-      // Soft emerald aura halo
-      g.circle(0, -28 + bob, 28).fill({ color: 0x56f0b0, alpha: 0.16 });
-      // Twin sprouting leaves on head
-      g.ellipse(-10, -54 + bob, 11, 5.5).fill(0x52c778).stroke({ color: ink, width: 2 });
-      g.ellipse(11, -53 + bob, 11, 5.5).fill(0x6ad98a).stroke({ color: ink, width: 2 });
-      // Plump emerald moss-spirit body
-      g.ellipse(0, -28 + bob, 22, 24).fill(0x3ea868).stroke({ color: ink, width: 2.5 });
-      g.ellipse(-5, -34 + bob, 11, 13).fill({ color: 0x72db94, alpha: 0.55 });
-      // Leaf-petal collar
-      g.poly([-18, -17 + bob, -6, -8 + bob, 0, -16 + bob, 6, -8 + bob, 18, -17 + bob]).fill(0x287849).stroke({ color: ink, width: 1.8 });
-      // Expressive luminous amber eyes
-      g.circle(-7, -30 + bob, 4.2).fill(0x2c1406);
-      g.circle(7, -30 + bob, 4.2).fill(0x2c1406);
-      g.circle(-6.5, -31 + bob, 2.2).fill(0xffe16e);
-      g.circle(7.5, -31 + bob, 2.2).fill(0xffe16e);
-      // Glowing violet spirit-berry crown gem
-      g.circle(0, -51 + bob, 5).fill(0xd67ef2).stroke({ color: ink, width: 1.6 });
-      return;
-    }
-
-    if (visual === 'jade_golem') {
-      // Bích Ngọc Thạch Khôi — sturdy mossy stone guardian with glowing emerald crystal chest core!
-      const bob = Math.sin(t * 2.6) * 2.5;
-      // Lower legs / stone plinth
-      g.roundRect(-16, -20, 13, 18, 4).fill(0x687b75).stroke({ color: ink, width: 2.2 });
-      g.roundRect(3, -20, 13, 18, 4).fill(0x687b75).stroke({ color: ink, width: 2.2 });
-      // Broad ancient slate torso
-      g.poly([-24, -56 + bob, 24, -56 + bob, 19, -18 + bob, -19, -18 + bob]).fill(0x7d928b).stroke({ color: ink, width: 2.6 });
-      g.poly([-19, -54 + bob, 6, -54 + bob, 2, -26 + bob, -15, -26 + bob]).fill({ color: 0xa3b8b0, alpha: 0.55 });
-      // Glowing emerald jade crystal core inlaid in chest
-      g.poly([0, -50 + bob, 10, -37 + bob, 0, -24 + bob, -10, -37 + bob]).fill(0x4bf5bc).stroke({ color: ink, width: 2 });
-      g.poly([0, -45 + bob, 5, -37 + bob, 0, -29 + bob, -5, -37 + bob]).fill(0xd8fff2);
-      // Floating stone fists
-      const fistY = Math.sin(t * 3.4) * 3;
-      g.roundRect(-36, -42 + fistY, 13, 16, 5).fill(0x6d827b).stroke({ color: ink, width: 2.2 });
-      g.roundRect(23, -42 - fistY, 13, 16, 5).fill(0x6d827b).stroke({ color: ink, width: 2.2 });
-      // Head & glowing turquoise rune eyes + moss tuft
-      g.roundRect(-15, -74 + bob, 30, 20, 6).fill(0x738881).stroke({ color: ink, width: 2.4 });
-      g.ellipse(0, -75 + bob, 13, 5).fill(0x52a868).stroke({ color: ink, width: 1.6 });
-      g.roundRect(-10, -67 + bob, 7, 4, 2).fill(0x68ffe0);
-      g.roundRect(3, -67 + bob, 7, 4, 2).fill(0x68ffe0);
-      return;
-    }
-
-    if (visual === 'water_serpent') {
-      // Bích Thủy Linh Xà — sinuous emerald-teal coiled water spirit serpent with golden fin crest!
-      const bob = Math.sin(t * 4.2) * 3.5;
-      const wag = Math.sin(t * 5.2) * 5;
-      g.ellipse(0, -14, 28, 11).fill({ color: 0x48e8e0, alpha: 0.18 });
-      g.ellipse(0, -14, 21, 9).fill(0x249c96).stroke({ color: ink, width: 2.3 });
-      g.ellipse(-4 + wag * 0.3, -28 + bob, 14, 12).fill(0x30b8ad).stroke({ color: ink, width: 2.3 });
-      g.poly([10, -48 + bob, 20, -56 + bob, 12, -38 + bob]).fill(0xffd266).stroke({ color: ink, width: 1.6 });
-      g.ellipse(2 + wag * 0.4, -44 + bob, 14, 11).fill(0x46d4c4).stroke({ color: ink, width: 2.4 });
-      g.circle(-2 + wag * 0.4, -46 + bob, 3.2).fill(0x281006);
-      g.circle(7 + wag * 0.4, -46 + bob, 3.2).fill(0x281006);
-      g.circle(-1.5 + wag * 0.4, -46.5 + bob, 1.8).fill(0xffe670);
-      g.circle(7.5 + wag * 0.4, -46.5 + bob, 1.8).fill(0xffe670);
-      return;
-    }
-
-    if (visual === 'jade_tortoise') {
-      // Hàn Ngọc Quy Yêu — ancient frost-jade crystal-shelled spirit tortoise!
-      const bob = Math.sin(t * 2.4) * 2;
-      g.ellipse(0, -24 + bob, 30, 20).fill(0x2e8088).stroke({ color: ink, width: 2.6 });
-      g.poly([-24, -22 + bob, -14, -46 + bob, 14, -46 + bob, 24, -22 + bob, 14, -12 + bob, -14, -12 + bob])
-        .fill(0x46b8bf)
-        .stroke({ color: ink, width: 2.4 });
-      g.poly([0, -54 + bob, 8, -36 + bob, 0, -24 + bob, -8, -36 + bob]).fill(0x9cf8ff).stroke({ color: 0x165564, width: 1.8 });
-      g.roundRect(-24, -14, 12, 12, 4).fill(0x3a7068).stroke({ color: ink, width: 2 });
-      g.roundRect(12, -14, 12, 12, 4).fill(0x3a7068).stroke({ color: ink, width: 2 });
-      g.ellipse(24, -24 + bob, 11, 8).fill(0x4ea398).stroke({ color: ink, width: 2.2 });
-      g.circle(27, -26 + bob, 2.6).fill(0x8efffa);
-      return;
-    }
-
-    if (visual === 'water_dragon_boss') {
-      // Huyền Thủy Giao Vương — Grand Mystic Flood-Dragon Spirit King BOSS!
-      const bob = Math.sin(t * 2.8) * 4;
-      const sway = Math.sin(t * 3.6) * 5;
-      g.ellipse(0, 2, 56, 24).fill({ color: 0x3ec8ff, alpha: 0.16 }).stroke({ color: 0xffe078, width: 2.6, alpha: 0.85 });
-      g.ellipse(0, 2, 40, 16).stroke({ color: 0x7ef8ff, width: 1.8, alpha: 0.78 });
-      g.ellipse(0, -14, 38, 15).fill(0x1b6d8a).stroke({ color: ink, width: 2.6 });
-      g.ellipse(-6 + sway * 0.4, -36 + bob, 28, 22).fill(0x268fb0).stroke({ color: ink, width: 2.8 });
-      // Blazing Giao Long Nội Đan (Azure Dragon Pearl Core) on chest!
-      g.circle(0, -48 + bob, 18).fill({ color: 0x5be8ff, alpha: 0.35 });
-      g.circle(0, -48 + bob, 11).fill(0x7ef4ff).stroke({ color: 0xffe484, width: 2.4 });
-      g.circle(-2, -51 + bob, 4).fill(0xffffff);
-      const finBob = Math.sin(t * 3.8) * 5;
-      g.poly([-30, -56 + finBob, -56, -72 + finBob, -46, -42 + finBob]).fill(0x4fd4e8).stroke({ color: ink, width: 2.2 });
-      g.poly([30, -56 - finBob, 56, -72 - finBob, 46, -42 - finBob]).fill(0x4fd4e8).stroke({ color: ink, width: 2.2 });
-      // Majestic dragon head & twin golden horns
-      g.poly([-18, -88 + bob, -34, -114 + bob, -14, -100 + bob, -8, -88 + bob]).fill(0xf6c958).stroke({ color: ink, width: 2.2 });
-      g.poly([18, -88 + bob, 34, -114 + bob, 14, -100 + bob, 8, -88 + bob]).fill(0xf6c958).stroke({ color: ink, width: 2.2 });
-      g.ellipse(0, -78 + bob, 26, 20).fill(0x2ca4c4).stroke({ color: ink, width: 2.8 });
-      g.poly([-15, -80 + bob, -5, -76 + bob, -14, -72 + bob]).fill(0xffe870);
-      g.poly([15, -80 + bob, 5, -76 + bob, 14, -72 + bob]).fill(0xffe870);
-      return;
-    }
-
-    // treant_boss — Vân Mộc Yêu Vương (Grand Cloudwood Treant Spirit King BOSS!)
-    const bob = Math.sin(t * 2.4) * 3;
-    // Sacred Boss Golden-Crimson Ground Seal Ring
-    g.ellipse(0, 2, 52, 22).fill({ color: 0xffb84d, alpha: 0.14 }).stroke({ color: 0xffd268, width: 2.4, alpha: 0.78 });
-    g.ellipse(0, 2, 38, 15).stroke({ color: 0x52f2bc, width: 1.6, alpha: 0.72 });
-
-    // Gnarled root legs
-    g.poly([-28, 0, -20, -32, -8, -28, -14, 2]).fill(0x5a371e).stroke({ color: ink, width: 2.6 });
-    g.poly([28, 0, 20, -32, 8, -28, 14, 2]).fill(0x5a371e).stroke({ color: ink, width: 2.6 });
-    // Towering ancient bark torso
-    g.poly([-32, -76 + bob, 32, -76 + bob, 26, -24 + bob, -26, -24 + bob]).fill(0x6d4224).stroke({ color: ink, width: 3 });
-    g.poly([-22, -72 + bob, -6, -72 + bob, -10, -28 + bob, -20, -28 + bob]).fill({ color: 0x8d5b36, alpha: 0.55 });
-    // Luminous Mộc Linh Hạch (Ancient Wood Heart Core) blazing on chest!
-    g.circle(0, -49 + bob, 16).fill({ color: 0x4ef5be, alpha: 0.35 });
-    g.poly([0, -63 + bob, 12, -49 + bob, 0, -35 + bob, -12, -49 + bob]).fill(0x58f7c4).stroke({ color: 0xffe484, width: 2.2 });
-    g.circle(0, -49 + bob, 5.5).fill(0xfffbe0);
-    // Floating gnarled vine arms
-    const armBob = Math.sin(t * 3.1) * 4;
-    g.roundRect(-52, -64 + armBob, 18, 28, 7).fill(0x5e381e).stroke({ color: ink, width: 2.6 });
-    g.roundRect(34, -64 - armBob, 18, 28, 7).fill(0x5e381e).stroke({ color: ink, width: 2.6 });
-    // Radiant emerald-gold spirit leaf canopy & carved antlers
-    g.poly([-28, -86 + bob, -42, -108 + bob, -24, -98 + bob, -18, -112 + bob, -14, -88 + bob]).fill(0xd9a84c).stroke({ color: ink, width: 2.2 });
-    g.poly([28, -86 + bob, 42, -108 + bob, 24, -98 + bob, 18, -112 + bob, 14, -88 + bob]).fill(0xd9a84c).stroke({ color: ink, width: 2.2 });
-    g.ellipse(0, -90 + bob, 36, 19).fill(0x2f8a58).stroke({ color: ink, width: 2.6 });
-    g.ellipse(-10, -95 + bob, 18, 10).fill(0x56c77c);
-    g.ellipse(12, -93 + bob, 14, 9).fill(0x47b56e);
-    // Fierce glowing golden Spirit King eyes
-    g.poly([-15, -73 + bob, -5, -70 + bob, -14, -66 + bob]).fill(0xffe16e);
-    g.poly([15, -73 + bob, 5, -70 + bob, 14, -66 + bob]).fill(0xffe16e);
-  }
-
   private redrawEnemyHpBar(e: CombatEnemy): void {
-    const barW = e.def.isBoss ? 86 : 56;
-    const barY = e.def.isBoss ? -122 : e.def.visual === 'jade_golem' ? -88 : -78;
+    const barW = e.def.isBoss ? 92 : 58;
+    const barY = this.getEnemyBarY(e.def.visual, e.def.isBoss);
     const pct = Math.max(0, Math.min(1, e.hp / Math.max(1, e.maxHp)));
     e.hpFill.clear();
     if (pct > 0) {
@@ -1920,59 +1868,45 @@ export class VillageWorld {
     return { ok: true, kit };
   }
 
-  /** Crisp Studio Ghibli cel-shaded Spirit Companion rendering (Little Crane · Snow Fox · Jade Sprite) */
-  private drawCompanionBody(g: Graphics, id: CompanionId, t: number): void {
-    g.clear();
-    const ink = 0x3b2210;
-    const hover = Math.sin(t * 4.5) * 4.5 - 24;
-
-    if (id === 'tieu_hac_tien') {
-      const flap = Math.sin(t * 10.5) * 8;
-      g.circle(0, hover, 16).fill({ color: 0x72f5cc, alpha: 0.16 });
-      g.poly([-4, hover, -22, hover - 8 - flap, -16, hover + 4]).fill(0xfdfcf5).stroke({ color: ink, width: 1.7 });
-      g.poly([4, hover, 22, hover - 8 - flap, 16, hover + 4]).fill(0xfdfcf5).stroke({ color: ink, width: 1.7 });
-      g.ellipse(0, hover + 2, 10, 7.5).fill(0xffffff).stroke({ color: ink, width: 1.8 });
-      g.circle(8, hover - 5, 5.5).fill(0xffffff).stroke({ color: ink, width: 1.7 });
-      g.circle(8, hover - 9, 2.4).fill(0xe84838);
-      g.poly([12, hover - 5, 18, hover - 4, 12, hover - 2]).fill(0xf4b644).stroke({ color: ink, width: 1 });
-      return;
-    }
-
-    if (id === 'bach_linh_ho') {
-      const bob = Math.sin(t * 5.2) * 3 - 10;
-      const tailWag = Math.sin(t * 7.5) * 3;
-      g.circle(0, bob - 4, 17).fill({ color: 0xffa6c4, alpha: 0.16 });
-      g.ellipse(-13, bob - 4 + tailWag, 9, 4.5).fill(0xfff7f2).stroke({ color: ink, width: 1.6 });
-      g.ellipse(-11, bob - 11 - tailWag, 8, 4).fill(0xffd6e4).stroke({ color: ink, width: 1.5 });
-      g.ellipse(-9, bob + 2, 8, 4).fill(0xfff7f2).stroke({ color: ink, width: 1.5 });
-      g.ellipse(0, bob, 11, 8.5).fill(0xfffaf5).stroke({ color: ink, width: 1.9 });
-      g.circle(6, bob - 8, 8).fill(0xfffaf5).stroke({ color: ink, width: 1.9 });
-      g.poly([1, bob - 14, 3, bob - 23, 7, bob - 15]).fill(0xffb8cf).stroke({ color: ink, width: 1.6 });
-      g.poly([8, bob - 14, 12, bob - 23, 13, bob - 14]).fill(0xffb8cf).stroke({ color: ink, width: 1.6 });
-      g.circle(4, bob - 8, 1.8).fill(0x28b888);
-      g.circle(10, bob - 8, 1.8).fill(0x28b888);
-      return;
-    }
-
-    // bic_moc_tinh — Bích Mộc Tiểu Tinh
-    g.circle(0, hover, 18).fill({ color: 0x6ef5b8, alpha: 0.22 });
-    g.ellipse(-6, hover - 12, 7, 3.6).fill(0x62d984).stroke({ color: ink, width: 1.5 });
-    g.ellipse(6, hover - 12, 7, 3.6).fill(0x7ef09e).stroke({ color: ink, width: 1.5 });
-    g.circle(0, hover, 10).fill(0x46c982).stroke({ color: ink, width: 1.9 });
-    g.circle(-3.5, hover - 1, 1.8).fill(0xfff3a8);
-    g.circle(3.5, hover - 1, 1.8).fill(0xfff3a8);
-  }
-
   private updateCompanion(dt: number, teleporting: boolean): void {
-    const targetX = this.playerX - this.facing * 46;
-    const targetY = this.playerY - 14;
+    const targetX = this.playerX - this.facing * 52;
+    const targetY = this.playerY - 12;
     const lerp = 1 - Math.exp(-5.5 * dt);
-    this.compX += (targetX - this.compX) * lerp;
+    const dxMove = (targetX - this.compX) * lerp;
+    this.compX += dxMove;
     this.compY += (targetY - this.compY) * lerp;
+    if (Math.abs(dxMove) > 0.25) {
+      this.compFacing = dxMove >= 0 ? 1 : -1;
+    } else {
+      this.compFacing = this.facing;
+    }
+
     this.companionWrap.position.set(this.compX, this.compY);
     this.companionWrap.zIndex = this.compY;
     this.companionWrap.visible = !teleporting;
-    this.drawCompanionBody(this.companionGfx, this.companionId, this.elapsed);
+
+    // 60fps silky hover, breathing & soft luminous spirit halo around hand-painted companion Sprite!
+    const t = this.elapsed;
+    const isFox = this.companionId === 'bach_linh_ho';
+    const hoverY = isFox ? -4 + Math.abs(Math.sin(t * 5.2)) * -5.5 : -16 + Math.sin(t * 4.4) * 5.5;
+    const breath = Math.sin(t * (isFox ? 5.2 : 6.4)) * 0.045;
+    this.companionSprite.y = hoverY;
+    this.companionSprite.scale.set(
+      this.compFacing * this.compBaseScale * (1 + breath),
+      this.compBaseScale * (1 - breath)
+    );
+    this.companionSprite.rotation = Math.sin(t * 3.6) * 0.055 + Math.max(-0.14, Math.min(0.14, dxMove * 0.03));
+
+    const auraCol =
+      this.companionId === 'bach_linh_ho'
+        ? 0xffa6c4
+        : this.companionId === 'bic_moc_tinh'
+          ? 0x6ef5b8
+          : 0x72f5cc;
+    this.companionAura.clear();
+    this.companionAura
+      .circle(0, hoverY - 28, 26 + Math.sin(t * 4.2) * 3)
+      .fill({ color: auraCol, alpha: 0.14 });
 
     if (teleporting) return;
 
@@ -2436,10 +2370,31 @@ export class VillageWorld {
         this.redrawEnemyHpBar(e);
       }
 
-      // Redraw live idle bounce & hit-flash tint
-      this.drawEnemyBody(e.body, e.def.visual, this.elapsed + e.phase);
-      e.body.tint = e.hitFlash > 0 ? 0xffe6b8 : 0xffffff;
-      e.body.rotation = e.wobble > 0 ? Math.sin(e.wobble * 48) * (e.def.visual === 'dummy' ? 0.22 : 0.12) : 0;
+      // 60fps silky Sprite breathing, floating hover, auto-facing, wind-up anticipation & hit-flash!
+      const animT = this.elapsed + e.phase;
+      if (e.def.hostile && Math.abs(this.playerX - e.x) > 10) {
+        // Most sprites face left-front naturally; flip horizontally when hero is to the right
+        e.facing = this.playerX > e.x ? -1 : 1;
+      }
+      const isWindup = e.windupTimer > 0;
+      const breath = Math.sin(animT * (e.def.isBoss ? 2.8 : 3.6)) * (isWindup ? 0.065 : 0.032);
+      const windupStretch = isWindup ? 0.07 : 0;
+      e.body.scale.set(
+        e.facing * e.baseScale * (1 + breath + windupStretch),
+        e.baseScale * (1 - breath - windupStretch * 0.5)
+      );
+      e.body.y = e.floatHeight > 0 ? -e.floatHeight + Math.sin(animT * 3.2) * 5.5 : 0;
+      e.body.tint = e.hitFlash > 0 ? 0xffe4aa : isWindup ? 0xffd2b8 : 0xffffff;
+      e.body.rotation =
+        e.wobble > 0
+          ? Math.sin(e.wobble * 48) * (e.def.visual === 'dummy' ? 0.2 : 0.11)
+          : isWindup
+            ? Math.sin(animT * 24) * 0.045
+            : 0;
+      if (e.def.isBoss) {
+        const aPulse = 1 + Math.sin(animT * 2.6) * 0.06;
+        e.aura.scale.set(aPulse);
+      }
 
       if (!e.def.hostile || teleporting) {
         e.telegraph.visible = false;

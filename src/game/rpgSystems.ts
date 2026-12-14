@@ -82,6 +82,7 @@ export interface CompanionDef {
   role: BiText;
   desc: BiText;
   color: string;
+  sprite: string;
   unlockStones: number;
   unlockItem?: { itemId: string; qty: number };
   orbMagnetBase: number;
@@ -117,9 +118,12 @@ export type QuestActionKey =
   | 'reach_realm_1'
   | 'visit_van_moc'
   | 'visit_huyen_ngoc'
+  | 'visit_linh_tieu'
+  | 'visit_elder'
   | 'defeat_beasts'
   | 'defeat_boss'
   | 'defeat_water_boss'
+  | 'defeat_sword_boss'
   | 'market_trade'
   | 'daily_spar'
   | 'daily_fish'
@@ -218,16 +222,17 @@ export const WORLD_REGIONS: RegionDef[] = [
   {
     id: 'linh_tieu_tien_son',
     name: { vi: 'Linh Tiêu Tiên Sơn', en: 'Cloudspire Immortal Peak' },
-    realmReq: 5,
-    playable: false,
+    realmReq: 4,
+    playable: true,
     mapPin: { xPct: 74.0, yPct: 30.0 },
+    mapArt: './art/m5_map_van_moc.jpg',
     desc: {
-      vi: 'Đỉnh tiên sơn vươn trên biển mây hoàng hôn — thánh địa tông môn Kim Đan (sắp mở).',
-      en: 'Towering golden peak above the clouds — Golden Core sect sanctuary (coming soon).',
+      vi: 'Đỉnh tiên sơn vươn trên biển mây hoàng hôn — thánh địa Đại Điện Kim Đan Tông, bái kiến Trưởng Lão & khiêu chiến Kim Đan Kiếm Tôn!',
+      en: 'Towering golden peak above the clouds — Golden Core Grand Hall, Sect Elders & Sword Sovereign Boss!',
     },
     activities: {
-      vi: 'Luyện Đan Đỉnh Cấp · Đúc Pháp Bảo · Luận Đạo Tông Môn · Bí Cảnh Kim Đan',
-      en: 'Grand Alchemy · Artifact Forging · Sect Debates · Golden Core Realm',
+      vi: 'Sơn Môn & Đại Điện · Trưởng Lão & Đan Sư · Kim Dương Linh Chi · Boss Kiếm Tôn',
+      en: 'Sect Gate & Hall · Grand Elder & Alchemist · Golden Lingzhi · Sword Sovereign Boss',
     },
   },
 ];
@@ -393,6 +398,41 @@ export const ITEMS: Record<string, ItemDef> = {
     hpUse: 110,
     staminaUse: 45,
     desc: { vi: 'Tiên đan thượng phẩm từ Bạch Liên Ngọc & Hàn Ngọc: +190 Linh Khí, +110 Khí Huyết, +45 Thể Lực.', en: 'Immortal pill brewed from Lotus & Frost Jade: +190 Qi, +110 HP, +45 Stamina.' },
+  },
+  kim_duong_linh_chi: {
+    id: 'kim_duong_linh_chi',
+    name: { vi: 'Kim Dương Linh Chi', en: 'Golden-Sun Lingzhi' },
+    kind: 'material',
+    tier: 3,
+    color: '#ffd25a',
+    desc: { vi: 'Linh chi vàng rực trên biển mây Linh Tiêu Tiên Sơn — tinh hoa luyện Kim Đan.', en: 'Radiant golden lingzhi harvested atop Cloudspire Peak.' },
+  },
+  thien_loi_tinh: {
+    id: 'thien_loi_tinh',
+    name: { vi: 'Thiên Lôi Tinh', en: 'Celestial Thunder Crystal' },
+    kind: 'material',
+    tier: 3,
+    color: '#7ef7ff',
+    desc: { vi: 'Tinh thạch kết tụ từ thiên lôi trên Kiếm Đỉnh, dùng rèn pháp bảo Kim Đan.', en: 'Crystallized heavenly lightning used to forge Golden Core artifacts.' },
+  },
+  kim_dan_kiem_tam: {
+    id: 'kim_dan_kiem_tam',
+    name: { vi: 'Kim Đan Kiếm Tâm', en: 'Golden Core Sword Heart' },
+    kind: 'material',
+    tier: 3,
+    color: '#ffdf6b',
+    desc: { vi: 'Kiếm ý kết tinh của Boss Kim Đan Kiếm Tôn — báu vật tối thượng của Linh Tiêu Tông!', en: 'Crystallized sword-intent from the Golden Core Sovereign — ultimate sect relic!' },
+  },
+  kim_dan_dai_hoan: {
+    id: 'kim_dan_dai_hoan',
+    name: { vi: 'Kim Đan Đại Hoàn Đan', en: 'Golden Core Grand Elixir' },
+    kind: 'pill',
+    tier: 3,
+    color: '#ffe066',
+    qiUse: 360,
+    hpUse: 180,
+    staminaUse: 60,
+    desc: { vi: 'Tiên đan đỉnh cấp Linh Tiêu Tông: +360 Linh Khí, +180 Khí Huyết, +60 Thể Lực.', en: 'Supreme Cloudspire elixir: +360 Qi, +180 HP, +60 Stamina.' },
   },
 };
 
@@ -599,6 +639,50 @@ export const EQUIP_CATALOG: Record<string, EquipDef> = {
     speedBonus: 4,
     atkBonus: 28,
     maxHpBonus: 75,
+  },
+
+  // Supreme Golden Core Peak Gear (Rèn Từ Kim Đan Kiếm Tâm & Thiên Lôi Tinh tại Linh Tiêu Tiên Sơn!)
+  eq_linh_tieu_tien_kiem: {
+    id: 'eq_linh_tieu_tien_kiem',
+    slot: 'weapon',
+    tier: 3,
+    realmReq: 4,
+    name: { vi: 'Linh Tiêu Kim Đan Thần Kiếm', en: 'Cloudspire Golden Core Sword' },
+    desc: { vi: 'Tiên kiếm tối thượng Linh Tiêu Tông: +78 Sức Công, +45 Linh Khí, +80 Khí Huyết, +3 Thu thập.', en: 'Supreme Cloudspire sword: +78 ATK, +45 Qi, +80 HP, +3 Yield.' },
+    qiBonus: 45,
+    gatherBonus: 3,
+    maxStaminaBonus: 30,
+    speedBonus: 14,
+    atkBonus: 78,
+    maxHpBonus: 80,
+  },
+  eq_kim_dan_dao_bao: {
+    id: 'eq_kim_dan_dao_bao',
+    slot: 'robe',
+    tier: 3,
+    realmReq: 4,
+    name: { vi: 'Kim Đan Vân Tiêu Tiên Bào', en: 'Golden Core Cloud Robe' },
+    desc: { vi: 'Tiên bào dệt từ ánh mây Kim Đan: +260 Khí Huyết, +135 Thể Lực, +22 Linh Khí, +18 Sức Công.', en: 'Golden-cloud sect robe: +260 Max HP, +135 Stamina, +22 Qi, +18 ATK.' },
+    qiBonus: 22,
+    gatherBonus: 1,
+    maxStaminaBonus: 135,
+    speedBonus: 12,
+    atkBonus: 18,
+    maxHpBonus: 260,
+  },
+  eq_van_hai_tien_hai: {
+    id: 'eq_van_hai_tien_hai',
+    slot: 'boots',
+    tier: 3,
+    realmReq: 4,
+    name: { vi: 'Vân Hải Ngự Kiếm Tiên Hài', en: 'Cloudsea Immortal Boots' },
+    desc: { vi: 'Đạp mây lướt gió trên đỉnh tiên sơn: +40% Tốc độ, +70 Khí Huyết, +20 Sức Công.', en: 'Walk atop golden clouds: +40% Speed, +70 HP, +20 ATK.' },
+    qiBonus: 16,
+    gatherBonus: 1,
+    maxStaminaBonus: 40,
+    speedBonus: 40,
+    atkBonus: 20,
+    maxHpBonus: 70,
   },
 };
 
@@ -880,6 +964,66 @@ export const RECIPES: RecipeDef[] = [
     ],
     desc: { vi: 'Tiên ngọc hộ mệnh: +28 Sức Công, +30 Linh Khí, +75 Khí Huyết.', en: 'Immortal Jade: +28 ATK, +30 Qi, +75 Max HP.' },
   },
+  // Linh Tiêu Tiên Sơn — Golden Core Alchemy & Supreme Forge!
+  {
+    id: 'rec_kim_dan_dai_hoan',
+    tab: 'alchemy',
+    resultType: 'item',
+    resultId: 'kim_dan_dai_hoan',
+    resultQty: 1,
+    realmReq: 4,
+    stoneCost: 34,
+    ingredients: [
+      { itemId: 'kim_duong_linh_chi', qty: 2 },
+      { itemId: 'thien_loi_tinh', qty: 1 },
+    ],
+    desc: { vi: 'Tiên đan đỉnh cấp Linh Tiêu Tông: +360 Linh Khí, +180 Khí Huyết, +60 Thể Lực.', en: 'Supreme Cloudspire Elixir: +360 Qi, +180 HP, +60 Stamina.' },
+  },
+  {
+    id: 'rec_linh_tieu_tien_kiem',
+    tab: 'forge',
+    resultType: 'equip',
+    resultId: 'eq_linh_tieu_tien_kiem',
+    resultQty: 1,
+    realmReq: 4,
+    stoneCost: 95,
+    ingredients: [
+      { itemId: 'kim_dan_kiem_tam', qty: 1 },
+      { itemId: 'thien_loi_tinh', qty: 3 },
+      { itemId: 'kim_duong_linh_chi', qty: 2 },
+    ],
+    desc: { vi: 'Thần kiếm Kim Đan: +78 Sức Công, +45 Linh Khí, +80 Khí Huyết.', en: 'Golden Core Sword: +78 ATK, +45 Qi, +80 HP.' },
+  },
+  {
+    id: 'rec_kim_dan_dao_bao',
+    tab: 'forge',
+    resultType: 'equip',
+    resultId: 'eq_kim_dan_dao_bao',
+    resultQty: 1,
+    realmReq: 4,
+    stoneCost: 88,
+    ingredients: [
+      { itemId: 'kim_dan_kiem_tam', qty: 1 },
+      { itemId: 'kim_duong_linh_chi', qty: 3 },
+      { itemId: 'thien_loi_tinh', qty: 2 },
+    ],
+    desc: { vi: 'Tiên bào Kim Đan: +260 Khí Huyết, +135 Thể Lực, +18 Sức Công.', en: 'Golden Core Robe: +260 Max HP, +135 Stamina, +18 ATK.' },
+  },
+  {
+    id: 'rec_van_hai_tien_hai',
+    tab: 'forge',
+    resultType: 'equip',
+    resultId: 'eq_van_hai_tien_hai',
+    resultQty: 1,
+    realmReq: 4,
+    stoneCost: 72,
+    ingredients: [
+      { itemId: 'thien_loi_tinh', qty: 2 },
+      { itemId: 'kim_duong_linh_chi', qty: 2 },
+      { itemId: 'han_ngoc_tinh', qty: 2 },
+    ],
+    desc: { vi: 'Tiên hài đạp mây: +40% Tốc độ, +70 Khí Huyết, +20 Sức Công.', en: 'Cloudsea Boots: +40% Speed, +70 HP, +20 ATK.' },
+  },
 ];
 
 /* =========================================================
@@ -945,7 +1089,7 @@ export const MANUALS: ManualDef[] = [
 ];
 
 /* =========================================================
-   LINH THÚ ĐỒNG HÀNH (SPIRIT COMPANIONS IN 2.5D)
+   LINH THÚ ĐỒNG HÀNH (SPIRIT COMPANIONS IN 2.5D — HAND-PAINTED!)
    ========================================================= */
 export const COMPANIONS: CompanionDef[] = [
   {
@@ -954,6 +1098,7 @@ export const COMPANIONS: CompanionDef[] = [
     role: { vi: 'Tự Nhặt Linh Khí · Hộ Chiến', en: 'Auto-Gather Qi · Combat Assist' },
     desc: { vi: 'Linh hạc trắng bay cạnh nhân vật, tự hút cầu Linh Khí xung quanh & phóng vũ tiên hỗ trợ đánh quái!', en: 'White crane soaring beside you, magnetizing Spirit Qi orbs & firing emerald feather bolts!' },
     color: '#63e8c0',
+    sprite: './art/v240_pet_tieu_hac_tien.png',
     unlockStones: 0,
     orbMagnetBase: 175,
     passiveAtk: 5,
@@ -966,6 +1111,7 @@ export const COMPANIONS: CompanionDef[] = [
     role: { vi: 'Bạo Kích Hồ Hỏa · +Sức Công', en: 'Foxfire Crit · +ATK Boost' },
     desc: { vi: 'Linh hồ ba đuôi nhanh nhẹn, phóng Hồ Hỏa gây sát thương cao & cộng thẳng +12 Sức Công!', en: 'Three-tailed snow fox launching fiery spirit bolts & granting +12 passive ATK!' },
     color: '#f598b6',
+    sprite: './art/v240_pet_bach_linh_ho.png',
     unlockStones: 42,
     unlockItem: { itemId: 'yeu_dan_so_cap', qty: 2 },
     orbMagnetBase: 145,
@@ -979,6 +1125,7 @@ export const COMPANIONS: CompanionDef[] = [
     role: { vi: 'Hồi Khí Huyết · +Linh Khí', en: 'Vitality Regen · +Spirit Qi' },
     desc: { vi: 'Mộc tinh linh tỏa sinh khí dồi dào, hồi +4 Khí Huyết/giây ngay khi giao chiến & tăng +7 Linh Khí!', en: 'Luminous forest sprite restoring +4 HP/sec even during combat & granting +7 Spirit Qi!' },
     color: '#6ce88e',
+    sprite: './art/v240_pet_bic_moc_tinh.png',
     unlockStones: 36,
     unlockItem: { itemId: 'thanh_tam_thao', qty: 3 },
     orbMagnetBase: 160,
@@ -1001,6 +1148,8 @@ export const MARKET_BUY_OFFERS: MarketOfferDef[] = [
   { id: 'mk_tu_kim', itemId: 'tu_kim_sam', qty: 1, priceStones: 16 },
   { id: 'mk_bach_lien', itemId: 'bach_lien_ngoc', qty: 1, priceStones: 28 },
   { id: 'mk_han_ngoc', itemId: 'han_ngoc_tinh', qty: 1, priceStones: 30 },
+  { id: 'mk_kim_duong', itemId: 'kim_duong_linh_chi', qty: 1, priceStones: 45 },
+  { id: 'mk_thien_loi', itemId: 'thien_loi_tinh', qty: 1, priceStones: 48 },
 ];
 
 export const ITEM_SELL_PRICES: Record<string, number> = {
@@ -1017,6 +1166,9 @@ export const ITEM_SELL_PRICES: Record<string, number> = {
   han_ngoc_tinh: 20,
   linh_ngu_ngoc: 26,
   giao_long_noi_dan: 75,
+  kim_duong_linh_chi: 32,
+  thien_loi_tinh: 36,
+  kim_dan_kiem_tam: 120,
 };
 
 /* =========================================================
@@ -1162,6 +1314,28 @@ export const QUESTS: QuestDef[] = [
     rewardQi: 280,
     rewardStones: 110,
     rewardItem: { itemId: 'giao_long_noi_dan', qty: 1 },
+  },
+  {
+    id: 'q_main_11',
+    category: 'main',
+    title: { vi: 'Bái Kiến Trưởng Lão Linh Tiêu', en: 'Salute the Sect Grand Elder' },
+    desc: { vi: 'Đạt Trúc Cơ Sơ Kỳ, truyền tống lên Linh Tiêu Tiên Sơn và bái kiến Trưởng Lão Thanh Vân tại Đại Điện.', en: 'Reach Foundation Early, teleport to Cloudspire Peak, and meet Grand Elder Thanh Vân.' },
+    action: 'visit_elder',
+    target: 1,
+    rewardQi: 320,
+    rewardStones: 130,
+    rewardItem: { itemId: 'kim_dan_dai_hoan', qty: 1 },
+  },
+  {
+    id: 'q_main_12',
+    category: 'main',
+    title: { vi: 'Khiêu Chiến Kim Đan Kiếm Tôn', en: 'Challenge the Sword Sovereign' },
+    desc: { vi: 'Chinh phục Boss Kim Đan Kiếm Tôn tại Kiếm Đỉnh Thí Luyện để đoạt Kim Đan Kiếm Tâm tối thượng!', en: 'Defeat the Golden Core Sword Sovereign atop Sword Peak to claim the Sword Heart!' },
+    action: 'defeat_sword_boss',
+    target: 1,
+    rewardQi: 620,
+    rewardStones: 240,
+    rewardItem: { itemId: 'kim_dan_kiem_tam', qty: 1 },
   },
   // Daily repeatable village, market & martial errands
   {

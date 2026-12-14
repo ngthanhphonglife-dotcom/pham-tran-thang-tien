@@ -11,7 +11,10 @@ export type EnemyVisualKind =
   | 'treant_boss'
   | 'water_serpent'
   | 'jade_tortoise'
-  | 'water_dragon_boss';
+  | 'water_dragon_boss'
+  | 'crane_sentinel'
+  | 'thunder_spirit'
+  | 'sword_sovereign_boss';
 
 export interface HeroSkillKit {
   heroId: HeroId;
@@ -480,6 +483,110 @@ export const ENEMY_SPAWNS: EnemySpawnDef[] = [
     drops: [
       { itemId: 'giao_long_noi_dan', qty: 1 },
       { itemId: 'han_ngoc_tinh', qty: 2 },
+    ],
+  },
+
+  // Linh Tiêu Tiên Sơn — Celestial Sect Sentinels & Golden Core Sword Sovereign Boss!
+  {
+    id: 'lt_hac_khoi_loi_1',
+    regionId: 'linh_tieu_tien_son',
+    visual: 'crane_sentinel',
+    name: { vi: 'Hạc Đạo Khôi Lỗi', en: 'Jade Crane Sentinel' },
+    x: 800,
+    y: 590,
+    maxHp: 420,
+    atk: 24,
+    moveSpeed: 108,
+    aggroRadius: 230,
+    leashRadius: 310,
+    attackRange: 74,
+    attackWindup: 0.6,
+    attackCooldown: 1.55,
+    hostile: true,
+    isBoss: false,
+    bodyRadius: 30,
+    respawnSec: 17,
+    rewardQi: 85,
+    rewardStones: 28,
+    drops: [
+      { itemId: 'thien_loi_tinh', qty: 1 },
+      { itemId: 'yeu_dan_so_cap', qty: 1 },
+    ],
+  },
+  {
+    id: 'lt_hac_khoi_loi_2',
+    regionId: 'linh_tieu_tien_son',
+    visual: 'crane_sentinel',
+    name: { vi: 'Hạc Đạo Khôi Lỗi', en: 'Jade Crane Sentinel' },
+    x: 475,
+    y: 985,
+    maxHp: 420,
+    atk: 24,
+    moveSpeed: 108,
+    aggroRadius: 230,
+    leashRadius: 310,
+    attackRange: 74,
+    attackWindup: 0.6,
+    attackCooldown: 1.55,
+    hostile: true,
+    isBoss: false,
+    bodyRadius: 30,
+    respawnSec: 17,
+    rewardQi: 85,
+    rewardStones: 28,
+    drops: [
+      { itemId: 'thien_loi_tinh', qty: 1 },
+      { itemId: 'kim_duong_linh_chi', qty: 1 },
+    ],
+  },
+  {
+    id: 'lt_loi_van_tinh_1',
+    regionId: 'linh_tieu_tien_son',
+    visual: 'thunder_spirit',
+    name: { vi: 'Lôi Vân Tinh Linh', en: 'Thundercloud Spirit' },
+    x: 1965,
+    y: 675,
+    maxHp: 490,
+    atk: 28,
+    moveSpeed: 98,
+    aggroRadius: 235,
+    leashRadius: 310,
+    attackRange: 84,
+    attackWindup: 0.68,
+    attackCooldown: 1.7,
+    hostile: true,
+    isBoss: false,
+    bodyRadius: 32,
+    respawnSec: 19,
+    rewardQi: 110,
+    rewardStones: 35,
+    drops: [{ itemId: 'thien_loi_tinh', qty: 2 }],
+  },
+  {
+    id: 'lt_boss_kiem_ton',
+    regionId: 'linh_tieu_tien_son',
+    visual: 'sword_sovereign_boss',
+    name: { vi: 'Kim Đan Kiếm Tôn', en: 'Golden Core Sword Sovereign' },
+    title: { vi: 'Kiếm Tôn Kim Đan · Linh Tiêu Đỉnh', en: 'Golden Core Master · Cloudspire Peak' },
+    x: 1900,
+    y: 1025,
+    maxHp: 1350,
+    atk: 38,
+    moveSpeed: 104,
+    aggroRadius: 295,
+    leashRadius: 355,
+    attackRange: 126,
+    attackWindup: 0.82,
+    attackCooldown: 1.95,
+    hostile: true,
+    isBoss: true,
+    bodyRadius: 46,
+    respawnSec: 38,
+    rewardQi: 320,
+    rewardStones: 125,
+    drops: [
+      { itemId: 'kim_dan_kiem_tam', qty: 1 },
+      { itemId: 'thien_loi_tinh', qty: 2 },
     ],
   },
 ];

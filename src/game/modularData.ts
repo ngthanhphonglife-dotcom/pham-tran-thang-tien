@@ -16,7 +16,10 @@ export interface ModularPropDef {
     | 'stone_lantern'
     | 'vm_crystal'
     | 'meditate_mat'
-    | 'lotus_pad';
+    | 'lotus_pad'
+    | 'lotus_pavilion'
+    | 'sect_gate'
+    | 'immortal_hall';
   x: number;
   y: number;
   width: number;
@@ -69,10 +72,14 @@ export interface ModularRegionBlueprint {
   lotusSpots: Array<{ x: number; y: number; scale: number; flipX?: boolean }>;
 }
 
-export type PlayableRegionId = 'thanh_khe_thon' | 'van_moc_son_coc' | 'huyen_ngoc_thuy_cac';
+export type PlayableRegionId =
+  | 'thanh_khe_thon'
+  | 'van_moc_son_coc'
+  | 'huyen_ngoc_thuy_cac'
+  | 'linh_tieu_tien_son';
 
 /**
- * Hand-crafted Modular 2.5D Studio Ghibli Layouts for all 3 playable regions (2400 x 1350 world units).
+ * Hand-crafted Modular 2.5D Studio Ghibli Layouts for all 4 playable regions (2400 x 1350 world units).
  * Every building, bridge, tree, stall, lantern, crystal, and stele is an isolated crisp sprite
  * with automatic Y-sorting, gentle wind sway, grounded shadow, and exact base footprint collision!
  */
@@ -626,18 +633,18 @@ export const MODULAR_BLUEPRINTS: Record<PlayableRegionId, ModularRegionBlueprint
     ],
     props: [
       // === GRAND JADE WATER PAVILIONS & TRÂN BẢO CÁC ===
-      // 1. Floating Jade Water Pavilion (Thủy Các Nổi — NW lakeside)
+      // 1. Floating Jade Water Pavilion (Thủy Các Nổi — NW lakeside, hand-painted Lotus Pavilion!)
       {
-        sprite: 'vm_pavilion',
+        sprite: 'lotus_pavilion',
         x: 865,
-        y: 370,
-        width: 356,
-        shadowRx: 148,
+        y: 382,
+        width: 348,
+        shadowRx: 146,
         shadowRy: 36,
-        solid: { ox: 0, oy: -46, hw: 142, hh: 48 },
+        solid: { ox: 0, oy: -46, hw: 136, hh: 48 },
         glowColor: 0x62f5d8,
-        glowOffsetY: -98,
-        glowRadius: 76,
+        glowOffsetY: -102,
+        glowRadius: 78,
       },
       // 2. Trân Bảo Các Grand Pavilion (East Shore Emporium)
       {
@@ -705,6 +712,208 @@ export const MODULAR_BLUEPRINTS: Record<PlayableRegionId, ModularRegionBlueprint
       { sprite: 'bamboo_clump', x: 2265, y: 745, width: 215, sway: 0.032, swaySpeed: 1.65, shadowRx: 68, shadowRy: 18, solid: { ox: 0, oy: -14, hw: 34, hh: 16 } },
       { sprite: 'bamboo_clump', x: 2275, y: 1125, width: 220, flipX: true, sway: 0.03, swaySpeed: 1.6, shadowRx: 68, shadowRy: 18, solid: { ox: 0, oy: -14, hw: 34, hh: 16 } },
       { sprite: 'bamboo_clump', x: 435, y: 1245, width: 200, sway: 0.03, swaySpeed: 1.55, shadowRx: 64, shadowRy: 18, solid: { ox: 0, oy: -14, hw: 34, hh: 16 } },
+    ],
+  },
+
+  linh_tieu_tien_son: {
+    id: 'linh_tieu_tien_son',
+    baseTile: 'cliff',
+    baseTint: 0xfff0d4,
+    riverTint: 0x9cf0ff,
+    riverFoamColor: 0xfff8dc,
+    waterFlowVy: 34,
+    // Celestial Sky-Spring Channel dividing West Sect Gate / Alchemy Peak from East Grand Immortal Hall & Sword Peak!
+    riverPoly: [
+      [1175, -50],
+      [1425, -50],
+      [1455, 290],
+      [1425, 650],
+      [1455, 1020],
+      [1420, 1400],
+      [1155, 1400],
+      [1125, 1010],
+      [1160, 645],
+      [1135, 285],
+    ],
+    groundPatches: [
+      // Golden-marble sect walkways linking Sơn Môn -> Dược Các -> Cầu Đá -> Đại Điện Kim Đan -> Kiếm Đỉnh Thí Luyện
+      {
+        kind: 'cobble',
+        borderColor: 0xb89652,
+        pts: [
+          [470, 560], [740, 445], [1145, 445], [1155, 550], [790, 560], [505, 675],
+        ],
+      },
+      {
+        kind: 'cobble',
+        borderColor: 0xb89652,
+        pts: [
+          [1435, 445], [1885, 445], [2080, 565], [2090, 915], [1935, 920], [1925, 595], [1760, 550], [1425, 550],
+        ],
+      },
+      {
+        kind: 'cobble',
+        borderColor: 0xb89652,
+        pts: [
+          [295, 760], [450, 760], [470, 1005], [705, 1005], [720, 1110], [325, 1110],
+        ],
+      },
+      {
+        kind: 'cobble',
+        borderColor: 0xb89652,
+        pts: [
+          [920, 960], [1145, 960], [1145, 1065], [920, 1065],
+        ],
+      },
+      {
+        kind: 'cobble',
+        borderColor: 0xb89652,
+        pts: [
+          [1430, 960], [1685, 960], [1695, 1065], [1430, 1065],
+        ],
+      },
+      // 1. Sơn Môn Linh Tiêu (West Teleport & Mountain Gate Terrace)
+      {
+        kind: 'cobble',
+        borderColor: 0xc29c4e,
+        pts: [
+          [180, 505], [540, 505], [570, 650], [530, 795], [195, 795], [155, 650],
+        ],
+      },
+      // 2. Dược Các Kim Đan (NW Alchemy & Elixir Terrace)
+      {
+        kind: 'cobble',
+        borderColor: 0xc29c4e,
+        pts: [
+          [655, 290], [1085, 290], [1100, 535], [640, 535],
+        ],
+      },
+      // 3. Tiên Trì Vân Hải (SW Cloud Lotus Pool Terrace)
+      {
+        kind: 'cobble',
+        borderColor: 0xc29c4e,
+        pts: [
+          [535, 915], [990, 915], [1005, 1185], [520, 1185],
+        ],
+      },
+      // 4. Đại Điện Kim Đan Tông (NE Grand Sect Hall Plaza)
+      {
+        kind: 'cobble',
+        borderColor: 0xc29c4e,
+        pts: [
+          [1545, 305], [2195, 305], [2210, 595], [1535, 595],
+        ],
+      },
+      // 5. Kiếm Đỉnh Thí Luyện (SE Boss Arena — Kim Đan Kiếm Tôn!)
+      {
+        kind: 'cliff',
+        borderColor: 0x9e7d3a,
+        pts: [
+          [1605, 855], [2200, 855], [2220, 1195], [1590, 1195],
+        ],
+      },
+    ],
+    bridges: [
+      {
+        kind: 'stone',
+        x: 1290,
+        y: 495,
+        width: 390,
+        deck: { x: 1095, y: 446, w: 390, h: 98 },
+        railBaseY: 536,
+      },
+      {
+        kind: 'stone',
+        x: 1288,
+        y: 1010,
+        width: 390,
+        deck: { x: 1095, y: 960, w: 390, h: 98 },
+        railBaseY: 1048,
+      },
+    ],
+    lotusSpots: [
+      { x: 1245, y: 200, scale: 0.96 },
+      { x: 1365, y: 310, scale: 1.02, flipX: true },
+      { x: 1250, y: 730, scale: 1.04 },
+      { x: 1355, y: 820, scale: 0.92, flipX: true },
+      { x: 1240, y: 1210, scale: 1.0 },
+    ],
+    props: [
+      // === GRAND CELESTIAL SECT ARCHITECTURE (100% HAND-PAINTED!) ===
+      // 1. Grand Celestial Mountain Archway Gate (Cổng Sơn Môn Linh Tiêu — NW of Teleport Plaza)
+      {
+        sprite: 'sect_gate',
+        x: 360,
+        y: 485,
+        width: 330,
+        shadowRx: 138,
+        shadowRy: 34,
+        solid: { ox: 0, oy: -38, hw: 122, hh: 36 },
+        glowColor: 0x7ef7d4,
+        glowOffsetY: -108,
+        glowRadius: 82,
+      },
+      // 2. Dược Các Kim Đan Pavilion (NW Alchemy Sanctuary)
+      {
+        sprite: 'lotus_pavilion',
+        x: 870,
+        y: 382,
+        width: 340,
+        shadowRx: 142,
+        shadowRy: 36,
+        solid: { ox: 0, oy: -46, hw: 132, hh: 46 },
+        glowColor: 0xffe486,
+        glowOffsetY: -102,
+        glowRadius: 76,
+      },
+      // 3. Đại Điện Kim Đan Tông (NE Grand Golden Core Immortal Hall!)
+      {
+        sprite: 'immortal_hall',
+        x: 1875,
+        y: 395,
+        width: 410,
+        shadowRx: 175,
+        shadowRy: 42,
+        solid: { ox: 0, oy: -54, hw: 162, hh: 54 },
+        glowColor: 0xffe078,
+        glowOffsetY: -115,
+        glowRadius: 96,
+      },
+      // 4. Tiên Trì Vân Hải Meditation Sanctum (SW Lotus Dais)
+      {
+        sprite: 'meditate_mat',
+        x: 765,
+        y: 1055,
+        width: 148,
+        flatOnGround: true,
+      },
+      { sprite: 'ancient_stele', x: 615, y: 970, width: 132, shadowRx: 44, shadowRy: 15, solid: { ox: 0, oy: -18, hw: 32, hh: 20 }, glowColor: 0xffe482, glowOffsetY: -82, glowRadius: 62 },
+      { sprite: 'ancient_stele', x: 920, y: 970, width: 132, flipX: true, shadowRx: 44, shadowRy: 15, solid: { ox: 0, oy: -18, hw: 32, hh: 20 }, glowColor: 0xffe482, glowOffsetY: -82, glowRadius: 62 },
+
+      // 5. Kiếm Đỉnh Thí Luyện — Boss Arena (4 Runed Sword-Steles & Golden-Cyan Thunder Crystals!)
+      { sprite: 'meditate_mat', x: 1900, y: 1025, width: 160, flatOnGround: true },
+      { sprite: 'ancient_stele', x: 1685, y: 930, width: 146, flipX: true, shadowRx: 48, shadowRy: 16, solid: { ox: 0, oy: -18, hw: 36, hh: 20 }, glowColor: 0xffe478, glowOffsetY: -86, glowRadius: 68 },
+      { sprite: 'ancient_stele', x: 2115, y: 930, width: 146, shadowRx: 48, shadowRy: 16, solid: { ox: 0, oy: -18, hw: 36, hh: 20 }, glowColor: 0xffe478, glowOffsetY: -86, glowRadius: 68 },
+      { sprite: 'vm_crystal', x: 1680, y: 1145, width: 128, shadowRx: 44, shadowRy: 15, solid: { ox: 0, oy: -14, hw: 32, hh: 18 }, glowColor: 0x72f0ff, glowOffsetY: -60, glowRadius: 76 },
+      { sprite: 'vm_crystal', x: 2120, y: 1145, width: 128, flipX: true, shadowRx: 44, shadowRy: 15, solid: { ox: 0, oy: -14, hw: 32, hh: 18 }, glowColor: 0x72f0ff, glowOffsetY: -60, glowRadius: 76 },
+
+      // 6. Luminous Thunder-Jade Crystals & Carved Stone Lanterns
+      { sprite: 'vm_crystal', x: 195, y: 565, width: 118, shadowRx: 40, shadowRy: 14, solid: { ox: 0, oy: -14, hw: 30, hh: 18 }, glowColor: 0xffe684, glowOffsetY: -56, glowRadius: 70 },
+      { sprite: 'vm_crystal', x: 525, y: 565, width: 118, flipX: true, shadowRx: 40, shadowRy: 14, solid: { ox: 0, oy: -14, hw: 30, hh: 18 }, glowColor: 0x72f0ff, glowOffsetY: -56, glowRadius: 70 },
+      { sprite: 'stone_lantern', x: 215, y: 745, width: 70, shadowRx: 24, shadowRy: 9, solid: { ox: 0, oy: -10, hw: 18, hh: 12 }, glowColor: 0xffe48a, glowOffsetY: -66, glowRadius: 62 },
+      { sprite: 'stone_lantern', x: 510, y: 745, width: 70, shadowRx: 24, shadowRy: 9, solid: { ox: 0, oy: -10, hw: 18, hh: 12 }, glowColor: 0xffe48a, glowOffsetY: -66, glowRadius: 62 },
+      { sprite: 'stone_lantern', x: 1580, y: 465, width: 70, shadowRx: 24, shadowRy: 9, solid: { ox: 0, oy: -10, hw: 18, hh: 12 }, glowColor: 0xffe48a, glowOffsetY: -66, glowRadius: 64 },
+      { sprite: 'stone_lantern', x: 2155, y: 465, width: 70, shadowRx: 24, shadowRy: 9, solid: { ox: 0, oy: -10, hw: 18, hh: 12 }, glowColor: 0xffe48a, glowOffsetY: -66, glowRadius: 64 },
+
+      // 7. Golden Autumn Immortal Trees, Blooming Peach Trees & Jade Pines framing the Summit!
+      { sprite: 'gold_tree', x: 145, y: 360, width: 265, sway: 0.022, swaySpeed: 1.35, shadowRx: 88, shadowRy: 24, solid: { ox: 0, oy: -18, hw: 28, hh: 18 } },
+      { sprite: 'peach_tree', x: 585, y: 260, width: 245, flipX: true, sway: 0.024, swaySpeed: 1.45, shadowRx: 82, shadowRy: 22, solid: { ox: 0, oy: -18, hw: 26, hh: 18 } },
+      { sprite: 'gold_tree', x: 1530, y: 235, width: 255, sway: 0.022, swaySpeed: 1.3, shadowRx: 86, shadowRy: 24, solid: { ox: 0, oy: -18, hw: 28, hh: 18 } },
+      { sprite: 'gold_tree', x: 2260, y: 335, width: 265, flipX: true, sway: 0.023, swaySpeed: 1.4, shadowRx: 88, shadowRy: 24, solid: { ox: 0, oy: -18, hw: 28, hh: 18 } },
+      { sprite: 'peach_tree', x: 175, y: 1045, width: 245, sway: 0.025, swaySpeed: 1.4, shadowRx: 82, shadowRy: 22, solid: { ox: 0, oy: -18, hw: 26, hh: 18 } },
+      { sprite: 'jade_tree', x: 1020, y: 740, width: 220, flipX: true, sway: 0.022, swaySpeed: 1.3, shadowRx: 74, shadowRy: 20, solid: { ox: 0, oy: -16, hw: 24, hh: 16 } },
+      { sprite: 'gold_tree', x: 2265, y: 745, width: 235, sway: 0.024, swaySpeed: 1.45, shadowRx: 78, shadowRy: 20, solid: { ox: 0, oy: -16, hw: 26, hh: 16 } },
+      { sprite: 'bamboo_clump', x: 2275, y: 1125, width: 220, flipX: true, sway: 0.03, swaySpeed: 1.6, shadowRx: 68, shadowRy: 18, solid: { ox: 0, oy: -14, hw: 34, hh: 16 } },
     ],
   },
 };

@@ -125,13 +125,56 @@ export class WorldStage {
       'meditate_mat',
     ] as const;
 
-    const propTextures = await Promise.all(
-      propKeys.map((k) => Assets.load<Texture>(`./art/mod_${k}.png`))
-    );
+    const [
+      propTextures,
+      lotusPavilionTex,
+      sectGateTex,
+      immortalHallTex,
+      npcGrandElder,
+      npcAlchemyMaster,
+      npcSeniorBrother,
+      mobDummy,
+      mobLeafSpirit,
+      mobJadeGolem,
+      mobTreantBoss,
+      mobWaterSerpent,
+      mobJadeTortoise,
+      mobWaterDragonBoss,
+      mobCraneSentinel,
+      mobThunderSpirit,
+      mobSwordSovereignBoss,
+      petCrane,
+      petFox,
+      petSprite,
+    ] = await Promise.all([
+      Promise.all(propKeys.map((k) => Assets.load<Texture>(`./art/mod_${k}.png`))),
+      Assets.load<Texture>('./art/v240_prop_lotus_pavilion.png'),
+      Assets.load<Texture>('./art/v240_prop_sect_gate.png'),
+      Assets.load<Texture>('./art/v240_prop_immortal_hall.png'),
+      Assets.load<Texture>('./art/v240_npc_grand_elder.png'),
+      Assets.load<Texture>('./art/v240_npc_alchemy_master.png'),
+      Assets.load<Texture>('./art/v240_npc_senior_brother.png'),
+      Assets.load<Texture>('./art/v240_mob_wooden_dummy.png'),
+      Assets.load<Texture>('./art/v240_mob_leaf_spirit.png'),
+      Assets.load<Texture>('./art/v240_mob_jade_golem.png'),
+      Assets.load<Texture>('./art/v240_boss_treant.png'),
+      Assets.load<Texture>('./art/v240_mob_water_serpent.png'),
+      Assets.load<Texture>('./art/v240_mob_jade_tortoise.png'),
+      Assets.load<Texture>('./art/v240_boss_water_dragon.png'),
+      Assets.load<Texture>('./art/v240_mob_crane_sentinel.png'),
+      Assets.load<Texture>('./art/v240_mob_thunder_spirit.png'),
+      Assets.load<Texture>('./art/v240_boss_sword_sovereign.png'),
+      Assets.load<Texture>('./art/v240_pet_tieu_hac_tien.png'),
+      Assets.load<Texture>('./art/v240_pet_bach_linh_ho.png'),
+      Assets.load<Texture>('./art/v240_pet_bic_moc_tinh.png'),
+    ]);
     const props: Record<string, Texture> = {};
     propKeys.forEach((k, idx) => {
       props[k] = propTextures[idx];
     });
+    props.lotus_pavilion = lotusPavilionTex;
+    props.sect_gate = sectGateTex;
+    props.immortal_hall = immortalHallTex;
     onProgress?.(94);
 
     const pack: VillageAssetPack = {
@@ -145,8 +188,28 @@ export class WorldStage {
       npcDuocSu,
       npcTraChu,
       npcChuSap,
+      npcGrandElder,
+      npcAlchemyMaster,
+      npcSeniorBrother,
       craneFrames: [crane1, crane2, crane3, crane4, crane5, crane6],
       props,
+      enemies: {
+        dummy: mobDummy,
+        leaf_spirit: mobLeafSpirit,
+        jade_golem: mobJadeGolem,
+        treant_boss: mobTreantBoss,
+        water_serpent: mobWaterSerpent,
+        jade_tortoise: mobJadeTortoise,
+        water_dragon_boss: mobWaterDragonBoss,
+        crane_sentinel: mobCraneSentinel,
+        thunder_spirit: mobThunderSpirit,
+        sword_sovereign_boss: mobSwordSovereignBoss,
+      },
+      companions: {
+        tieu_hac_tien: petCrane,
+        bach_linh_ho: petFox,
+        bic_moc_tinh: petSprite,
+      },
     };
 
     this.village = new VillageWorld(this.heroAnims.get('diep_van_sinh')!, pack);
@@ -177,7 +240,7 @@ export class WorldStage {
     this.village.snapCamera(this.app.screen.width, this.app.screen.height);
   }
 
-  teleportRegion(regionId: 'thanh_khe_thon' | 'van_moc_son_coc' | 'huyen_ngoc_thuy_cac'): void {
+  teleportRegion(regionId: RegionId): void {
     if (!this.village) return;
     this.village.switchRegion(regionId, this.app.screen.width, this.app.screen.height);
   }

@@ -574,18 +574,24 @@ function drawMinimap(state: VillageHudState): void {
   const sx = w / state.worldW;
   const sy = h / state.worldH;
   const regKey: PlayableRegionId =
-    state.regionId === 'huyen_ngoc_thuy_cac'
-      ? 'huyen_ngoc_thuy_cac'
-      : state.regionId === 'van_moc_son_coc'
-        ? 'van_moc_son_coc'
-        : 'thanh_khe_thon';
+    state.regionId === 'linh_tieu_tien_son'
+      ? 'linh_tieu_tien_son'
+      : state.regionId === 'huyen_ngoc_thuy_cac'
+        ? 'huyen_ngoc_thuy_cac'
+        : state.regionId === 'van_moc_son_coc'
+          ? 'van_moc_son_coc'
+          : 'thanh_khe_thon';
   const bp = MODULAR_BLUEPRINTS[regKey];
 
   ctx.clearRect(0, 0, w, h);
 
-  // Warm hand-painted Xianxia antique parchment meadow/lake wash (harmonizes with Màn 1-4 scrolls!)
+  // Warm hand-painted Xianxia antique parchment meadow/lake/summit wash (harmonizes with Màn 1-4 scrolls!)
   const bgGrad = ctx.createLinearGradient(0, 0, w, h);
-  if (regKey === 'huyen_ngoc_thuy_cac') {
+  if (regKey === 'linh_tieu_tien_son') {
+    bgGrad.addColorStop(0, '#f4e4bc');
+    bgGrad.addColorStop(0.5, '#e5cf9c');
+    bgGrad.addColorStop(1, '#d3b87e');
+  } else if (regKey === 'huyen_ngoc_thuy_cac') {
     bgGrad.addColorStop(0, '#c0e2dc');
     bgGrad.addColorStop(0.5, '#9ed0cc');
     bgGrad.addColorStop(1, '#84b9ba');
@@ -633,7 +639,7 @@ function drawMinimap(state: VillageHudState): void {
     else ctx.lineTo(px * sx, py * sy);
   });
   ctx.closePath();
-  ctx.fillStyle = regKey === 'huyen_ngoc_thuy_cac' ? '#58c9ca' : '#68ccc6';
+  ctx.fillStyle = regKey === 'huyen_ngoc_thuy_cac' ? '#58c9ca' : regKey === 'linh_tieu_tien_son' ? '#7cd8f0' : '#68ccc6';
   ctx.fill();
   ctx.strokeStyle = '#3a7f78';
   ctx.lineWidth = 1.2;
@@ -651,9 +657,26 @@ function drawMinimap(state: VillageHudState): void {
   // Modular buildings & soft watercolor tree canopies
   for (const prop of bp.props) {
     if (prop.flatOnGround) continue;
-    const isBuilding = ['cottage', 'apothecary', 'teahouse', 'vm_pavilion', 'market_stall'].includes(prop.sprite);
+    const isBuilding = [
+      'cottage',
+      'apothecary',
+      'teahouse',
+      'vm_pavilion',
+      'market_stall',
+      'lotus_pavilion',
+      'sect_gate',
+      'immortal_hall',
+    ].includes(prop.sprite);
     if (isBuilding) {
-      ctx.fillStyle = prop.sprite === 'apothecary' || prop.sprite === 'vm_pavilion' ? '#2e7c68' : '#c67d3d';
+      ctx.fillStyle =
+        prop.sprite === 'apothecary' ||
+        prop.sprite === 'vm_pavilion' ||
+        prop.sprite === 'lotus_pavilion' ||
+        prop.sprite === 'immortal_hall'
+          ? '#2e7c68'
+          : prop.sprite === 'sect_gate'
+            ? '#e5d4a0'
+            : '#c67d3d';
       ctx.strokeStyle = '#3e1e0a';
       ctx.lineWidth = 1;
       const bw = Math.max(8, prop.width * sx * 0.72);
@@ -1049,9 +1072,9 @@ function renderPetsTab(): void {
     const row = document.createElement('div');
     row.className = 'rpg-card-row';
     row.innerHTML = `
+      <img src="${pet.sprite}" alt="${bi(pet.name)}" style="width:46px;height:46px;object-fit:contain;flex-shrink:0;border-radius:10px;background:rgba(92,54,24,0.12);border:1.5px solid rgba(180,132,62,0.55);padding:3px;">
       <div class="rpg-card-copy">
         <div class="rpg-card-title">
-          <span class="item-dot" style="background:${pet.color};"></span>
           ${bi(pet.name)} ${owned ? `<span>Lv.${lv}/5</span>` : ''}
         </div>
         <p class="rpg-card-desc"><strong>${bi(pet.role)}</strong> — ${bi(pet.desc)}</p>
@@ -1705,6 +1728,9 @@ async function boot(): Promise<void> {
         if (def.id === 'hn_boss_giao_vuong') {
           recordQuestAction('defeat_water_boss', 1);
         }
+        if (def.id === 'lt_boss_kiem_ton') {
+          recordQuestAction('defeat_sword_boss', 1);
+        }
         village.spawnWorldFloat(UI_TEXT.bossDefeatedBanner(bi(def.name)), 0xffe484, -158);
       }
       addRewards(qiTotal, def.rewardStones, 0, parts.join(' · '));
@@ -2071,6 +2097,7 @@ async function boot(): Promise<void> {
       stage.teleportRegion(target.id as PlayableRegionId);
       if (target.id === 'van_moc_son_coc') recordQuestAction('visit_van_moc', 1);
       if (target.id === 'huyen_ngoc_thuy_cac') recordQuestAction('visit_huyen_ngoc', 1);
+      if (target.id === 'linh_tieu_tien_son') recordQuestAction('visit_linh_tieu', 1);
       audioEngine.playUiJadeConfirm();
       okHaptic();
       lastZoneId = '';
