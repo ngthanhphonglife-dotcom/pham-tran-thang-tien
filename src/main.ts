@@ -34,6 +34,10 @@ import {
   createDefaultRpgState,
   ensureRpgState,
   getActiveTrackedQuest,
+  getEquipIcon,
+  getHeroSkillIcon,
+  getItemIcon,
+  getManualIcon,
 } from './game/rpgSystems';
 
 interface PlayerProfile {
@@ -81,6 +85,9 @@ let activeGearTab: 'equip' | 'manuals' | 'pets' = 'equip';
 let activeCraftTab: 'alchemy' | 'forge' = 'alchemy';
 let activeMarketTab: 'buy' | 'sell' = 'buy';
 let selectedWorldRegion: RegionId = 'thanh_khe_thon';
+let lastEquippedSlot: EquipSlot | null = null;
+let craftFxRevealTimer: number | null = null;
+let craftFxHideTimer: number | null = null;
 
 function loadProfile(): PlayerProfile | null {
   try {
@@ -181,9 +188,63 @@ function syncCombatSkillLabels(): void {
   const atkEl = document.getElementById('atk-label');
   const ultEl = document.getElementById('ult-label');
   const artEl = document.getElementById('art-label');
+  const atkImg = document.getElementById('atk-skill-img') as HTMLImageElement | null;
   if (atkEl) atkEl.textContent = bi(kit.basicShort);
   if (ultEl) ultEl.textContent = bi(kit.ultShort);
   if (artEl) artEl.textContent = bi(kit.artShort);
+  if (atkImg) atkImg.src = getHeroSkillIcon(heroId);
+}
+
+function hideCraftFx(): void {
+  if (craftFxRevealTimer !== null) {
+    window.clearTimeout(craftFxRevealTimer);
+    craftFxRevealTimer = null;
+  }
+  if (craftFxHideTimer !== null) {
+    window.clearTimeout(craftFxHideTimer);
+    craftFxHideTimer = null;
+  }
+  const fxStage = document.getElementById('craft-fx-stage');
+  if (fxStage) {
+    fxStage.classList.remove('active', 'revealed');
+    fxStage.setAttribute('aria-hidden', 'true');
+  }
+}
+
+function playCraftFx(iconSrc: string, tier: 0 | 1 | 2 | 3, title: string, isForge: boolean): void {
+  const fxStage = document.getElementById('craft-fx-stage');
+  if (!fxStage) return;
+  hideCraftFx();
+
+  fxStage.classList.add('active');
+  fxStage.setAttribute('aria-hidden', 'false');
+
+  craftFxRevealTimer = window.setTimeout(() => {
+    craftFxRevealTimer = null;
+    const itemImg = document.getElementById('craft-fx-item-img') as HTMLImageElement | null;
+    const frame = document.getElementById('craft-fx-frame');
+    const banner = document.getElementById('craft-fx-banner');
+    const nameEl = document.getElementById('craft-fx-name');
+    if (itemImg) itemImg.src = iconSrc;
+    if (frame) frame.className = `item-art-frame t${tier} craft-fx-big-frame`;
+    if (banner) {
+      banner.textContent = isForge
+        ? getLang() === 'en'
+          ? 'Artifact Forged!'
+          : 'Rèn Pháp Khí Thành Công!'
+        : getLang() === 'en'
+          ? 'Elixir Refined!'
+          : 'Luyện Đan Thành Công!';
+    }
+    if (nameEl) nameEl.textContent = title;
+    fxStage.classList.add('revealed');
+    audioEngine.playUiJadeConfirm();
+    okHaptic();
+
+    craftFxHideTimer = window.setTimeout(() => {
+      hideCraftFx();
+    }, 1500);
+  }, 560);
 }
 
 function applyGearToWorld(): void {
@@ -982,12 +1043,16 @@ function renderManualsTab(): void {
     const stoneCol = stonesOk ? '#1d7557' : '#a6382b';
     const qiCol = qiOk ? '#1d7557' : '#a6382b';
 
+    const manualTier = lv >= 4 ? 3 : lv >= 2 ? 2 : 1;
     const row = document.createElement('div');
     row.className = 'rpg-card-row';
     row.innerHTML = `
+      <div class="item-art-frame t${manualTier}">
+        <img src="${getManualIcon(m.id)}" alt="">
+      </div>
       <div class="rpg-card-copy">
         <div class="rpg-card-title">
-          <span class="tier-pill t${lv >= 4 ? 3 : lv >= 2 ? 2 : 1}">Tầng ${lv}/${m.maxLevel}</span>
+          <span class="tier-pill t${manualTier}">Tầng ${lv}/${m.maxLevel}</span>
           ${bi(m.name)}
         </div>
         <p class="rpg-card-desc">${bi(m.desc)}</p>
@@ -1069,10 +1134,13 @@ function renderPetsTab(): void {
       metaHtml += ` · ${getLang() === 'en' ? 'Train' : 'Bồi dưỡng'}: ${foodLabel}`;
     }
 
+    const petTier = lv >= 4 ? 3 : lv >= 2 ? 2 : 1;
     const row = document.createElement('div');
     row.className = 'rpg-card-row';
     row.innerHTML = `
-      <img src="${pet.sprite}" alt="${bi(pet.name)}" style="width:46px;height:46px;object-fit:contain;flex-shrink:0;border-radius:10px;background:rgba(92,54,24,0.12);border:1.5px solid rgba(180,132,62,0.55);padding:3px;">
+      <div class="item-art-frame t${petTier}">
+        <img src="${pet.sprite}" alt="${bi(pet.name)}">
+      </div>
       <div class="rpg-card-copy">
         <div class="rpg-card-title">
           ${bi(pet.name)} ${owned ? `<span>Lv.${lv}/5</span>` : ''}
@@ -1203,13 +1271,21 @@ function renderGearModal(): void {
     const eqId = rpg.equipped[s];
     const eq = eqId ? EQUIP_CATALOG[eqId] : null;
     const box = document.createElement('div');
-    box.className = 'gear-slot-box' + (eq ? ' filled' : '');
+    box.className =
+      'gear-slot-box' + (eq ? ' filled' : '') + (lastEquippedSlot === s ? ' just-equipped' : '');
+    const icoHtml = eq
+      ? `<div class="item-art-frame t${eq.tier}"><img src="${getEquipIcon(eq.id)}" alt=""></div>`
+      : `<div class="gear-slot-empty-ico">✦</div>`;
     box.innerHTML = `
-      <span class="gear-slot-lbl">${bi(SLOT_NAMES[s])}</span>
-      <span class="gear-slot-val">${eq ? bi(eq.name) : '—'}</span>
+      ${icoHtml}
+      <div class="gear-slot-text">
+        <span class="gear-slot-lbl">${bi(SLOT_NAMES[s])}</span>
+        <span class="gear-slot-val">${eq ? bi(eq.name) : '—'}</span>
+      </div>
     `;
     slotsGrid.appendChild(box);
   }
+  lastEquippedSlot = null;
 
   const b = computeGearBonuses(rpg);
   $('gear-bonus-bar').innerHTML = `
@@ -1235,6 +1311,9 @@ function renderGearModal(): void {
     const row = document.createElement('div');
     row.className = 'rpg-card-row';
     row.innerHTML = `
+      <div class="item-art-frame t${eq.tier}">
+        <img src="${getEquipIcon(eq.id)}" alt="">
+      </div>
       <div class="rpg-card-copy">
         <div class="rpg-card-title">
           <span class="tier-pill t${eq.tier}">${bi(TIER_NAMES[eq.tier])}</span>
@@ -1252,10 +1331,12 @@ function renderGearModal(): void {
     if (!isEquipped) {
       btn.addEventListener('click', () => {
         rpg.equipped[eq.slot] = eq.id;
+        lastEquippedSlot = eq.slot;
         applyGearToWorld();
         recordQuestAction('equip_any', 1);
         audioEngine.playUiJadeConfirm();
         okHaptic();
+        stage.getVillage()?.triggerInteractEffect(0xffe484);
         saveProfile();
         renderHub();
         renderGearModal();
@@ -1274,9 +1355,11 @@ function renderGearModal(): void {
     const row = document.createElement('div');
     row.className = 'rpg-card-row';
     row.innerHTML = `
+      <div class="item-art-frame t${def.tier}">
+        <img src="${getItemIcon(itemId)}" alt="">
+      </div>
       <div class="rpg-card-copy">
         <div class="rpg-card-title">
-          <span class="item-dot" style="background:${def.color};"></span>
           ${bi(def.name)} <span>×${qty}</span>
         </div>
         <p class="rpg-card-desc">${bi(def.desc)}</p>
@@ -1333,9 +1416,11 @@ function renderMarketModal(): void {
       const row = document.createElement('div');
       row.className = 'rpg-card-row';
       row.innerHTML = `
+        <div class="item-art-frame t${def.tier}">
+          <img src="${getItemIcon(offer.itemId)}" alt="">
+        </div>
         <div class="rpg-card-copy">
           <div class="rpg-card-title">
-            <span class="item-dot" style="background:${def.color};"></span>
             ${bi(def.name)} ×${offer.qty} <span>(${getLang() === 'en' ? 'Bag' : 'Túi'}: ${ownedQty})</span>
           </div>
           <p class="rpg-card-desc">${bi(def.desc)}</p>
@@ -1380,9 +1465,11 @@ function renderMarketModal(): void {
       const row = document.createElement('div');
       row.className = 'rpg-card-row';
       row.innerHTML = `
+        <div class="item-art-frame t${def.tier}">
+          <img src="${getItemIcon(itemId)}" alt="">
+        </div>
         <div class="rpg-card-copy">
           <div class="rpg-card-title">
-            <span class="item-dot" style="background:${def.color};"></span>
             ${bi(def.name)} <span>×${qty}</span>
           </div>
           <p class="rpg-card-desc">${bi(def.desc)}</p>
@@ -1441,6 +1528,8 @@ function renderCraftModal(): void {
       rec.resultType === 'equip'
         ? EQUIP_CATALOG[rec.resultId].tier
         : ITEMS[rec.resultId].tier;
+    const iconSrc =
+      rec.resultType === 'equip' ? getEquipIcon(rec.resultId) : getItemIcon(rec.resultId);
 
     const ingHtml = rec.ingredients
       .map((ing) => {
@@ -1455,6 +1544,9 @@ function renderCraftModal(): void {
     const row = document.createElement('div');
     row.className = 'rpg-card-row';
     row.innerHTML = `
+      <div class="item-art-frame t${tier}">
+        <img src="${iconSrc}" alt="">
+      </div>
       <div class="rpg-card-copy">
         <div class="rpg-card-title">
           <span class="tier-pill t${tier}">${bi(TIER_NAMES[tier])}</span>
@@ -1494,6 +1586,7 @@ function renderCraftModal(): void {
           const curId = rpg.equipped[eq.slot];
           if (!curId || EQUIP_CATALOG[curId].tier < eq.tier) {
             rpg.equipped[eq.slot] = eq.id;
+            lastEquippedSlot = eq.slot;
             applyGearToWorld();
             recordQuestAction('equip_any', 1);
           }
@@ -1502,12 +1595,14 @@ function renderCraftModal(): void {
           addItemToBag(rec.resultId, rec.resultQty);
           recordQuestAction('craft_pill', 1);
         }
-        audioEngine.playUiJadeConfirm();
-        okHaptic();
+        audioEngine.playUiWoodClick();
+        tapHaptic();
         stage.getVillage()?.spawnWorldFloat(`+${title}`, 0x9ef5c8);
+        stage.getVillage()?.triggerInteractEffect(0xffe484);
         saveProfile();
         renderHub();
         renderCraftModal();
+        playCraftFx(iconSrc, tier, title, rec.tab === 'forge');
       });
     }
 
@@ -1575,6 +1670,7 @@ function renderWorldMapModal(): void {
 }
 
 function closeAllRpgModals(): void {
+  hideCraftFx();
   $('modal-quests').classList.remove('open');
   $('modal-gear').classList.remove('open');
   $('modal-craft').classList.remove('open');
@@ -2048,8 +2144,12 @@ async function boot(): Promise<void> {
     tapHaptic();
   });
   $('btn-close-craft').addEventListener('click', () => {
+    hideCraftFx();
     audioEngine.playUiWoodClick();
     $('modal-craft').classList.remove('open');
+  });
+  $('craft-fx-stage').addEventListener('click', () => {
+    hideCraftFx();
   });
   document.querySelectorAll<HTMLButtonElement>('#craft-tabs .rpg-tab-btn').forEach((btn) => {
     btn.addEventListener('click', () => {

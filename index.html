@@ -426,11 +426,7 @@
                 <circle cx="4" cy="36" r="3" fill="#ffe794" stroke="#50260a" stroke-width="0.9"/>
                 <circle cx="68" cy="36" r="3" fill="#ffe794" stroke="#50260a" stroke-width="0.9"/>
               </svg>
-              <svg class="orb-svg orb-wind-svg" viewBox="0 0 28 24" aria-hidden="true">
-                <path d="M3 9H17.5C19.8 9 21.4 7.5 21.4 5.5C21.4 3.6 19.8 2.2 17.8 2.2C16.2 2.2 15 3.1 14.6 4.4" fill="none" stroke="url(#hudGoldGrad)" stroke-width="3" stroke-linecap="round"/>
-                <path d="M2 14H21.2C23.4 14 25 15.5 25 17.4C25 19.3 23.4 20.8 21.3 20.8C19.8 20.8 18.6 19.9 18.2 18.7" fill="none" stroke="url(#hudGoldGrad)" stroke-width="3" stroke-linecap="round"/>
-                <path d="M6 18.5H13.5" fill="none" stroke="url(#hudGoldGrad)" stroke-width="2.6" stroke-linecap="round"/>
-              </svg>
+              <img class="orb-art-icon orb-art-sm" src="./art/v250_ico_sk_dash.png" alt="" aria-hidden="true">
               <span id="dash-label" class="orb-lbl">Khinh Công</span>
             </button>
           </div>
@@ -440,16 +436,14 @@
             <button type="button" id="btn-art" class="wood-act-orb orb-art" aria-label="Hộ Thể">
               <span id="art-cd-fill" class="dash-cd-fill"></span>
               <span id="art-cd-num" class="orb-cd-num"></span>
+              <span class="orb-ready-halo halo-jade" aria-hidden="true"></span>
               <svg class="orb-ring-art" viewBox="0 0 72 72" aria-hidden="true">
                 <circle cx="36" cy="36" r="32" fill="url(#hudArtOrb)" stroke="url(#hudGoldGrad)" stroke-width="3.6"/>
                 <circle cx="36" cy="36" r="27.5" fill="none" stroke="rgba(220,255,244,0.55)" stroke-width="1.1"/>
                 <circle cx="36" cy="4" r="3" fill="#7ef7d6" stroke="#3c1a06" stroke-width="0.8"/>
                 <circle cx="36" cy="68" r="3" fill="#7ef7d6" stroke="#3c1a06" stroke-width="0.8"/>
               </svg>
-              <svg class="orb-svg orb-art-svg" viewBox="0 0 28 28" aria-hidden="true">
-                <path d="M14 3L23 7V14.2C23 19.2 19.2 23 14 25C8.8 23 5 19.2 5 14.2V7Z" fill="url(#hudGoldGrad)" stroke="#244a3c" stroke-width="1.3"/>
-                <polygon points="14,8.5 17.5,14 14,19.5 10.5,14" fill="#e6fff7"/>
-              </svg>
+              <img class="orb-art-icon orb-art-md" src="./art/v250_ico_sk_ward.png" alt="" aria-hidden="true">
               <span id="art-label" class="orb-lbl">Hộ Thể</span>
             </button>
 
@@ -457,6 +451,7 @@
             <button type="button" id="btn-ult" class="wood-act-orb orb-ult" aria-label="Tuyệt Chiêu">
               <span id="ult-cd-fill" class="dash-cd-fill"></span>
               <span id="ult-cd-num" class="orb-cd-num"></span>
+              <span class="orb-ready-halo halo-ult" aria-hidden="true"></span>
               <svg class="orb-ring-art" viewBox="0 0 72 72" aria-hidden="true">
                 <circle cx="36" cy="36" r="32" fill="url(#hudUltOrb)" stroke="url(#hudGoldGrad)" stroke-width="3.8"/>
                 <circle cx="36" cy="36" r="27.5" fill="none" stroke="rgba(255,235,172,0.58)" stroke-width="1.1"/>
@@ -465,14 +460,11 @@
                 <polygon points="2,36 7,33 11,36 7,39" fill="#ffe694" stroke="#4a1e08" stroke-width="0.8"/>
                 <polygon points="61,36 65,33 70,36 65,39" fill="#ffe694" stroke="#4a1e08" stroke-width="0.8"/>
               </svg>
-              <svg class="orb-svg orb-ult-svg" viewBox="0 0 28 28" aria-hidden="true">
-                <path d="M14 2L17.2 10.2L26 14L17.2 17.8L14 26L10.8 17.8L2 14L10.8 10.2Z" fill="url(#hudGoldGrad)" stroke="#4c1f06" stroke-width="1.3"/>
-                <circle cx="14" cy="14" r="3.4" fill="#fff7da"/>
-              </svg>
+              <img class="orb-art-icon orb-art-md" src="./art/v250_ico_sk_ult.png" alt="" aria-hidden="true">
               <span id="ult-label" class="orb-lbl">Tuyệt Chiêu</span>
             </button>
 
-            <!-- Primary Basic Attack -->
+            <!-- Primary Basic Attack (Hero-specific Hand-Painted Martial Emblem!) -->
             <button type="button" id="btn-attack" class="wood-act-orb orb-attack" aria-label="Công Kích">
               <span id="atk-cd-fill" class="dash-cd-fill"></span>
               <svg class="orb-ring-art" viewBox="0 0 72 72" aria-hidden="true">
@@ -483,11 +475,7 @@
                 <circle cx="4" cy="36" r="3.2" fill="#ffe694" stroke="#501c08" stroke-width="0.9"/>
                 <circle cx="68" cy="36" r="3.2" fill="#ffe694" stroke="#501c08" stroke-width="0.9"/>
               </svg>
-              <svg class="orb-svg orb-atk-svg" viewBox="0 0 28 28" aria-hidden="true">
-                <path d="M22.8 4.2L19.6 11.4L12.6 18.4L9.6 15.4L16.6 8.4Z" fill="url(#hudGoldGrad)" stroke="#4a1906" stroke-width="1.2"/>
-                <path d="M8 13.6L14.4 20" stroke="#ffe89c" stroke-width="2.6" stroke-linecap="round"/>
-                <path d="M9.8 18.2L5.6 22.4" stroke="#ffe082" stroke-width="3" stroke-linecap="round"/>
-              </svg>
+              <img id="atk-skill-img" class="orb-art-icon orb-art-lg" src="./art/v250_ico_sk_wind.png" alt="" aria-hidden="true">
               <span id="atk-label" class="orb-lbl">Công Kích</span>
             </button>
           </div>
@@ -601,6 +589,21 @@
           </div>
           <div id="craft-list" class="rpg-scroll-list"></div>
         </div>
+        <!-- Animated Alchemy Cauldron / Forge Radiance Celebration Overlay -->
+        <div id="craft-fx-stage" class="craft-fx-stage" aria-hidden="true">
+          <div class="craft-fx-ring"></div>
+          <div class="craft-fx-sparks">
+            <span></span><span></span><span></span><span></span><span></span><span></span>
+          </div>
+          <img id="craft-fx-cauldron" class="craft-fx-cauldron" src="./art/v250_ico_cauldron.png" alt="">
+          <div id="craft-fx-result" class="craft-fx-result">
+            <div id="craft-fx-frame" class="item-art-frame t3 craft-fx-big-frame">
+              <img id="craft-fx-item-img" src="./art/v250_ico_pill_qi.png" alt="">
+            </div>
+            <div id="craft-fx-banner" class="craft-fx-banner">Luyện Thành Công!</div>
+            <div id="craft-fx-name" class="craft-fx-name"></div>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -659,7 +662,7 @@
             </div>
           </div>
           <div class="modal-foot">
-            <span class="ver-note">Phàm Trần Thăng Tiên · v2.4.0</span>
+            <span class="ver-note">Phàm Trần Thăng Tiên · v2.5.0</span>
             <button type="button" id="btn-reset-save" class="wood-action-btn danger">Xóa dữ liệu</button>
           </div>
         </div>

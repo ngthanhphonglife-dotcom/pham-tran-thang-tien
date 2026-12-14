@@ -1519,3 +1519,82 @@ export function countClaimableQuests(rpg: RpgState): number {
   }
   return n;
 }
+
+/* =========================================================
+   HAND-PAINTED STUDIO GHIBLI ICON RESOLVERS (32 ICONS — v2.5.0)
+   ========================================================= */
+const ITEM_ICONS: Record<string, string> = {
+  thanh_tam_thao: './art/v250_ico_herb_clear.png',
+  truc_thanh_tam: './art/v250_ico_herb_clear.png',
+  ca_chep_suoi: './art/v250_ico_herb_lotus.png',
+  da_linh_thach: './art/v250_ico_ore_jade.png',
+  tu_kim_sam: './art/v250_ico_herb_ginseng.png',
+  bich_ngoc_khoang: './art/v250_ico_ore_jade.png',
+  huyen_thiet: './art/v250_ico_ore_jade.png',
+  yeu_dan_so_cap: './art/v250_ico_core_beast.png',
+  moc_linh_hach: './art/v250_ico_core_beast.png',
+  bach_lien_ngoc: './art/v250_ico_herb_lotus.png',
+  han_ngoc_tinh: './art/v250_ico_ore_thunder.png',
+  linh_ngu_ngoc: './art/v250_ico_core_dragon.png',
+  giao_long_noi_dan: './art/v250_ico_core_dragon.png',
+  kim_duong_linh_chi: './art/v250_ico_herb_lingzhi.png',
+  thien_loi_tinh: './art/v250_ico_ore_thunder.png',
+  kim_dan_kiem_tam: './art/v250_ico_core_dragon.png',
+  hoi_nguyen_dan: './art/v250_ico_pill_vital.png',
+  cuu_chuyen_hoi_huyet: './art/v250_ico_pill_blood.png',
+  tu_khi_dan: './art/v250_ico_pill_qi.png',
+  truc_co_dan: './art/v250_ico_pill_qi.png',
+  huyen_thuy_kim_dan: './art/v250_ico_pill_qi.png',
+  linh_thu_dan: './art/v250_ico_pill_gourd.png',
+  kim_dan_dai_hoan: './art/v250_ico_pill_gourd.png',
+};
+
+const EQUIP_ICONS: Record<string, string> = {
+  eq_quat_truc: './art/v250_ico_wp_fan.png',
+  eq_kiem_thanh_suong: './art/v250_ico_wp_frost_sword.png',
+  eq_huyen_ngoc_kiem: './art/v250_ico_wp_jade_glaive.png',
+  eq_huyen_thuy_kiem: './art/v250_ico_wp_golden_sword.png',
+  eq_linh_tieu_tien_kiem: './art/v250_ico_wp_golden_sword.png',
+  eq_ao_son_thon: './art/v250_ico_robe_village.png',
+  eq_van_vu_bao: './art/v250_ico_robe_cloud.png',
+  eq_moc_linh_giap: './art/v250_ico_robe_cloud.png',
+  eq_bach_lien_tien_bao: './art/v250_ico_robe_immortal.png',
+  eq_kim_dan_dao_bao: './art/v250_ico_robe_immortal.png',
+  eq_ngoc_thanh_khe: './art/v250_ico_jade_stream.png',
+  eq_bich_ngoc_boi: './art/v250_ico_jade_stream.png',
+  eq_yeu_dan_boi: './art/v250_ico_jade_stream.png',
+  eq_giao_long_ngoc_boi: './art/v250_ico_jade_dragon.png',
+  eq_hai_rom: './art/v250_ico_boots_cloud.png',
+  eq_hai_dap_truc: './art/v250_ico_boots_cloud.png',
+  eq_van_hai_tien_hai: './art/v250_ico_boots_cloud.png',
+};
+
+const MANUAL_ICONS: Record<string, string> = {
+  tf_thanh_phong: './art/v250_ico_manual_scroll.png',
+  tf_kim_than: './art/v250_ico_manual_book.png',
+  tf_lang_ba: './art/v250_ico_manual_scroll.png',
+  tf_huyen_thien: './art/v250_ico_manual_book.png',
+};
+
+const HERO_SKILL_ICONS: Record<string, string> = {
+  diep_van_sinh: './art/v250_ico_sk_wind.png',
+  to_mien: './art/v250_ico_sk_guqin.png',
+  lam_thanh_dao: './art/v250_ico_sk_lotus.png',
+  tham_mac: './art/v250_ico_sk_sword.png',
+};
+
+export function getItemIcon(itemId: string): string {
+  return ITEM_ICONS[itemId] || './art/v250_ico_pill_qi.png';
+}
+
+export function getEquipIcon(equipId: string): string {
+  return EQUIP_ICONS[equipId] || './art/v250_ico_wp_frost_sword.png';
+}
+
+export function getManualIcon(manualId: string): string {
+  return MANUAL_ICONS[manualId] || './art/v250_ico_manual_scroll.png';
+}
+
+export function getHeroSkillIcon(heroId: string): string {
+  return HERO_SKILL_ICONS[heroId] || './art/v250_ico_sk_wind.png';
+}

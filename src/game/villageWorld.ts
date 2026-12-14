@@ -305,10 +305,11 @@ interface CombatProjectile {
   accent: number;
   radius: number;
   hitIds: Set<string>;
+  trailAccum?: number;
 }
 
 interface UltimateEffect {
-  kind: UltimateVfxKind;
+  kind: UltimateVfxKind | 'bagua_seal';
   gfx: Graphics;
   x: number;
   y: number;
@@ -1813,6 +1814,37 @@ export class VillageWorld {
       duration: 0.62,
     });
 
+    // Rotating golden-jade Bagua seal + 12 ascending Qi sparks around hero!
+    const baguaGfx = new Graphics();
+    this.fxLayer.addChild(baguaGfx);
+    this.ultEffects.push({
+      kind: 'bagua_seal',
+      gfx: baguaGfx,
+      x: this.playerX,
+      y: this.playerY,
+      radius: Math.max(76, kit.artRadius * 0.72),
+      color: kit.artColor,
+      accent: kit.artAccent,
+      age: 0,
+      duration: 0.78,
+    });
+    for (let i = 0; i < 12; i++) {
+      const sp = new Graphics();
+      const col = i % 2 === 0 ? kit.artColor : kit.artAccent;
+      sp.circle(0, 0, 2.8 + Math.random() * 2.4).fill({ color: col, alpha: 0.92 });
+      const a = (Math.PI * 2 * i) / 12;
+      const r = 24 + Math.random() * 26;
+      sp.position.set(this.playerX + Math.cos(a) * r, this.playerY - 6 + Math.sin(a) * r * 0.52);
+      this.fxLayer.addChild(sp);
+      this.particles.push({
+        gfx: sp,
+        vx: Math.cos(a) * 28,
+        vy: -78 - Math.random() * 52,
+        life: 0.56 + Math.random() * 0.22,
+        maxLife: 0.78,
+      });
+    }
+
     let hitAny = false;
     for (const e of this.enemies) {
       if (!e.alive) continue;
@@ -1842,6 +1874,19 @@ export class VillageWorld {
 
     this.playHeroAction(0.56, cx);
     this.spawnUltimateVfx(kit, cx, cy);
+    const ultBagua = new Graphics();
+    this.fxLayer.addChild(ultBagua);
+    this.ultEffects.push({
+      kind: 'bagua_seal',
+      gfx: ultBagua,
+      x: cx,
+      y: cy,
+      radius: kit.ultRadius * 0.92,
+      color: kit.ultColor,
+      accent: 0xffe484,
+      age: 0,
+      duration: 0.92,
+    });
     this.spawnWorldFloat(bi(kit.ultName), kit.ultAccent, -138);
 
     // Apply immediate hero Ultimate heal (e.g. Lâm Thanh Dao's Bách Thảo Linh Trận!)
@@ -2229,6 +2274,24 @@ export class VillageWorld {
       pr.gfx.position.set(pr.x, pr.y);
       pr.gfx.alpha = Math.min(1, (pr.life / pr.maxLife) * 2.4);
 
+      // Luminous motion-trail afterglow sparks behind flying skill projectile!
+      pr.trailAccum = (pr.trailAccum || 0) + dt;
+      if (pr.trailAccum >= 0.026) {
+        pr.trailAccum = 0;
+        const tr = new Graphics();
+        const col = Math.random() < 0.5 ? pr.color : pr.accent;
+        tr.circle(0, 0, 3.2 + Math.random() * 2.4).fill({ color: col, alpha: 0.78 });
+        tr.position.set(pr.x + (Math.random() - 0.5) * 8, pr.y + (Math.random() - 0.5) * 6);
+        this.fxLayer.addChild(tr);
+        this.particles.push({
+          gfx: tr,
+          vx: -pr.vx * 0.14 + (Math.random() - 0.5) * 26,
+          vy: -pr.vy * 0.14 - 16,
+          life: 0.22,
+          maxLife: 0.22,
+        });
+      }
+
       let consumed = false;
       for (const e of this.enemies) {
         if (!e.alive || pr.hitIds.has(e.def.id)) continue;
@@ -2236,6 +2299,22 @@ export class VillageWorld {
         if (d <= pr.radius + e.def.bodyRadius) {
           pr.hitIds.add(e.def.id);
           this.damageEnemy(e, pr.dmg, false, pr.color);
+          // 8-spark luminous impact starburst on hit!
+          for (let s = 0; s < 8; s++) {
+            const sp = new Graphics();
+            const a = (Math.PI * 2 * s) / 8 + Math.random() * 0.25;
+            const col = s % 2 === 0 ? pr.accent : pr.color;
+            sp.circle(0, 0, 2.8 + (s % 2) * 1.4).fill({ color: col, alpha: 0.95 });
+            sp.position.set(pr.x, pr.y);
+            this.fxLayer.addChild(sp);
+            this.particles.push({
+              gfx: sp,
+              vx: Math.cos(a) * (88 + Math.random() * 64),
+              vy: Math.sin(a) * (54 + Math.random() * 42) - 18,
+              life: 0.3,
+              maxLife: 0.3,
+            });
+          }
           this.combatCbs.onCombatHit?.(false);
           consumed = true;
           break;
@@ -2248,7 +2327,7 @@ export class VillageWorld {
       }
     }
 
-    // 2. Render Signature Hero Ultimate AoE VFX!
+    // 2. Render Signature Hero Ultimate AoE VFX & Bagua Seals!
     for (let i = this.ultEffects.length - 1; i >= 0; i--) {
       const fx = this.ultEffects[i];
       fx.age += dt;
@@ -2262,7 +2341,35 @@ export class VillageWorld {
       const g = fx.gfx;
       g.clear();
 
-      if (fx.kind === 'leaf_storm') {
+      if (fx.kind === 'bagua_seal') {
+        // Rotating Xianxia Golden-Jade Bagua 8-Trigram Ground Seal!
+        const rad = fx.radius * (0.45 + Math.min(1, p * 2.4) * 0.55);
+        const rot = fx.age * 2.15;
+        g.ellipse(fx.x, fx.y, rad, rad * 0.54)
+          .fill({ color: fx.color, alpha: 0.1 * alpha })
+          .stroke({ color: fx.accent, width: 3.0, alpha: 0.88 * alpha });
+        g.ellipse(fx.x, fx.y, rad * 0.78, rad * 0.42)
+          .stroke({ color: fx.color, width: 2.0, alpha: 0.82 * alpha });
+        const octPts: number[] = [];
+        for (let k = 0; k < 8; k++) {
+          const a = rot + (Math.PI * 2 * k) / 8;
+          const vx = fx.x + Math.cos(a) * rad * 0.88;
+          const vy = fx.y + Math.sin(a) * rad * 0.475;
+          octPts.push(vx, vy);
+          // Crisp Bagua rune star node at each vertex
+          g.circle(vx, vy, 3.6).fill({ color: 0xfff2ba, alpha: 0.94 * alpha });
+        }
+        g.poly(octPts, true).stroke({ color: 0xffe484, width: 2.2, alpha: 0.86 * alpha });
+        // Inner rotated square star linking alternating Bagua corners
+        for (let offset = 0; offset < 2; offset++) {
+          const sqPts: number[] = [];
+          for (let k = 0; k < 4; k++) {
+            const a = -rot * 0.8 + ((k * 2 + offset) * Math.PI) / 4;
+            sqPts.push(fx.x + Math.cos(a) * rad * 0.66, fx.y + Math.sin(a) * rad * 0.36);
+          }
+          g.poly(sqPts, true).stroke({ color: offset === 0 ? fx.accent : fx.color, width: 1.7, alpha: 0.72 * alpha });
+        }
+      } else if (fx.kind === 'leaf_storm') {
         // Diệp Vân Sinh: Vạn Diệp Phong Bạo — swirling emerald-gold cyclone vortex!
         const rad = fx.radius * (0.35 + Math.min(1, p * 1.6) * 0.65);
         g.ellipse(fx.x, fx.y, rad, rad * 0.54)

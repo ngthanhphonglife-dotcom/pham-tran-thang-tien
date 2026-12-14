@@ -3560,14 +3560,16 @@ html, body {
 .gear-split {
   flex: 1;
   min-height: 0;
+  min-width: 0;
   display: grid;
-  grid-template-columns: 0.92fr 1.08fr;
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
   gap: 9px;
 }
 
 .gear-left-col,
 .gear-right-col {
   min-height: 0;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -3575,7 +3577,7 @@ html, body {
 
 .gear-slots-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 6px;
 }
 
@@ -4512,6 +4514,320 @@ html, body {
   gap: 6px;
   flex-shrink: 0;
 }
+
+/* =========================================================
+   v2.5.0: HAND-PAINTED SKILL EMBLEMS, RARITY FRAMES & CRAFTING VFX
+   ========================================================= */
+.orb-art-icon {
+  position: relative;
+  z-index: 2;
+  object-fit: contain;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 4px rgba(24, 9, 2, 0.72));
+  transition: transform 0.16s ease;
+}
+
+.orb-art-sm {
+  width: clamp(26px, 6.4vh, 32px);
+  height: clamp(26px, 6.4vh, 32px);
+  margin-top: -3px;
+}
+
+.orb-art-md {
+  width: clamp(32px, 8vh, 38px);
+  height: clamp(32px, 8vh, 38px);
+  margin-top: -3px;
+}
+
+.orb-art-lg {
+  width: clamp(38px, 9.4vh, 45px);
+  height: clamp(38px, 9.4vh, 45px);
+  margin-top: -4px;
+}
+
+.wood-act-orb:active .orb-art-icon {
+  transform: scale(0.88);
+}
+
+.orb-ready-halo {
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+  z-index: 0;
+  transition: opacity 0.25s ease;
+}
+
+.wood-act-orb.ready .orb-ready-halo.halo-jade {
+  opacity: 0.9;
+  background: conic-gradient(from 0deg, rgba(110, 245, 200, 0), rgba(110, 245, 200, 0.75), rgba(255, 232, 140, 0.85), rgba(110, 245, 200, 0));
+  animation: orbHaloSpin 3.2s linear infinite;
+}
+
+.wood-act-orb.buffing .orb-ready-halo.halo-jade {
+  opacity: 1;
+  box-shadow: 0 0 16px rgba(100, 248, 210, 0.95);
+  animation: orbHaloSpin 1.4s linear infinite;
+}
+
+.wood-act-orb.ready .orb-ready-halo.halo-ult {
+  opacity: 0.95;
+  background: conic-gradient(from 0deg, rgba(255, 215, 102, 0), rgba(196, 134, 255, 0.85), rgba(255, 232, 132, 0.95), rgba(255, 215, 102, 0));
+  animation: orbHaloSpin 2.6s linear infinite;
+}
+
+@keyframes orbHaloSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+/* Hand-Painted Item / Equip / Manual Rarity Frames (t0 Mortal -> t3 Immortal) */
+.item-art-frame {
+  position: relative;
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px;
+  overflow: hidden;
+  background: radial-gradient(circle at 35% 28%, rgba(255, 246, 220, 0.52), rgba(74, 42, 18, 0.24));
+  border: 2px solid #9e7544;
+  box-shadow: inset 0 1px 4px rgba(255, 248, 224, 0.45), 0 2px 6px rgba(42, 20, 6, 0.22);
+}
+
+.item-art-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  position: relative;
+  z-index: 2;
+  filter: drop-shadow(0 2px 3px rgba(38, 18, 6, 0.4));
+}
+
+.item-art-frame.t0 {
+  border-color: #9b7a52;
+  background: radial-gradient(circle at 35% 30%, rgba(246, 236, 210, 0.65), rgba(112, 82, 48, 0.22));
+}
+
+.item-art-frame.t1 {
+  border-color: #2fa680;
+  background: radial-gradient(circle at 35% 30%, rgba(188, 250, 224, 0.68), rgba(26, 114, 88, 0.26));
+  box-shadow: 0 0 8px rgba(64, 214, 162, 0.42), inset 0 1px 4px rgba(255, 255, 255, 0.55);
+}
+
+.item-art-frame.t2 {
+  border-color: #9d5ed6;
+  background: radial-gradient(circle at 35% 30%, rgba(232, 206, 255, 0.72), rgba(102, 54, 152, 0.28));
+  box-shadow: 0 0 10px rgba(176, 114, 242, 0.52), inset 0 1px 4px rgba(255, 245, 255, 0.6);
+}
+
+.item-art-frame.t3 {
+  border-color: #e6a82e;
+  background: radial-gradient(circle at 35% 30%, rgba(255, 244, 188, 0.85), rgba(196, 126, 24, 0.34));
+  box-shadow: 0 0 12px rgba(255, 204, 72, 0.68), inset 0 1px 5px rgba(255, 252, 224, 0.8);
+}
+
+.item-art-frame.t3::after,
+.item-art-frame.t2::after {
+  content: '';
+  position: absolute;
+  inset: -40%;
+  background: linear-gradient(120deg, transparent 36%, rgba(255, 252, 222, 0.55) 50%, transparent 64%);
+  transform: translateX(-100%);
+  animation: itemShimmer 3.2s ease-in-out infinite;
+  pointer-events: none;
+  z-index: 3;
+}
+
+@keyframes itemShimmer {
+  0%, 60% { transform: translateX(-110%); }
+  100% { transform: translateX(110%); }
+}
+
+/* Equipped Gear Slot Cards with Real Hand-Painted Icons */
+.gear-slot-box {
+  display: flex;
+  flex-direction: row !important;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 7px !important;
+  text-align: left !important;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.gear-slot-box .item-art-frame {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+}
+
+.gear-slot-box .gear-slot-empty-ico {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: 9px;
+  border: 1.6px dashed rgba(122, 82, 42, 0.45);
+  background: rgba(88, 52, 22, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(122, 82, 42, 0.45);
+  font-size: 0.86rem;
+  font-weight: 800;
+}
+
+.gear-slot-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  gap: 2px;
+}
+
+.gear-slot-box.just-equipped {
+  animation: equipGlowBurst 0.65s ease-out;
+}
+
+@keyframes equipGlowBurst {
+  0% { box-shadow: 0 0 0 0 rgba(255, 214, 96, 0.95); transform: scale(1.06); }
+  100% { box-shadow: 0 0 0 14px rgba(255, 214, 96, 0); transform: scale(1); }
+}
+
+/* Alchemy Cauldron & Forge Celebration Overlay inside #modal-craft */
+.craft-fx-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 25;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at center, rgba(44, 24, 10, 0.88), rgba(24, 12, 4, 0.94));
+  border-radius: 16px;
+  backdrop-filter: blur(4px);
+  cursor: pointer;
+}
+
+.craft-fx-stage.active {
+  display: flex;
+  animation: fadeInCraftFx 0.22s ease-out;
+}
+
+@keyframes fadeInCraftFx {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.craft-fx-ring {
+  position: absolute;
+  width: 190px;
+  height: 190px;
+  border-radius: 50%;
+  border: 3px dashed rgba(255, 218, 102, 0.78);
+  box-shadow: 0 0 28px rgba(84, 245, 192, 0.48), inset 0 0 24px rgba(255, 216, 106, 0.35);
+  animation: orbHaloSpin 3.4s linear infinite;
+}
+
+.craft-fx-cauldron {
+  width: 124px;
+  height: 124px;
+  object-fit: contain;
+  position: relative;
+  z-index: 2;
+  filter: drop-shadow(0 0 22px rgba(108, 250, 178, 0.8));
+  animation: cauldronPulse 0.45s ease-in-out infinite alternate;
+}
+
+.craft-fx-stage.revealed .craft-fx-cauldron {
+  display: none;
+}
+
+@keyframes cauldronPulse {
+  0% { transform: scale(0.95) translateY(2px); }
+  100% { transform: scale(1.07) translateY(-5px); }
+}
+
+.craft-fx-result {
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  position: relative;
+  z-index: 3;
+}
+
+.craft-fx-stage.revealed .craft-fx-result {
+  display: flex;
+  animation: craftRevealPop 0.38s cubic-bezier(0.22, 1.35, 0.36, 1);
+}
+
+@keyframes craftRevealPop {
+  0% { transform: scale(0.45); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+.craft-fx-big-frame {
+  width: 88px !important;
+  height: 88px !important;
+  border-radius: 18px !important;
+  padding: 6px !important;
+}
+
+.craft-fx-banner {
+  font-family: var(--font-display);
+  font-size: 1.08rem;
+  font-weight: 800;
+  color: #ffe896;
+  letter-spacing: 0.04em;
+  text-shadow: 0 2px 6px rgba(20, 8, 2, 0.9);
+}
+
+.craft-fx-name {
+  font-family: var(--font-body);
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: #9ef7d4;
+  text-shadow: 0 1px 4px rgba(16, 8, 2, 0.85);
+}
+
+.craft-fx-sparks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.craft-fx-sparks span {
+  position: absolute;
+  left: 50%;
+  top: 52%;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fffce0, #ffcf56);
+  box-shadow: 0 0 10px #62f5c4;
+  animation: craftSparkRise 0.95s ease-out infinite;
+}
+
+.craft-fx-sparks span:nth-child(1) { --dx: -64px; animation-delay: 0s; }
+.craft-fx-sparks span:nth-child(2) { --dx: 58px; animation-delay: 0.14s; }
+.craft-fx-sparks span:nth-child(3) { --dx: -36px; animation-delay: 0.28s; }
+.craft-fx-sparks span:nth-child(4) { --dx: 38px; animation-delay: 0.42s; }
+.craft-fx-sparks span:nth-child(5) { --dx: -12px; animation-delay: 0.56s; }
+.craft-fx-sparks span:nth-child(6) { --dx: 16px; animation-delay: 0.7s; }
+
+@keyframes craftSparkRise {
+  0% { transform: translate(0, 12px) scale(0.5); opacity: 0; }
+  30% { opacity: 1; }
+  100% { transform: translate(var(--dx, 0px), -96px) scale(1.2); opacity: 0; }
+}
+
 
 
 
