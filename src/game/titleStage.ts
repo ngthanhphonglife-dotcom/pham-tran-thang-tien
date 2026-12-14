@@ -177,7 +177,7 @@ export class WorldStage {
     this.village.snapCamera(this.app.screen.width, this.app.screen.height);
   }
 
-  teleportRegion(regionId: 'thanh_khe_thon' | 'van_moc_son_coc'): void {
+  teleportRegion(regionId: 'thanh_khe_thon' | 'van_moc_son_coc' | 'huyen_ngoc_thuy_cac'): void {
     if (!this.village) return;
     this.village.switchRegion(regionId, this.app.screen.width, this.app.screen.height);
   }

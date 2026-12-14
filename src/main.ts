@@ -5,7 +5,7 @@ import { getHeroSkillKit } from './game/combatData';
 import { SceneMode, WorldStage } from './game/titleStage';
 import { VirtualJoystick } from './game/joystick';
 import { InteractableDef } from './game/villageData';
-import { MODULAR_BLUEPRINTS } from './game/modularData';
+import { MODULAR_BLUEPRINTS, PlayableRegionId } from './game/modularData';
 import { VillageHudState } from './game/villageWorld';
 import { LoadingScene } from './game/loadingScene';
 import { TitleScene } from './game/titleScene';
@@ -13,14 +13,19 @@ import { SelectScene } from './game/selectScene';
 import { PrologueScene } from './game/prologueScene';
 import { Lang, UI_TEXT, getLang, setLang, t } from './game/i18n';
 import {
+  COMPANIONS,
   EQUIP_CATALOG,
   EquipSlot,
+  ITEM_SELL_PRICES,
   ITEMS,
+  MANUALS,
+  MARKET_BUY_OFFERS,
   QUESTS,
   QuestActionKey,
   RECIPES,
   RegionId,
   RpgState,
+  SEED_TIERS,
   SLOT_NAMES,
   TIER_NAMES,
   WORLD_REGIONS,
@@ -72,7 +77,9 @@ let posSaveAccum = 0;
 
 // Active RPG modal tab/selection state
 let activeQuestTab: 'main' | 'daily' = 'main';
+let activeGearTab: 'equip' | 'manuals' | 'pets' = 'equip';
 let activeCraftTab: 'alchemy' | 'forge' = 'alchemy';
+let activeMarketTab: 'buy' | 'sell' = 'buy';
 let selectedWorldRegion: RegionId = 'thanh_khe_thon';
 
 function loadProfile(): PlayerProfile | null {
@@ -173,18 +180,22 @@ function syncCombatSkillLabels(): void {
   const kit = getHeroSkillKit(heroId);
   const atkEl = document.getElementById('atk-label');
   const ultEl = document.getElementById('ult-label');
+  const artEl = document.getElementById('art-label');
   if (atkEl) atkEl.textContent = bi(kit.basicShort);
   if (ultEl) ultEl.textContent = bi(kit.ultShort);
+  if (artEl) artEl.textContent = bi(kit.artShort);
 }
 
 function applyGearToWorld(): void {
-  const b = computeGearBonuses(getRpg());
+  const rpg = getRpg();
+  const b = computeGearBonuses(rpg);
   const realm = profile ? profile.realm : 0;
   const maxHp = 120 + realm * 25 + b.maxHpBonus;
   const atk = 22 + realm * 8 + b.atkBonus;
   const v = stage?.getVillage();
   v?.setSpeedMultiplier(1 + b.speedBonus / 100);
-  v?.setCombatStats(maxHp, atk);
+  v?.setCombatStats(maxHp, atk, b.cdReductionPct, b.companionHealPerSec);
+  v?.setCompanion(rpg.activeCompanion, rpg.companionLevels?.[rpg.activeCompanion] || 1);
   syncCombatSkillLabels();
 }
 
@@ -219,7 +230,7 @@ function applyLanguage(): void {
   if (proHint) proHint.textContent = t(UI_TEXT.prologueHint);
   prologueScene?.setLang(getLang());
 
-  // Màn 5 HUD & 4 RPG Modals
+  // Màn 5 HUD & RPG Modals
   $('dash-label').textContent = t(UI_TEXT.dashLabel);
   syncCombatSkillLabels();
   $('btn-interact-cancel').textContent = t(UI_TEXT.btnLeave);
@@ -231,7 +242,13 @@ function applyLanguage(): void {
   $('lbl-qtab-main').textContent = t(UI_TEXT.qtabMain);
   $('lbl-qtab-daily').textContent = t(UI_TEXT.qtabDaily);
   $('lbl-gear-title').textContent = t(UI_TEXT.gearTitle);
+  $('lbl-gtab-equip').textContent = t(UI_TEXT.gearTabEquip);
+  $('lbl-gtab-manuals').textContent = t(UI_TEXT.gearTabManuals);
+  $('lbl-gtab-pets').textContent = t(UI_TEXT.gearTabPets);
   $('lbl-bag-subhead').textContent = t(UI_TEXT.bagSubhead);
+  $('lbl-market-title').textContent = t(UI_TEXT.marketTitle);
+  $('lbl-mtab-buy').textContent = t(UI_TEXT.mtabBuy);
+  $('lbl-mtab-sell').textContent = t(UI_TEXT.mtabSell);
   $('lbl-craft-title').textContent = t(UI_TEXT.craftTitle);
   $('lbl-ctab-alchemy').textContent = t(UI_TEXT.ctabAlchemy);
   $('lbl-ctab-forge').textContent = t(UI_TEXT.ctabForge);
@@ -263,6 +280,7 @@ function applyLanguage(): void {
   if ($('modal-quests').classList.contains('open')) renderQuestsModal();
   if ($('modal-gear').classList.contains('open')) renderGearModal();
   if ($('modal-craft').classList.contains('open')) renderCraftModal();
+  if ($('modal-market').classList.contains('open')) renderMarketModal();
   if ($('modal-worldmap').classList.contains('open')) renderWorldMapModal();
 }
 
@@ -529,18 +547,18 @@ function addRewards(qi: number, stones: number, staminaDelta: number, floatMsg?:
   }
 
   let broke = false;
+  let lastRealm = REALMS[profile.realm];
   while (profile.realm < REALMS.length - 1 && profile.qi >= REALMS[profile.realm].need) {
     profile.realm += 1;
     broke = true;
-    const nextRealm = REALMS[profile.realm];
+    lastRealm = REALMS[profile.realm];
     if (profile.realm >= 1) recordQuestAction('reach_realm_1', 1);
-    v?.spawnWorldFloat(UI_TEXT.breakthroughFloat(bi(nextRealm.name)), 0x9ef5c8, -142);
   }
   if (broke) {
     applyGearToWorld();
-    audioEngine.playUiJadeConfirm();
+    audioEngine.playTribulationThunder();
     okHaptic();
-    v?.triggerInteractEffect(0x7df5c3);
+    v?.playTribulationSequence(UI_TEXT.tribulationBanner(bi(lastRealm.name)));
   }
 
   saveProfile();
@@ -555,15 +573,23 @@ function drawMinimap(state: VillageHudState): void {
   const h = canvas.height;
   const sx = w / state.worldW;
   const sy = h / state.worldH;
-  const regKey: 'thanh_khe_thon' | 'van_moc_son_coc' =
-    state.regionId === 'van_moc_son_coc' ? 'van_moc_son_coc' : 'thanh_khe_thon';
+  const regKey: PlayableRegionId =
+    state.regionId === 'huyen_ngoc_thuy_cac'
+      ? 'huyen_ngoc_thuy_cac'
+      : state.regionId === 'van_moc_son_coc'
+        ? 'van_moc_son_coc'
+        : 'thanh_khe_thon';
   const bp = MODULAR_BLUEPRINTS[regKey];
 
   ctx.clearRect(0, 0, w, h);
 
-  // Warm hand-painted Xianxia antique parchment meadow wash (harmonizes with Màn 1-4 scrolls!)
+  // Warm hand-painted Xianxia antique parchment meadow/lake wash (harmonizes with Màn 1-4 scrolls!)
   const bgGrad = ctx.createLinearGradient(0, 0, w, h);
-  if (regKey === 'van_moc_son_coc') {
+  if (regKey === 'huyen_ngoc_thuy_cac') {
+    bgGrad.addColorStop(0, '#c0e2dc');
+    bgGrad.addColorStop(0.5, '#9ed0cc');
+    bgGrad.addColorStop(1, '#84b9ba');
+  } else if (regKey === 'van_moc_son_coc') {
     bgGrad.addColorStop(0, '#c6d6be');
     bgGrad.addColorStop(0.5, '#b2cab4');
     bgGrad.addColorStop(1, '#9ab8a4');
@@ -600,14 +626,14 @@ function drawMinimap(state: VillageHudState): void {
     }
   }
 
-  // Flowing turquoise watercolor stream
+  // Flowing turquoise watercolor stream / lotus lake
   ctx.beginPath();
   bp.riverPoly.forEach(([px, py], i) => {
     if (i === 0) ctx.moveTo(px * sx, py * sy);
     else ctx.lineTo(px * sx, py * sy);
   });
   ctx.closePath();
-  ctx.fillStyle = '#68ccc6';
+  ctx.fillStyle = regKey === 'huyen_ngoc_thuy_cac' ? '#58c9ca' : '#68ccc6';
   ctx.fill();
   ctx.strokeStyle = '#3a7f78';
   ctx.lineWidth = 1.2;
@@ -681,7 +707,7 @@ function drawMinimap(state: VillageHudState): void {
     ctx.stroke();
   }
 
-  // Live Spirit Beasts & Highland Boss markers on minimap!
+  // Live Spirit Beasts & Highland/Lake Boss markers on minimap!
   for (const en of state.enemies) {
     const ex = en.x * sx;
     const ey = en.y * sy;
@@ -749,7 +775,7 @@ function handleVillageHud(state: VillageHudState): void {
     }
   }
 
-  // Hero HP bar & Martial Cooldowns
+  // Hero HP bar & Martial Cooldowns (Basic, 2nd Ward Skill, Ultimate)
   const hpPct = Math.max(0, Math.min(100, Math.round((state.hp / Math.max(1, state.maxHp)) * 100)));
   $('hub-hp-fill').style.width = `${hpPct}%`;
   $('hub-hp-text').textContent = `${state.hp}/${state.maxHp}`;
@@ -758,6 +784,10 @@ function handleVillageHud(state: VillageHudState): void {
   $('meditate-label').textContent = state.meditating ? t(UI_TEXT.meditateActive) : t(UI_TEXT.meditateIdle);
   $('dash-cd-fill').style.height = `${Math.round(state.dashCooldownRatio * 100)}%`;
   $('atk-cd-fill').style.height = `${Math.round(state.attackCdRatio * 100)}%`;
+  $('art-cd-fill').style.height = `${Math.round(state.artCdRatio * 100)}%`;
+  $('art-cd-num').textContent = state.artCdSec > 0 ? String(state.artCdSec) : '';
+  $('btn-art').classList.toggle('ready', state.artCdSec <= 0);
+  $('btn-art').classList.toggle('buffing', state.buffActive);
   $('ult-cd-fill').style.height = `${Math.round(state.ultCdRatio * 100)}%`;
   $('ult-cd-num').textContent = state.ultCdSec > 0 ? String(state.ultCdSec) : '';
   $('btn-ult').classList.toggle('ready', state.ultCdSec <= 0);
@@ -787,10 +817,56 @@ function handleVillageHud(state: VillageHudState): void {
 function openInteractModal(item: InteractableDef, withSound = true): void {
   activeInteractable = item;
   joystick?.reset();
-  $('interact-modal-title').textContent = bi(item.speaker);
-  $('interact-modal-text').textContent = bi(item.dialogue);
-  $('interact-modal-hint').textContent = bi(item.hint);
-  $('btn-interact-do').textContent = bi(item.actionBtnText);
+
+  const upgBtn = $<HTMLButtonElement>('btn-seed-upgrade');
+  if (item.id === 'hat_giong' && profile) {
+    const rpg = getRpg();
+    const tierDef = SEED_TIERS[rpg.seedTier];
+    const dropSummary = tierDef.drops
+      .map((d) => `+${d.qty} ${ITEMS[d.itemId] ? bi(ITEMS[d.itemId].name) : d.itemId}`)
+      .join(' · ');
+    $('interact-modal-title').textContent =
+      getLang() === 'en' ? `Spirit Garden · Lv.${rpg.seedTier}` : `Linh Điền · Cấp ${rpg.seedTier}`;
+    $('interact-modal-text').textContent = `${bi(tierDef.name)} — ${bi(item.dialogue)}`;
+    $('btn-interact-do').textContent =
+      getLang() === 'en' ? `Water (+${tierDef.qiGain} Qi)` : `Tưới (+${tierDef.qiGain} Linh Khí)`;
+
+    const yieldLine =
+      getLang() === 'en'
+        ? `Harvest: +${tierDef.qiGain} Qi · ${dropSummary}`
+        : `Thu hoạch: +${tierDef.qiGain} Linh Khí · ${dropSummary}`;
+
+    if (rpg.seedTier < 3 && tierDef.upgradeStoneCost) {
+      const nextTier = (rpg.seedTier + 1) as 2 | 3;
+      const needStones = tierDef.upgradeStoneCost;
+      const needItem = tierDef.upgradeItem;
+      const haveItem = needItem ? rpg.inventory[needItem.itemId] || 0 : 0;
+      const canUpgrade =
+        profile.stones >= needStones && (!needItem || haveItem >= needItem.qty);
+      const costText = needItem && ITEMS[needItem.itemId]
+        ? `${needStones} ${t(UI_TEXT.stoneLabel)} + ${needItem.qty} ${bi(ITEMS[needItem.itemId].name)}`
+        : `${needStones} ${t(UI_TEXT.stoneLabel)}`;
+      upgBtn.style.display = 'inline-flex';
+      upgBtn.textContent = getLang() === 'en' ? `Upgrade Lv.${nextTier}` : `Nâng Cấp ${nextTier}`;
+      upgBtn.disabled = !canUpgrade;
+      upgBtn.style.opacity = canUpgrade ? '1' : '0.58';
+      upgBtn.className = canUpgrade ? 'wood-action-btn gold' : 'wood-action-btn';
+      $('interact-modal-hint').textContent =
+        getLang() === 'en'
+          ? `${yieldLine} | Lv.${nextTier} cost: ${costText}`
+          : `${yieldLine} | Nâng cấp ${nextTier}: ${costText}`;
+    } else {
+      upgBtn.style.display = 'none';
+      $('interact-modal-hint').textContent = `${yieldLine} · ${t(UI_TEXT.seedMaxNote)}`;
+    }
+  } else {
+    upgBtn.style.display = 'none';
+    $('interact-modal-title').textContent = bi(item.speaker);
+    $('interact-modal-text').textContent = bi(item.dialogue);
+    $('interact-modal-hint').textContent = bi(item.hint);
+    $('btn-interact-do').textContent = bi(item.actionBtnText);
+  }
+
   $('modal-interact').classList.add('open');
   if (withSound) {
     audioEngine.playInteractChime();
@@ -865,8 +941,237 @@ function renderQuestsModal(): void {
   }
 }
 
+function renderManualsTab(): void {
+  if (!profile) return;
+  const rpg = getRpg();
+  const list = $('gear-panel-manuals');
+  list.innerHTML = '';
+
+  for (const m of MANUALS) {
+    const lv = Math.max(0, Math.min(m.maxLevel, rpg.manuals?.[m.id] || 0));
+    const maxed = lv >= m.maxLevel;
+    const stoneCost = m.baseStoneCost * (lv + 1);
+    const qiReq = m.baseQiCost * (lv + 1);
+    const stonesOk = profile.stones >= stoneCost;
+    const qiOk = profile.qi >= qiReq;
+    const canUpg = !maxed && stonesOk && qiOk;
+
+    const stoneCol = stonesOk ? '#1d7557' : '#a6382b';
+    const qiCol = qiOk ? '#1d7557' : '#a6382b';
+
+    const row = document.createElement('div');
+    row.className = 'rpg-card-row';
+    row.innerHTML = `
+      <div class="rpg-card-copy">
+        <div class="rpg-card-title">
+          <span class="tier-pill t${lv >= 4 ? 3 : lv >= 2 ? 2 : 1}">Tầng ${lv}/${m.maxLevel}</span>
+          ${bi(m.name)}
+        </div>
+        <p class="rpg-card-desc">${bi(m.desc)}</p>
+        ${
+          maxed
+            ? `<div class="rpg-card-meta" style="color:#1d7557;">${t(UI_TEXT.lblMaxLv)}</div>`
+            : `<div class="rpg-card-meta">
+                <span style="color:${stoneCol};">${stoneCost} ${t(UI_TEXT.stoneLabel)}</span> ·
+                <span style="color:${qiCol};">${getLang() === 'en' ? 'Req.' : 'Cần'} ${qiReq} ${t(UI_TEXT.qiLabel)}</span>
+              </div>`
+        }
+      </div>
+    `;
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = canUpg ? 'wood-action-btn gold' : 'wood-action-btn';
+    btn.disabled = !canUpg;
+    btn.style.opacity = canUpg ? '1' : '0.58';
+    btn.textContent = maxed ? t(UI_TEXT.lblMaxLv) : t(UI_TEXT.btnUpgrade);
+
+    if (canUpg) {
+      btn.addEventListener('click', () => {
+        if (!profile) return;
+        profile.stones = Math.max(0, profile.stones - stoneCost);
+        rpg.manuals[m.id] = lv + 1;
+        applyGearToWorld();
+        audioEngine.playUiJadeConfirm();
+        okHaptic();
+        stage.getVillage()?.spawnWorldFloat(`${bi(m.name)} Lv.${lv + 1}`, 0xffe484);
+        stage.getVillage()?.triggerInteractEffect(0xffe484);
+        saveProfile();
+        renderHub();
+        renderGearModal();
+      });
+    }
+
+    row.appendChild(btn);
+    list.appendChild(row);
+  }
+}
+
+function renderPetsTab(): void {
+  if (!profile) return;
+  const rpg = getRpg();
+  const list = $('gear-panel-pets');
+  list.innerHTML = '';
+
+  const treatQty = rpg.inventory.linh_thu_dan || 0;
+  const coreQty = rpg.inventory.yeu_dan_so_cap || 0;
+
+  for (const pet of COMPANIONS) {
+    const owned = rpg.ownedCompanions.includes(pet.id);
+    const isActive = rpg.activeCompanion === pet.id;
+    const lv = Math.max(1, Math.min(5, rpg.companionLevels?.[pet.id] || 1));
+
+    const bonusAtk = pet.passiveAtk + (lv - 1) * 3;
+    const bonusQi = pet.passiveQi + (lv - 1);
+    const healPerSec = pet.passiveHealPerSec > 0 ? +(pet.passiveHealPerSec + (lv - 1) * 1.5).toFixed(1) : 0;
+    const statParts = [`+${bonusAtk} ${t(UI_TEXT.atkStatLabel)}`, `+${bonusQi} ${t(UI_TEXT.qiLabel)}`];
+    if (healPerSec > 0) statParts.push(`+${healPerSec} HP/s`);
+
+    let metaHtml = statParts.join(' · ');
+    if (!owned) {
+      const sOk = profile.stones >= pet.unlockStones;
+      const itemReq = pet.unlockItem;
+      const iHave = itemReq ? rpg.inventory[itemReq.itemId] || 0 : 0;
+      const iOk = !itemReq || iHave >= itemReq.qty;
+      metaHtml +=
+        ` · <span style="color:${sOk ? '#1d7557' : '#a6382b'};">${pet.unlockStones} ${t(UI_TEXT.stoneLabel)}</span>` +
+        (itemReq && ITEMS[itemReq.itemId]
+          ? ` · <span style="color:${iOk ? '#1d7557' : '#a6382b'};">${bi(ITEMS[itemReq.itemId].name)} ${iHave}/${itemReq.qty}</span>`
+          : '');
+    } else if (lv < 5) {
+      const foodLabel =
+        treatQty > 0
+          ? `${bi(ITEMS.linh_thu_dan.name)} (${treatQty})`
+          : `${bi(ITEMS.yeu_dan_so_cap.name)} (${coreQty})`;
+      metaHtml += ` · ${getLang() === 'en' ? 'Train' : 'Bồi dưỡng'}: ${foodLabel}`;
+    }
+
+    const row = document.createElement('div');
+    row.className = 'rpg-card-row';
+    row.innerHTML = `
+      <div class="rpg-card-copy">
+        <div class="rpg-card-title">
+          <span class="item-dot" style="background:${pet.color};"></span>
+          ${bi(pet.name)} ${owned ? `<span>Lv.${lv}/5</span>` : ''}
+        </div>
+        <p class="rpg-card-desc"><strong>${bi(pet.role)}</strong> — ${bi(pet.desc)}</p>
+        <div class="rpg-card-meta">${metaHtml}</div>
+      </div>
+    `;
+
+    const actionsWrap = document.createElement('div');
+    actionsWrap.style.display = 'flex';
+    actionsWrap.style.gap = '6px';
+    actionsWrap.style.flexShrink = '0';
+
+    if (!owned) {
+      const itemReq = pet.unlockItem;
+      const canTame =
+        profile.stones >= pet.unlockStones &&
+        (!itemReq || (rpg.inventory[itemReq.itemId] || 0) >= itemReq.qty);
+      const tameBtn = document.createElement('button');
+      tameBtn.type = 'button';
+      tameBtn.className = canTame ? 'wood-action-btn gold' : 'wood-action-btn';
+      tameBtn.disabled = !canTame;
+      tameBtn.style.opacity = canTame ? '1' : '0.58';
+      tameBtn.textContent = t(UI_TEXT.btnUnlockPet);
+      if (canTame) {
+        tameBtn.addEventListener('click', () => {
+          if (!profile) return;
+          profile.stones = Math.max(0, profile.stones - pet.unlockStones);
+          if (itemReq) {
+            rpg.inventory[itemReq.itemId] = Math.max(0, (rpg.inventory[itemReq.itemId] || 0) - itemReq.qty);
+          }
+          rpg.ownedCompanions.push(pet.id);
+          rpg.companionLevels[pet.id] = 1;
+          rpg.activeCompanion = pet.id;
+          applyGearToWorld();
+          audioEngine.playUiJadeConfirm();
+          okHaptic();
+          stage.getVillage()?.spawnWorldFloat(`+${bi(pet.name)}`, 0x7ef5ca);
+          saveProfile();
+          renderHub();
+          renderGearModal();
+        });
+      }
+      actionsWrap.appendChild(tameBtn);
+    } else {
+      const summonBtn = document.createElement('button');
+      summonBtn.type = 'button';
+      summonBtn.className = isActive ? 'wood-action-btn' : 'wood-action-btn gold';
+      summonBtn.disabled = isActive;
+      summonBtn.style.opacity = isActive ? '0.68' : '1';
+      summonBtn.textContent = isActive ? t(UI_TEXT.lblActivePet) : t(UI_TEXT.btnSummon);
+      if (!isActive) {
+        summonBtn.addEventListener('click', () => {
+          rpg.activeCompanion = pet.id;
+          applyGearToWorld();
+          audioEngine.playUiJadeConfirm();
+          tapHaptic();
+          stage.getVillage()?.spawnWorldFloat(bi(pet.name), 0x8ef5d4);
+          saveProfile();
+          renderHub();
+          renderGearModal();
+        });
+      }
+      actionsWrap.appendChild(summonBtn);
+
+      if (lv < 5) {
+        const canFeed = treatQty > 0 || coreQty > 0;
+        const feedBtn = document.createElement('button');
+        feedBtn.type = 'button';
+        feedBtn.className = canFeed ? 'wood-action-btn gold' : 'wood-action-btn';
+        feedBtn.disabled = !canFeed;
+        feedBtn.style.opacity = canFeed ? '1' : '0.55';
+        feedBtn.textContent = t(UI_TEXT.btnFeedPet);
+        if (canFeed) {
+          feedBtn.addEventListener('click', () => {
+            if ((rpg.inventory.linh_thu_dan || 0) > 0) {
+              rpg.inventory.linh_thu_dan -= 1;
+            } else if ((rpg.inventory.yeu_dan_so_cap || 0) > 0) {
+              rpg.inventory.yeu_dan_so_cap -= 1;
+            } else {
+              return;
+            }
+            rpg.companionLevels[pet.id] = lv + 1;
+            applyGearToWorld();
+            audioEngine.playUiJadeConfirm();
+            okHaptic();
+            stage.getVillage()?.spawnWorldFloat(`${bi(pet.name)} Lv.${lv + 1}`, 0xffe484);
+            saveProfile();
+            renderHub();
+            renderGearModal();
+          });
+        }
+        actionsWrap.appendChild(feedBtn);
+      }
+    }
+
+    row.appendChild(actionsWrap);
+    list.appendChild(row);
+  }
+}
+
 function renderGearModal(): void {
   const rpg = getRpg();
+
+  document.querySelectorAll<HTMLButtonElement>('#gear-tabs .rpg-tab-btn').forEach((b) => {
+    b.classList.toggle('active', b.dataset.gtab === activeGearTab);
+  });
+
+  $('gear-panel-equip').style.display = activeGearTab === 'equip' ? 'grid' : 'none';
+  $('gear-panel-manuals').style.display = activeGearTab === 'manuals' ? 'flex' : 'none';
+  $('gear-panel-pets').style.display = activeGearTab === 'pets' ? 'flex' : 'none';
+
+  if (activeGearTab === 'manuals') {
+    renderManualsTab();
+    return;
+  }
+  if (activeGearTab === 'pets') {
+    renderPetsTab();
+    return;
+  }
+
   const slotsGrid = $('gear-slots-grid');
   slotsGrid.innerHTML = '';
 
@@ -891,6 +1196,7 @@ function renderGearModal(): void {
     <span>+${b.gatherBonus} ${getLang() === 'en' ? 'Yield' : 'Thu thập'}</span>
     <span>+${b.maxStaminaBonus} ${t(UI_TEXT.staminaLabel)}</span>
     <span>+${b.speedBonus}% ${getLang() === 'en' ? 'Speed' : 'Tốc độ'}</span>
+    ${b.cdReductionPct > 0 ? `<span>-${b.cdReductionPct}% CD</span>` : ''}
   `;
 
   const bag = $('bag-items-list');
@@ -981,6 +1287,108 @@ function renderGearModal(): void {
 
   if (count === 0) {
     bag.innerHTML = `<p class="rpg-card-desc" style="padding:10px;text-align:center;">${t(UI_TEXT.emptyBag)}</p>`;
+  }
+}
+
+function renderMarketModal(): void {
+  if (!profile) return;
+  const rpg = getRpg();
+  const list = $('market-list');
+  list.innerHTML = '';
+
+  document.querySelectorAll<HTMLButtonElement>('#market-tabs .rpg-tab-btn').forEach((b) => {
+    b.classList.toggle('active', b.dataset.mtab === activeMarketTab);
+  });
+
+  if (activeMarketTab === 'buy') {
+    for (const offer of MARKET_BUY_OFFERS) {
+      const def = ITEMS[offer.itemId];
+      if (!def) continue;
+      const canBuy = profile.stones >= offer.priceStones;
+      const ownedQty = rpg.inventory[offer.itemId] || 0;
+
+      const row = document.createElement('div');
+      row.className = 'rpg-card-row';
+      row.innerHTML = `
+        <div class="rpg-card-copy">
+          <div class="rpg-card-title">
+            <span class="item-dot" style="background:${def.color};"></span>
+            ${bi(def.name)} ×${offer.qty} <span>(${getLang() === 'en' ? 'Bag' : 'Túi'}: ${ownedQty})</span>
+          </div>
+          <p class="rpg-card-desc">${bi(def.desc)}</p>
+          <div class="rpg-card-meta" style="color:${canBuy ? '#1d7557' : '#a6382b'};">
+            ${offer.priceStones} ${t(UI_TEXT.stoneLabel)}
+          </div>
+        </div>
+      `;
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = canBuy ? 'wood-action-btn gold' : 'wood-action-btn';
+      btn.disabled = !canBuy;
+      btn.style.opacity = canBuy ? '1' : '0.56';
+      btn.textContent = `${t(UI_TEXT.btnBuy)} (${offer.priceStones})`;
+      if (canBuy) {
+        btn.addEventListener('click', () => {
+          if (!profile || profile.stones < offer.priceStones) return;
+          profile.stones -= offer.priceStones;
+          addItemToBag(offer.itemId, offer.qty);
+          recordQuestAction('market_trade', 1);
+          audioEngine.playUiJadeConfirm();
+          okHaptic();
+          stage.getVillage()?.spawnWorldFloat(`+${offer.qty} ${bi(def.name)}`, 0xffe484);
+          saveProfile();
+          renderHub();
+          renderMarketModal();
+        });
+      }
+      row.appendChild(btn);
+      list.appendChild(row);
+    }
+  } else {
+    let sellCount = 0;
+    for (const [itemId, qty] of Object.entries(rpg.inventory)) {
+      if (qty <= 0) continue;
+      const unitPrice = ITEM_SELL_PRICES[itemId];
+      const def = ITEMS[itemId];
+      if (!unitPrice || !def) continue;
+      sellCount++;
+
+      const row = document.createElement('div');
+      row.className = 'rpg-card-row';
+      row.innerHTML = `
+        <div class="rpg-card-copy">
+          <div class="rpg-card-title">
+            <span class="item-dot" style="background:${def.color};"></span>
+            ${bi(def.name)} <span>×${qty}</span>
+          </div>
+          <p class="rpg-card-desc">${bi(def.desc)}</p>
+          <div class="rpg-card-meta" style="color:#1d7557;">
+            +${unitPrice} ${t(UI_TEXT.stoneLabel)} / ${getLang() === 'en' ? 'each' : 'món'}
+          </div>
+        </div>
+      `;
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'wood-action-btn gold';
+      btn.textContent = `${t(UI_TEXT.btnSell)} (+${unitPrice})`;
+      btn.addEventListener('click', () => {
+        if (!profile || (rpg.inventory[itemId] || 0) <= 0) return;
+        rpg.inventory[itemId] -= 1;
+        recordQuestAction('market_trade', 1);
+        audioEngine.playQiPickup();
+        tapHaptic();
+        addRewards(0, unitPrice, 0, `+${unitPrice} ${t(UI_TEXT.stoneLabel)}`);
+        renderMarketModal();
+      });
+      row.appendChild(btn);
+      list.appendChild(row);
+    }
+
+    if (sellCount === 0) {
+      list.innerHTML = `<p class="rpg-card-desc" style="padding:14px;text-align:center;">${t(UI_TEXT.emptyBag)}</p>`;
+    }
   }
 }
 
@@ -1147,6 +1555,7 @@ function closeAllRpgModals(): void {
   $('modal-quests').classList.remove('open');
   $('modal-gear').classList.remove('open');
   $('modal-craft').classList.remove('open');
+  $('modal-market').classList.remove('open');
   $('modal-worldmap').classList.remove('open');
 }
 
@@ -1293,6 +1702,9 @@ async function boot(): Promise<void> {
       if (def.hostile) recordQuestAction('defeat_beasts', 1);
       if (def.isBoss) {
         recordQuestAction('defeat_boss', 1);
+        if (def.id === 'hn_boss_giao_vuong') {
+          recordQuestAction('defeat_water_boss', 1);
+        }
         village.spawnWorldFloat(UI_TEXT.bossDefeatedBanner(bi(def.name)), 0xffe484, -158);
       }
       addRewards(qiTotal, def.rewardStones, 0, parts.join(' · '));
@@ -1409,7 +1821,7 @@ async function boot(): Promise<void> {
     showScreen('hub');
   });
 
-  // Màn 5: Context-smart Interact / Gather / Teleport Button
+  // Màn 5: Context-smart Interact / Gather / Market / Teleport Button
   $('btn-interact').addEventListener('click', () => {
     const v = stage.getVillage();
     const near = v?.getNearbyInteractable();
@@ -1420,10 +1832,21 @@ async function boot(): Promise<void> {
 
     if (near.kind === 'teleport') {
       joystick.reset();
+      closeAllRpgModals();
       selectedWorldRegion = getRpg().regionId;
       renderWorldMapModal();
       $('modal-worldmap').classList.add('open');
       audioEngine.playPrologueScroll();
+      tapHaptic();
+      return;
+    }
+
+    if (near.id === 'phuong_thi' || near.id === 'tran_bao_cac_shop') {
+      joystick.reset();
+      closeAllRpgModals();
+      renderMarketModal();
+      $('modal-market').classList.add('open');
+      audioEngine.playInteractChime();
       tapHaptic();
       return;
     }
@@ -1463,6 +1886,31 @@ async function boot(): Promise<void> {
     audioEngine.playUiWoodClick();
     closeInteractModal();
   });
+  $('btn-seed-upgrade').addEventListener('click', () => {
+    const item = activeInteractable;
+    if (!item || item.id !== 'hat_giong' || !profile) return;
+    const rpg = getRpg();
+    if (rpg.seedTier >= 3) return;
+    const curDef = SEED_TIERS[rpg.seedTier];
+    const needStones = curDef.upgradeStoneCost || 0;
+    const needItem = curDef.upgradeItem;
+    if (profile.stones < needStones) return;
+    if (needItem && (rpg.inventory[needItem.itemId] || 0) < needItem.qty) return;
+
+    profile.stones -= needStones;
+    if (needItem) {
+      rpg.inventory[needItem.itemId] = Math.max(0, (rpg.inventory[needItem.itemId] || 0) - needItem.qty);
+    }
+    rpg.seedTier = (rpg.seedTier + 1) as 2 | 3;
+    const nextDef = SEED_TIERS[rpg.seedTier];
+    audioEngine.playUiJadeConfirm();
+    okHaptic();
+    stage.getVillage()?.triggerInteractEffect(0x68f2b8);
+    stage.getVillage()?.spawnWorldFloat(bi(nextDef.name), 0x8ef5c8, -142);
+    saveProfile();
+    renderHub();
+    openInteractModal(item, false);
+  });
   $('btn-interact-do').addEventListener('click', () => {
     const item = activeInteractable;
     if (!item || !profile) return;
@@ -1472,15 +1920,28 @@ async function boot(): Promise<void> {
       closeInteractModal();
       return;
     }
-    const bonuses = computeGearBonuses(getRpg());
-    const qiGain = item.qiGain > 0 ? item.qiGain + bonuses.qiBonus : 0;
+    const rpg = getRpg();
+    const bonuses = computeGearBonuses(rpg);
     const parts: string[] = [];
-    if (qiGain > 0) parts.push(`+${qiGain} ${t(UI_TEXT.qiLabel)}`);
-    if (item.stoneGain > 0) parts.push(`+${item.stoneGain} ${t(UI_TEXT.stoneLabel)}`);
-    if (item.dropItemId && ITEMS[item.dropItemId]) {
-      const qty = (item.dropQty || 1) + (bonuses.gatherBonus > 0 ? 1 : 0);
-      addItemToBag(item.dropItemId, qty);
-      parts.push(`+${qty} ${bi(ITEMS[item.dropItemId].name)}`);
+    let qiGain = item.qiGain > 0 ? item.qiGain + bonuses.qiBonus : 0;
+
+    if (item.id === 'hat_giong') {
+      const tierDef = SEED_TIERS[rpg.seedTier];
+      qiGain = tierDef.qiGain + bonuses.qiBonus;
+      parts.push(`+${qiGain} ${t(UI_TEXT.qiLabel)}`);
+      tierDef.drops.forEach((d, idx) => {
+        const qty = d.qty + (idx === 0 && bonuses.gatherBonus > 0 ? 1 : 0);
+        addItemToBag(d.itemId, qty);
+        if (ITEMS[d.itemId]) parts.push(`+${qty} ${bi(ITEMS[d.itemId].name)}`);
+      });
+    } else {
+      if (qiGain > 0) parts.push(`+${qiGain} ${t(UI_TEXT.qiLabel)}`);
+      if (item.stoneGain > 0) parts.push(`+${item.stoneGain} ${t(UI_TEXT.stoneLabel)}`);
+      if (item.dropItemId && ITEMS[item.dropItemId]) {
+        const qty = (item.dropQty || 1) + (bonuses.gatherBonus > 0 ? 1 : 0);
+        addItemToBag(item.dropItemId, qty);
+        parts.push(`+${qty} ${bi(ITEMS[item.dropItemId].name)}`);
+      }
     }
     if (item.staminaCost < 0) parts.push(`+${-item.staminaCost} ${t(UI_TEXT.staminaLabel)}`);
 
@@ -1496,7 +1957,7 @@ async function boot(): Promise<void> {
     closeInteractModal();
   });
 
-  // 4 RPG Modal Openers & Closers
+  // RPG Modal Openers & Closers
   const openQuests = () => {
     joystick.reset();
     closeAllRpgModals();
@@ -1530,6 +1991,26 @@ async function boot(): Promise<void> {
   $('btn-close-gear').addEventListener('click', () => {
     audioEngine.playUiWoodClick();
     $('modal-gear').classList.remove('open');
+  });
+  document.querySelectorAll<HTMLButtonElement>('#gear-tabs .rpg-tab-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const tab = btn.dataset.gtab;
+      activeGearTab = tab === 'manuals' ? 'manuals' : tab === 'pets' ? 'pets' : 'equip';
+      audioEngine.playUiWoodClick();
+      renderGearModal();
+    });
+  });
+
+  $('btn-close-market').addEventListener('click', () => {
+    audioEngine.playUiWoodClick();
+    $('modal-market').classList.remove('open');
+  });
+  document.querySelectorAll<HTMLButtonElement>('#market-tabs .rpg-tab-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      activeMarketTab = btn.dataset.mtab === 'sell' ? 'sell' : 'buy';
+      audioEngine.playUiWoodClick();
+      renderMarketModal();
+    });
   });
 
   $('btn-open-craft').addEventListener('click', () => {
@@ -1587,8 +2068,9 @@ async function boot(): Promise<void> {
 
     const doSwitch = () => {
       rpg.regionId = target.id;
-      stage.teleportRegion(target.id as 'thanh_khe_thon' | 'van_moc_son_coc');
+      stage.teleportRegion(target.id as PlayableRegionId);
       if (target.id === 'van_moc_son_coc') recordQuestAction('visit_van_moc', 1);
+      if (target.id === 'huyen_ngoc_thuy_cac') recordQuestAction('visit_huyen_ngoc', 1);
       audioEngine.playUiJadeConfirm();
       okHaptic();
       lastZoneId = '';
@@ -1643,6 +2125,25 @@ async function boot(): Promise<void> {
     }
   };
 
+  const doArtSkill = () => {
+    if (activeScreen !== 'hub' || !profile) return;
+    const v = stage.getVillage();
+    if (!v) return;
+    const kit = v.getActiveSkillKit();
+    if (profile.stamina < kit.artStaminaCost) {
+      v.spawnWorldFloat(t(UI_TEXT.lowStamina), 0xf5b5a8);
+      playTone(soundEnabled, 260, 0.1, 'sawtooth', 0.04);
+      return;
+    }
+    const res = v.triggerArtSkill();
+    if (res.ok) {
+      profile.stamina = Math.max(0, profile.stamina - kit.artStaminaCost);
+      renderHub();
+      audioEngine.playSpiritWard();
+      okHaptic();
+    }
+  };
+
   const doUltimateSkill = () => {
     if (activeScreen !== 'hub' || !profile) return;
     const v = stage.getVillage();
@@ -1663,6 +2164,7 @@ async function boot(): Promise<void> {
   };
 
   $('btn-attack').addEventListener('click', doBasicAttack);
+  $('btn-art').addEventListener('click', doArtSkill);
   $('btn-ult').addEventListener('click', doUltimateSkill);
 
   window.addEventListener('keydown', (e) => {
@@ -1674,6 +2176,8 @@ async function boot(): Promise<void> {
     if (k === 'j' || e.code === 'Space') {
       e.preventDefault();
       doBasicAttack();
+    } else if (k === 'q' || k === 'u') {
+      doArtSkill();
     } else if (k === 'k') {
       doUltimateSkill();
     } else if (k === 'l' || k === 'shift') {

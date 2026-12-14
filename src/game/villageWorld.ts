@@ -15,8 +15,8 @@ import {
   RegionWorldConfig,
   ZoneDef,
 } from './villageData';
-import { MODULAR_BLUEPRINTS, ModularRegionBlueprint } from './modularData';
-import type { RegionId } from './rpgSystems';
+import { MODULAR_BLUEPRINTS, ModularRegionBlueprint, PlayableRegionId } from './modularData';
+import { COMPANIONS, type CompanionId, type RegionId } from './rpgSystems';
 import {
   ENEMY_SPAWNS,
   EnemySpawnDef,
@@ -80,6 +80,9 @@ export interface VillageHudState {
   hp: number;
   maxHp: number;
   attackCdRatio: number;
+  artCdRatio: number;
+  artCdSec: number;
+  buffActive: boolean;
   ultCdRatio: number;
   ultCdSec: number;
   enemies: MinimapEnemyDot[];
@@ -359,12 +362,16 @@ export class VillageWorld {
   private meditating = false;
   private speedMult = 1.0;
 
-  // Real-Time 2.5D Xianxia Combat State (4 Hero Kits, Spirit Beasts & Highland Boss!)
+  // Real-Time 2.5D Xianxia Combat State (4 Hero Kits, 2nd Active Skill, Spirit Beasts & Bosses!)
   private heroHp = 120;
   private heroMaxHp = 120;
   private heroAtk = 24;
+  private cdMult = 1.0;
   private attackCooldown = 0;
+  private artCooldown = 0;
   private ultCooldown = 0;
+  private heroBuffTimer = 0;
+  private heroBuffAura = new Graphics();
   private heroInvulnTimer = 0;
   private heroHitFlash = 0;
   private heroOutOfCombat = 0;
@@ -374,6 +381,22 @@ export class VillageWorld {
   private projectiles: CombatProjectile[] = [];
   private ultEffects: UltimateEffect[] = [];
   private combatCbs: CombatCallbacks = {};
+
+  // Spirit Companion 2.5D AI (Tiểu Hạc Tiên · Bạch Linh Hồ · Bích Mộc Tiểu Tinh)
+  private companionId: CompanionId = 'tieu_hac_tien';
+  private companionLevel = 1;
+  private companionHealPerSec = 0;
+  private companionWrap = new Container();
+  private companionShadow = new Graphics();
+  private companionGfx = new Graphics();
+  private compX = 435;
+  private compY = 485;
+  private compAtkCd = 1.2;
+
+  // Heavenly Tribulation Lightning VFX (Đột Phá Độ Kiếp!)
+  private tribTimer = 0;
+  private readonly tribDuration = 1.85;
+  private tribGfx: Graphics | null = null;
 
   // Dash (Khinh Công) + Afterimage Ghosts
   private dashTimer = 0;
@@ -460,6 +483,9 @@ export class VillageWorld {
     this.playerAura.visible = false;
     this.playerWrap.addChild(this.playerAura);
 
+    this.heroBuffAura.visible = false;
+    this.playerWrap.addChild(this.heroBuffAura);
+
     const initTex = defaultHeroAnim.walkDown[0];
     this.playerSprite = new Sprite(initTex);
     this.playerSprite.anchor.set(0.5, 0.94);
@@ -480,6 +506,10 @@ export class VillageWorld {
     this.playerNameTxt.y = -120;
     this.playerWrap.addChild(this.playerNameBg, this.playerNameTxt);
     this.redrawNameplate();
+
+    // Build Spirit Companion container (follows hero gracefully in 2.5D!)
+    this.companionShadow.ellipse(0, 2, 13, 5).fill({ color: 0x1e1308, alpha: 0.28 });
+    this.companionWrap.addChild(this.companionShadow, this.companionGfx);
 
     this.buildRegion('thanh_khe_thon');
     this.bindKeyboard();
@@ -522,12 +552,50 @@ export class VillageWorld {
     this.combatCbs = cbs;
   }
 
-  setCombatStats(maxHp: number, atk: number): void {
+  setCombatStats(maxHp: number, atk: number, cdReductionPct = 0, companionHealPerSec = 0): void {
     const safeMax = Math.max(80, Math.round(maxHp));
     const ratio = this.heroMaxHp > 0 ? this.heroHp / this.heroMaxHp : 1;
     this.heroMaxHp = safeMax;
     this.heroHp = Math.min(safeMax, Math.max(1, Math.round(ratio * safeMax)));
     this.heroAtk = Math.max(12, Math.round(atk));
+    this.cdMult = Math.max(0.55, 1 - Math.max(0, Math.min(45, cdReductionPct)) / 100);
+    this.companionHealPerSec = Math.max(0, companionHealPerSec);
+  }
+
+  setCompanion(id: CompanionId, level = 1): void {
+    this.companionId = id;
+    this.companionLevel = Math.max(1, level);
+  }
+
+  /** Plays a dramatic Heavenly Tribulation Lightning & Ascension VFX on Realm Breakthrough! */
+  playTribulationSequence(bannerText?: string): void {
+    this.tribTimer = this.tribDuration;
+    this.shakeTimer = 0.55;
+    this.shakeAmp = 7.5;
+    if (!this.tribGfx || this.tribGfx.destroyed) {
+      this.tribGfx = new Graphics();
+      this.fxLayer.addChild(this.tribGfx);
+    }
+    this.heroHp = this.heroMaxHp;
+    if (bannerText) {
+      this.spawnWorldFloat(bannerText, 0xffe884, -152);
+    }
+    // Ascending golden-azure heavenly ascension sparks
+    for (let i = 0; i < 28; i++) {
+      const p = new Graphics();
+      p.circle(0, 0, 3 + Math.random() * 3.5).fill({ color: i % 2 === 0 ? 0xffe484 : 0x7ef7ff, alpha: 0.96 });
+      const a = (Math.PI * 2 * i) / 28;
+      const rad = 18 + Math.random() * 68;
+      p.position.set(this.playerX + Math.cos(a) * rad, this.playerY + Math.sin(a) * rad * 0.52 - 10);
+      this.fxLayer.addChild(p);
+      this.particles.push({
+        gfx: p,
+        vx: Math.cos(a) * (30 + Math.random() * 55),
+        vy: -120 - Math.random() * 140,
+        life: 0.95 + Math.random() * 0.35,
+        maxLife: 1.25,
+      });
+    }
   }
 
   healHero(amount: number): void {
@@ -693,8 +761,12 @@ export class VillageWorld {
     startY?: number,
     characterId = 'diep_van_sinh'
   ): void {
-    const validRegion: 'thanh_khe_thon' | 'van_moc_son_coc' =
-      regionId === 'van_moc_son_coc' ? 'van_moc_son_coc' : 'thanh_khe_thon';
+    const validRegion: PlayableRegionId =
+      regionId === 'huyen_ngoc_thuy_cac'
+        ? 'huyen_ngoc_thuy_cac'
+        : regionId === 'van_moc_son_coc'
+          ? 'van_moc_son_coc'
+          : 'thanh_khe_thon';
     if (this.regionCfg.id !== validRegion) {
       this.buildRegion(validRegion);
     }
@@ -706,7 +778,9 @@ export class VillageWorld {
     this.animClock = 0;
     this.actionTimer = 0;
     this.attackCooldown = 0;
+    this.artCooldown = 0;
     this.ultCooldown = 0;
+    this.heroBuffTimer = 0;
     this.heroHp = this.heroMaxHp;
     this.playerSprite.texture = anim.walkDown[0];
     this.applyHeroScale(anim.walkDown[0]);
@@ -720,16 +794,20 @@ export class VillageWorld {
       this.playerX = this.regionCfg.playerStart.x;
       this.playerY = this.regionCfg.playerStart.y;
     }
+    this.compX = this.playerX - 46;
+    this.compY = this.playerY - 18;
     this.camX = this.playerX;
     this.camY = this.playerY;
     this.meditating = false;
     this.updatePlayerVisual();
   }
 
-  switchRegion(regionId: 'thanh_khe_thon' | 'van_moc_son_coc', screenW: number, screenH: number): void {
+  switchRegion(regionId: PlayableRegionId, screenW: number, screenH: number): void {
     this.buildRegion(regionId);
     this.playerX = this.regionCfg.playerStart.x;
     this.playerY = this.regionCfg.playerStart.y;
+    this.compX = this.playerX - 46;
+    this.compY = this.playerY - 18;
     this.camX = this.playerX;
     this.camY = this.playerY;
     this.dir = 'down';
@@ -745,9 +823,12 @@ export class VillageWorld {
     this.bgLayer.removeChildren();
     this.waterFxLayer.removeChildren();
     this.groundFxLayer.removeChildren();
-    // Detach player before clearing ySortLayer so we keep playerWrap intact
+    // Detach player & companion before clearing ySortLayer so we keep them intact
     if (this.playerWrap.parent === this.ySortLayer) {
       this.ySortLayer.removeChild(this.playerWrap);
+    }
+    if (this.companionWrap.parent === this.ySortLayer) {
+      this.ySortLayer.removeChild(this.companionWrap);
     }
     this.ySortLayer.removeChildren();
     this.fxLayer.removeChildren();
@@ -759,6 +840,7 @@ export class VillageWorld {
     this.ultEffects = [];
     this.tpBeamGfx = null;
     this.tpRuneGfx = null;
+    this.tribGfx = null;
 
     this.waterBaseTile = null;
     this.waterCausticTile = null;
@@ -792,7 +874,7 @@ export class VillageWorld {
     this.floats = [];
   }
 
-  private buildRegion(regionId: 'thanh_khe_thon' | 'van_moc_son_coc'): void {
+  private buildRegion(regionId: PlayableRegionId): void {
     this.clearRegionLayers();
     this.regionCfg = REGION_WORLDS[regionId];
     const bp = MODULAR_BLUEPRINTS[regionId];
@@ -1456,15 +1538,15 @@ export class VillageWorld {
       });
     }
 
-    // 18. Spawn Spirit Beasts, Martial Dummy & Highland Boss for active region
+    // 18. Spawn Spirit Beasts, Martial Dummy & Highland/Water Bosses for active region
     this.buildEnemiesForRegion(regionId);
 
-    // Re-attach player into y-sorted layer
+    // Re-attach player & Spirit Companion into y-sorted layer
     this.ySortLayer.sortableChildren = true;
-    this.ySortLayer.addChild(this.playerWrap);
+    this.ySortLayer.addChild(this.playerWrap, this.companionWrap);
   }
 
-  private buildEnemiesForRegion(regionId: 'thanh_khe_thon' | 'van_moc_son_coc'): void {
+  private buildEnemiesForRegion(regionId: PlayableRegionId): void {
     const spawns = ENEMY_SPAWNS.filter((s) => s.regionId === regionId);
     for (const def of spawns) {
       const wrap = new Container();
@@ -1614,6 +1696,61 @@ export class VillageWorld {
       return;
     }
 
+    if (visual === 'water_serpent') {
+      // Bích Thủy Linh Xà — sinuous emerald-teal coiled water spirit serpent with golden fin crest!
+      const bob = Math.sin(t * 4.2) * 3.5;
+      const wag = Math.sin(t * 5.2) * 5;
+      g.ellipse(0, -14, 28, 11).fill({ color: 0x48e8e0, alpha: 0.18 });
+      g.ellipse(0, -14, 21, 9).fill(0x249c96).stroke({ color: ink, width: 2.3 });
+      g.ellipse(-4 + wag * 0.3, -28 + bob, 14, 12).fill(0x30b8ad).stroke({ color: ink, width: 2.3 });
+      g.poly([10, -48 + bob, 20, -56 + bob, 12, -38 + bob]).fill(0xffd266).stroke({ color: ink, width: 1.6 });
+      g.ellipse(2 + wag * 0.4, -44 + bob, 14, 11).fill(0x46d4c4).stroke({ color: ink, width: 2.4 });
+      g.circle(-2 + wag * 0.4, -46 + bob, 3.2).fill(0x281006);
+      g.circle(7 + wag * 0.4, -46 + bob, 3.2).fill(0x281006);
+      g.circle(-1.5 + wag * 0.4, -46.5 + bob, 1.8).fill(0xffe670);
+      g.circle(7.5 + wag * 0.4, -46.5 + bob, 1.8).fill(0xffe670);
+      return;
+    }
+
+    if (visual === 'jade_tortoise') {
+      // Hàn Ngọc Quy Yêu — ancient frost-jade crystal-shelled spirit tortoise!
+      const bob = Math.sin(t * 2.4) * 2;
+      g.ellipse(0, -24 + bob, 30, 20).fill(0x2e8088).stroke({ color: ink, width: 2.6 });
+      g.poly([-24, -22 + bob, -14, -46 + bob, 14, -46 + bob, 24, -22 + bob, 14, -12 + bob, -14, -12 + bob])
+        .fill(0x46b8bf)
+        .stroke({ color: ink, width: 2.4 });
+      g.poly([0, -54 + bob, 8, -36 + bob, 0, -24 + bob, -8, -36 + bob]).fill(0x9cf8ff).stroke({ color: 0x165564, width: 1.8 });
+      g.roundRect(-24, -14, 12, 12, 4).fill(0x3a7068).stroke({ color: ink, width: 2 });
+      g.roundRect(12, -14, 12, 12, 4).fill(0x3a7068).stroke({ color: ink, width: 2 });
+      g.ellipse(24, -24 + bob, 11, 8).fill(0x4ea398).stroke({ color: ink, width: 2.2 });
+      g.circle(27, -26 + bob, 2.6).fill(0x8efffa);
+      return;
+    }
+
+    if (visual === 'water_dragon_boss') {
+      // Huyền Thủy Giao Vương — Grand Mystic Flood-Dragon Spirit King BOSS!
+      const bob = Math.sin(t * 2.8) * 4;
+      const sway = Math.sin(t * 3.6) * 5;
+      g.ellipse(0, 2, 56, 24).fill({ color: 0x3ec8ff, alpha: 0.16 }).stroke({ color: 0xffe078, width: 2.6, alpha: 0.85 });
+      g.ellipse(0, 2, 40, 16).stroke({ color: 0x7ef8ff, width: 1.8, alpha: 0.78 });
+      g.ellipse(0, -14, 38, 15).fill(0x1b6d8a).stroke({ color: ink, width: 2.6 });
+      g.ellipse(-6 + sway * 0.4, -36 + bob, 28, 22).fill(0x268fb0).stroke({ color: ink, width: 2.8 });
+      // Blazing Giao Long Nội Đan (Azure Dragon Pearl Core) on chest!
+      g.circle(0, -48 + bob, 18).fill({ color: 0x5be8ff, alpha: 0.35 });
+      g.circle(0, -48 + bob, 11).fill(0x7ef4ff).stroke({ color: 0xffe484, width: 2.4 });
+      g.circle(-2, -51 + bob, 4).fill(0xffffff);
+      const finBob = Math.sin(t * 3.8) * 5;
+      g.poly([-30, -56 + finBob, -56, -72 + finBob, -46, -42 + finBob]).fill(0x4fd4e8).stroke({ color: ink, width: 2.2 });
+      g.poly([30, -56 - finBob, 56, -72 - finBob, 46, -42 - finBob]).fill(0x4fd4e8).stroke({ color: ink, width: 2.2 });
+      // Majestic dragon head & twin golden horns
+      g.poly([-18, -88 + bob, -34, -114 + bob, -14, -100 + bob, -8, -88 + bob]).fill(0xf6c958).stroke({ color: ink, width: 2.2 });
+      g.poly([18, -88 + bob, 34, -114 + bob, 14, -100 + bob, 8, -88 + bob]).fill(0xf6c958).stroke({ color: ink, width: 2.2 });
+      g.ellipse(0, -78 + bob, 26, 20).fill(0x2ca4c4).stroke({ color: ink, width: 2.8 });
+      g.poly([-15, -80 + bob, -5, -76 + bob, -14, -72 + bob]).fill(0xffe870);
+      g.poly([15, -80 + bob, 5, -76 + bob, 14, -72 + bob]).fill(0xffe870);
+      return;
+    }
+
     // treant_boss — Vân Mộc Yêu Vương (Grand Cloudwood Treant Spirit King BOSS!)
     const bob = Math.sin(t * 2.4) * 3;
     // Sacred Boss Golden-Crimson Ground Seal Ring
@@ -1670,11 +1807,15 @@ export class VillageWorld {
     return best;
   }
 
+  private getEffectiveAtk(): number {
+    return Math.round(this.heroAtk * (this.heroBuffTimer > 0 ? 1.3 : 1.0));
+  }
+
   /** Trigger active hero's unique Basic Attack (Auto-aims nearest enemy or fires along facing direction!) */
   triggerBasicAttack(): boolean {
     if (this.attackCooldown > 0 || this.tpSeqTimer > 0) return false;
     const kit = this.getActiveSkillKit();
-    this.attackCooldown = kit.basicCooldown;
+    this.attackCooldown = kit.basicCooldown * this.cdMult;
     this.meditating = false;
 
     const target = this.findNearestEnemy(kit.basicRange + 95);
@@ -1694,13 +1835,57 @@ export class VillageWorld {
     return true;
   }
 
+  /** Trigger active hero's 2nd Active Skill (Tâm Pháp Hộ Thể — Shield Aura + Shockwave + Heal + +30% ATK!) */
+  triggerArtSkill(): { ok: boolean; kit: HeroSkillKit } {
+    const kit = this.getActiveSkillKit();
+    if (this.artCooldown > 0 || this.tpSeqTimer > 0) {
+      return { ok: false, kit };
+    }
+    this.artCooldown = kit.artCooldown * this.cdMult;
+    this.heroBuffTimer = kit.artBuffSec;
+    this.meditating = false;
+    this.playHeroAction(0.42);
+    this.spawnWorldFloat(bi(kit.artName), kit.artAccent, -134);
+    if (kit.artHealHp > 0) this.healHero(kit.artHealHp);
+    this.triggerInteractEffect(kit.artColor);
+    this.shakeTimer = 0.16;
+    this.shakeAmp = 4;
+
+    const g = new Graphics();
+    this.fxLayer.addChild(g);
+    this.ultEffects.push({
+      kind: 'zither_wave',
+      gfx: g,
+      x: this.playerX,
+      y: this.playerY,
+      radius: kit.artRadius,
+      color: kit.artColor,
+      accent: kit.artAccent,
+      age: 0,
+      duration: 0.62,
+    });
+
+    let hitAny = false;
+    for (const e of this.enemies) {
+      if (!e.alive) continue;
+      const d = Math.hypot(e.x - this.playerX, e.y - this.playerY);
+      if (d <= kit.artRadius + e.def.bodyRadius) {
+        const dmg = Math.round(this.getEffectiveAtk() * kit.artDmgMult);
+        this.damageEnemy(e, dmg, false, kit.artColor);
+        hitAny = true;
+      }
+    }
+    if (hitAny) this.combatCbs.onCombatHit?.(false);
+    return { ok: true, kit };
+  }
+
   /** Trigger active hero's Signature Ultimate AoE Skill! */
   triggerUltimateSkill(): { ok: boolean; kit: HeroSkillKit } {
     const kit = this.getActiveSkillKit();
     if (this.ultCooldown > 0 || this.tpSeqTimer > 0) {
       return { ok: false, kit };
     }
-    this.ultCooldown = kit.ultCooldown;
+    this.ultCooldown = kit.ultCooldown * this.cdMult;
     this.meditating = false;
 
     const target = this.findNearestEnemy(kit.ultRadius + 135);
@@ -1726,13 +1911,161 @@ export class VillageWorld {
       if (!e.alive) continue;
       const dist = Math.hypot(e.x - cx, e.y - cy);
       if (dist <= kit.ultRadius + e.def.bodyRadius) {
-        const dmg = Math.round(this.heroAtk * kit.ultDmgMult * (0.96 + Math.random() * 0.14));
+        const dmg = Math.round(this.getEffectiveAtk() * kit.ultDmgMult * (0.96 + Math.random() * 0.14));
         this.damageEnemy(e, dmg, true, kit.ultColor);
         hitAny = true;
       }
     }
     if (hitAny) this.combatCbs.onCombatHit?.(true);
     return { ok: true, kit };
+  }
+
+  /** Crisp Studio Ghibli cel-shaded Spirit Companion rendering (Little Crane · Snow Fox · Jade Sprite) */
+  private drawCompanionBody(g: Graphics, id: CompanionId, t: number): void {
+    g.clear();
+    const ink = 0x3b2210;
+    const hover = Math.sin(t * 4.5) * 4.5 - 24;
+
+    if (id === 'tieu_hac_tien') {
+      const flap = Math.sin(t * 10.5) * 8;
+      g.circle(0, hover, 16).fill({ color: 0x72f5cc, alpha: 0.16 });
+      g.poly([-4, hover, -22, hover - 8 - flap, -16, hover + 4]).fill(0xfdfcf5).stroke({ color: ink, width: 1.7 });
+      g.poly([4, hover, 22, hover - 8 - flap, 16, hover + 4]).fill(0xfdfcf5).stroke({ color: ink, width: 1.7 });
+      g.ellipse(0, hover + 2, 10, 7.5).fill(0xffffff).stroke({ color: ink, width: 1.8 });
+      g.circle(8, hover - 5, 5.5).fill(0xffffff).stroke({ color: ink, width: 1.7 });
+      g.circle(8, hover - 9, 2.4).fill(0xe84838);
+      g.poly([12, hover - 5, 18, hover - 4, 12, hover - 2]).fill(0xf4b644).stroke({ color: ink, width: 1 });
+      return;
+    }
+
+    if (id === 'bach_linh_ho') {
+      const bob = Math.sin(t * 5.2) * 3 - 10;
+      const tailWag = Math.sin(t * 7.5) * 3;
+      g.circle(0, bob - 4, 17).fill({ color: 0xffa6c4, alpha: 0.16 });
+      g.ellipse(-13, bob - 4 + tailWag, 9, 4.5).fill(0xfff7f2).stroke({ color: ink, width: 1.6 });
+      g.ellipse(-11, bob - 11 - tailWag, 8, 4).fill(0xffd6e4).stroke({ color: ink, width: 1.5 });
+      g.ellipse(-9, bob + 2, 8, 4).fill(0xfff7f2).stroke({ color: ink, width: 1.5 });
+      g.ellipse(0, bob, 11, 8.5).fill(0xfffaf5).stroke({ color: ink, width: 1.9 });
+      g.circle(6, bob - 8, 8).fill(0xfffaf5).stroke({ color: ink, width: 1.9 });
+      g.poly([1, bob - 14, 3, bob - 23, 7, bob - 15]).fill(0xffb8cf).stroke({ color: ink, width: 1.6 });
+      g.poly([8, bob - 14, 12, bob - 23, 13, bob - 14]).fill(0xffb8cf).stroke({ color: ink, width: 1.6 });
+      g.circle(4, bob - 8, 1.8).fill(0x28b888);
+      g.circle(10, bob - 8, 1.8).fill(0x28b888);
+      return;
+    }
+
+    // bic_moc_tinh — Bích Mộc Tiểu Tinh
+    g.circle(0, hover, 18).fill({ color: 0x6ef5b8, alpha: 0.22 });
+    g.ellipse(-6, hover - 12, 7, 3.6).fill(0x62d984).stroke({ color: ink, width: 1.5 });
+    g.ellipse(6, hover - 12, 7, 3.6).fill(0x7ef09e).stroke({ color: ink, width: 1.5 });
+    g.circle(0, hover, 10).fill(0x46c982).stroke({ color: ink, width: 1.9 });
+    g.circle(-3.5, hover - 1, 1.8).fill(0xfff3a8);
+    g.circle(3.5, hover - 1, 1.8).fill(0xfff3a8);
+  }
+
+  private updateCompanion(dt: number, teleporting: boolean): void {
+    const targetX = this.playerX - this.facing * 46;
+    const targetY = this.playerY - 14;
+    const lerp = 1 - Math.exp(-5.5 * dt);
+    this.compX += (targetX - this.compX) * lerp;
+    this.compY += (targetY - this.compY) * lerp;
+    this.companionWrap.position.set(this.compX, this.compY);
+    this.companionWrap.zIndex = this.compY;
+    this.companionWrap.visible = !teleporting;
+    this.drawCompanionBody(this.companionGfx, this.companionId, this.elapsed);
+
+    if (teleporting) return;
+
+    if (this.companionHealPerSec > 0 && this.heroHp < this.heroMaxHp) {
+      this.heroHp = Math.min(this.heroMaxHp, this.heroHp + this.companionHealPerSec * dt);
+    }
+
+    const compDef = COMPANIONS.find((c) => c.id === this.companionId) || COMPANIONS[0];
+    const magnetR = compDef.orbMagnetBase + (this.companionLevel - 1) * 18;
+    for (const orb of this.qiOrbs) {
+      const dist = Math.hypot(this.playerX - orb.x, this.playerY - orb.baseY);
+      if (dist > 30 && dist < magnetR) {
+        const pull = 215 * dt;
+        orb.x += ((this.playerX - orb.x) / dist) * pull;
+        orb.baseY += ((this.playerY - orb.baseY) / dist) * pull;
+      }
+    }
+
+    this.compAtkCd -= dt;
+    if (this.compAtkCd <= 0) {
+      const target = this.findNearestEnemy(290);
+      if (target) {
+        this.compAtkCd = Math.max(1.3, 2.2 - (this.companionLevel - 1) * 0.16);
+        const len = Math.hypot(target.x - this.compX, target.y - 28 - (this.compY - 22)) || 1;
+        const dx = (target.x - this.compX) / len;
+        const dy = (target.y - 28 - (this.compY - 22)) / len;
+        const col =
+          this.companionId === 'bach_linh_ho'
+            ? 0xff85a8
+            : this.companionId === 'bic_moc_tinh'
+              ? 0x62f29c
+              : 0x64f2d0;
+        const g = new Graphics();
+        g.circle(0, 0, 7.5).fill({ color: col, alpha: 0.92 }).stroke({ color: 0xfff8d6, width: 1.8 });
+        g.position.set(this.compX, this.compY - 22);
+        this.fxLayer.addChild(g);
+        const dmg = Math.round(this.getEffectiveAtk() * (0.46 + (this.companionLevel - 1) * 0.1));
+        this.projectiles.push({
+          gfx: g,
+          x: this.compX,
+          y: this.compY - 22,
+          vx: dx * 480,
+          vy: dy * 480,
+          life: 0.68,
+          maxLife: 0.68,
+          dmg,
+          color: col,
+          accent: 0xfff8d6,
+          radius: 18,
+          hitIds: new Set(),
+        });
+      } else {
+        this.compAtkCd = 0.5;
+      }
+    }
+  }
+
+  private updateTribulation(dt: number): void {
+    if (this.tribTimer <= 0) return;
+    this.tribTimer = Math.max(0, this.tribTimer - dt);
+    const g = this.tribGfx;
+    if (!g || g.destroyed) return;
+    g.clear();
+    if (this.tribTimer <= 0) return;
+
+    const p = 1 - this.tribTimer / this.tribDuration;
+    const px = this.playerX;
+    const py = this.playerY;
+    const alpha = p < 0.15 ? p / 0.15 : Math.max(0, 1 - (p - 0.15) / 0.85);
+
+    const rad = 64 + p * 125;
+    g.ellipse(px, py, rad, rad * 0.52)
+      .fill({ color: 0x64e8ff, alpha: 0.16 * alpha })
+      .stroke({ color: 0xffe684, width: 3.6, alpha: 0.95 * alpha });
+    g.ellipse(px, py, rad * 0.68, rad * 0.36)
+      .stroke({ color: 0x9cf8ff, width: 2.2, alpha: 0.88 * alpha });
+
+    if (p < 0.62) {
+      const boltIntensity = Math.sin((p / 0.62) * Math.PI);
+      const offsets = [0, -34, 34];
+      for (let b = 0; b < offsets.length; b++) {
+        const bx = px + offsets[b];
+        const pts: number[] = [bx + (b - 1) * 18, py - 460];
+        for (let seg = 1; seg <= 6; seg++) {
+          const frac = seg / 6;
+          const jitter = seg === 6 ? 0 : Math.sin(this.elapsed * 42 + seg * 3.1 + b * 2) * 26;
+          pts.push(bx + jitter, py - 460 * (1 - frac) - 18);
+        }
+        g.poly(pts, false).stroke({ color: 0x6beeff, width: 8 * boltIntensity, alpha: 0.45 * boltIntensity });
+        g.poly(pts, false).stroke({ color: 0xfff8d4, width: 3.2 * boltIntensity, alpha: 0.95 * boltIntensity });
+      }
+      g.circle(px, py - 42, 46 * boltIntensity).fill({ color: 0xfffbe6, alpha: 0.38 * boltIntensity });
+    }
   }
 
   private spawnBasicProjectile(kit: HeroSkillKit, dx: number, dy: number): void {
@@ -1765,7 +2098,7 @@ export class VillageWorld {
     g.rotation = ang;
     this.fxLayer.addChild(g);
 
-    const dmg = Math.round(this.heroAtk * kit.basicDmgMult * (0.94 + Math.random() * 0.14));
+    const dmg = Math.round(this.getEffectiveAtk() * kit.basicDmgMult * (0.94 + Math.random() * 0.14));
     const maxLife = kit.basicRange / kit.basicSpeed;
     this.projectiles.push({
       gfx: g,
@@ -1916,11 +2249,30 @@ export class VillageWorld {
 
   private updateCombat(dt: number, teleporting: boolean): void {
     this.attackCooldown = Math.max(0, this.attackCooldown - dt);
+    this.artCooldown = Math.max(0, this.artCooldown - dt);
     this.ultCooldown = Math.max(0, this.ultCooldown - dt);
+    this.heroBuffTimer = Math.max(0, this.heroBuffTimer - dt);
     this.heroInvulnTimer = Math.max(0, this.heroInvulnTimer - dt);
     this.heroHitFlash = Math.max(0, this.heroHitFlash - dt);
     this.heroOutOfCombat += dt;
     if (this.shakeTimer > 0) this.shakeTimer = Math.max(0, this.shakeTimer - dt);
+
+    // 2nd Active Skill (Tâm Pháp Hộ Thể) golden-jade barrier aura around hero
+    if (this.heroBuffTimer > 0 && !teleporting) {
+      const kit = this.getActiveSkillKit();
+      const pulse = 1 + Math.sin(this.elapsed * 7) * 0.08;
+      this.heroBuffAura.visible = true;
+      this.heroBuffAura.clear();
+      this.heroBuffAura
+        .ellipse(0, -34, 34 * pulse, 44 * pulse)
+        .fill({ color: kit.artColor, alpha: 0.14 })
+        .stroke({ color: kit.artAccent, width: 2.4, alpha: 0.85 });
+    } else {
+      this.heroBuffAura.visible = false;
+    }
+
+    this.updateCompanion(dt, teleporting);
+    this.updateTribulation(dt);
 
     // Hero hit flash tint feedback
     this.playerSprite.tint = this.heroHitFlash > 0 ? 0xff8a7a : 0xffffff;
@@ -2184,14 +2536,15 @@ export class VillageWorld {
   }
 
   private applyHeroDamage(dmg: number): void {
-    this.heroHp = Math.max(0, this.heroHp - dmg);
+    const finalDmg = this.heroBuffTimer > 0 ? Math.max(1, Math.round(dmg * 0.6)) : dmg;
+    this.heroHp = Math.max(0, this.heroHp - finalDmg);
     this.heroInvulnTimer = 0.75;
     this.heroHitFlash = 0.22;
     this.heroOutOfCombat = 0;
     this.meditating = false;
     this.shakeTimer = 0.16;
     this.shakeAmp = 4;
-    this.spawnWorldFloat(`-${dmg} HP`, 0xff8b7b, -120);
+    this.spawnWorldFloat(`-${finalDmg} HP`, 0xff8b7b, -120);
 
     let retreated = false;
     if (this.heroHp <= 0) {
@@ -3036,8 +3389,11 @@ export class VillageWorld {
         gatherReadyMap,
         hp: Math.ceil(this.heroHp),
         maxHp: this.heroMaxHp,
-        attackCdRatio: this.attackCooldown / Math.max(0.05, kit.basicCooldown),
-        ultCdRatio: this.ultCooldown / Math.max(0.1, kit.ultCooldown),
+        attackCdRatio: this.attackCooldown / Math.max(0.05, kit.basicCooldown * this.cdMult),
+        artCdRatio: this.artCooldown / Math.max(0.1, kit.artCooldown * this.cdMult),
+        artCdSec: Math.ceil(this.artCooldown),
+        buffActive: this.heroBuffTimer > 0,
+        ultCdRatio: this.ultCooldown / Math.max(0.1, kit.ultCooldown * this.cdMult),
         ultCdSec: Math.ceil(this.ultCooldown),
         enemies,
         activeBoss,

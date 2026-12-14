@@ -125,7 +125,7 @@ export const UI_TEXT = {
   lblOwned: { vi: 'Đã Có', en: 'Owned' },
   btnTeleport: { vi: 'Truyền Tống', en: 'Teleport' },
   lblHere: { vi: 'Đang Ở Đây', en: 'Current' },
-  lblComingSoon: { vi: 'Mở Ở v2.0', en: 'Coming v2.0' },
+  lblComingSoon: { vi: 'Sắp Mở', en: 'Coming Soon' },
   lblLockedRealm: (realmName: string) =>
     currentLang === 'en' ? `Requires ${realmName}` : `Cần ${realmName}`,
   emptyBag: {
@@ -143,6 +143,25 @@ export const UI_TEXT = {
     vi: 'Khí huyết suy kiệt — tạm lui về dưỡng thương!',
     en: 'Vitality depleted — retreating to recover!',
   },
+  gearTabEquip: { vi: 'Trang Bị & Túi', en: 'Gear & Bag' },
+  gearTabManuals: { vi: 'Tâm Pháp', en: 'Cultivation Arts' },
+  gearTabPets: { vi: 'Linh Thú', en: 'Spirit Pets' },
+  marketTitle: { vi: 'PHƯỜNG THỊ & TRÂN BẢO CÁC', en: 'SPIRIT MARKET & EMPORIUM' },
+  mtabBuy: { vi: 'Mua Vật Phẩm', en: 'Buy Goods' },
+  mtabSell: { vi: 'Bán Thu Hoạch', en: 'Sell Harvest' },
+  btnBuy: { vi: 'Mua', en: 'Buy' },
+  btnSell: { vi: 'Bán', en: 'Sell' },
+  btnUpgrade: { vi: 'Lĩnh Ngộ', en: 'Upgrade' },
+  lblMaxLv: { vi: 'Viên Mãn', en: 'Maxed' },
+  btnSummon: { vi: 'Triệu Hồi', en: 'Summon' },
+  lblActivePet: { vi: 'Đang Đồng Hành', en: 'Active' },
+  btnUnlockPet: { vi: 'Thu Phục', en: 'Tame' },
+  btnFeedPet: { vi: 'Bồi Dưỡng', en: 'Train' },
+  tribulationBanner: (realmName: string) =>
+    currentLang === 'en' ? `✦ Heavenly Tribulation: ${realmName}!` : `✦ Độ Kiếp Thành Công: ${realmName}!`,
+  seedUpgradeBtn: (tier: number, cost: string) =>
+    currentLang === 'en' ? `Upgrade Garden Lv.${tier} (${cost})` : `Nâng Linh Điền Cấp ${tier} (${cost})`,
+  seedMaxNote: { vi: 'Tiên Điền Bạch Liên đã đạt đỉnh cao Cấp 3!', en: 'Immortal White Lotus Garden is maxed at Lv.3!' },
 } as const;
 
 export function t(entry: { vi: string; en: string }): string {

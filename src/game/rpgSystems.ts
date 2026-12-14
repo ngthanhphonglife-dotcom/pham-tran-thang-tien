@@ -59,6 +59,54 @@ export interface RecipeDef {
   desc: BiText;
 }
 
+export type CompanionId = 'tieu_hac_tien' | 'bach_linh_ho' | 'bic_moc_tinh';
+
+export interface ManualDef {
+  id: string;
+  name: BiText;
+  desc: BiText;
+  maxLevel: number;
+  baseStoneCost: number;
+  baseQiCost: number;
+  atkPerLv: number;
+  hpPerLv: number;
+  staminaPerLv: number;
+  qiPerLv: number;
+  speedPerLv: number;
+  cdReducePerLv: number;
+}
+
+export interface CompanionDef {
+  id: CompanionId;
+  name: BiText;
+  role: BiText;
+  desc: BiText;
+  color: string;
+  unlockStones: number;
+  unlockItem?: { itemId: string; qty: number };
+  orbMagnetBase: number;
+  passiveAtk: number;
+  passiveQi: number;
+  passiveHealPerSec: number;
+}
+
+export interface MarketOfferDef {
+  id: string;
+  itemId: string;
+  qty: number;
+  priceStones: number;
+  minRegion?: RegionId;
+}
+
+export interface SeedTierDef {
+  tier: 1 | 2 | 3;
+  name: BiText;
+  qiGain: number;
+  drops: Array<{ itemId: string; qty: number }>;
+  upgradeStoneCost?: number;
+  upgradeItem?: { itemId: string; qty: number };
+}
+
 export type QuestActionKey =
   | 'tend_seed'
   | 'gather_any'
@@ -68,8 +116,11 @@ export type QuestActionKey =
   | 'equip_any'
   | 'reach_realm_1'
   | 'visit_van_moc'
+  | 'visit_huyen_ngoc'
   | 'defeat_beasts'
   | 'defeat_boss'
+  | 'defeat_water_boss'
+  | 'market_trade'
   | 'daily_spar'
   | 'daily_fish'
   | 'daily_tea'
@@ -94,6 +145,11 @@ export interface RpgState {
   equipped: Partial<Record<EquipSlot, string>>;
   questProgress: Record<string, number>;
   claimedQuests: string[];
+  manuals: Record<string, number>;
+  activeCompanion: CompanionId;
+  ownedCompanions: CompanionId[];
+  companionLevels: Record<string, number>;
+  seedTier: 1 | 2 | 3;
 }
 
 export const TIER_NAMES: Record<0 | 1 | 2 | 3, BiText> = {
@@ -123,8 +179,8 @@ export const WORLD_REGIONS: RegionDef[] = [
       en: 'Peaceful mountain village beside the jade stream — where your immortal path begins.',
     },
     activities: {
-      vi: 'Hạt Giống Kỳ Lạ · Câu Cá · Y Quán · Trà Quán · Phường Thị · Cổ Trận Bí Cảnh',
-      en: 'Mysterious Seed · Fishing · Apothecary · Tea House · Market · Secret Array',
+      vi: 'Linh Điền Hạt Giống · Câu Cá · Y Quán · Phường Thị Giao Thương · Mộc Nhân · Cổ Trận',
+      en: 'Spirit Seed Garden · Fishing · Apothecary · Trade Market · Dummy · Secret Array',
     },
   },
   {
@@ -135,38 +191,39 @@ export const WORLD_REGIONS: RegionDef[] = [
     mapPin: { xPct: 48.0, yPct: 45.0 },
     mapArt: './art/m5_map_van_moc.jpg',
     desc: {
-      vi: 'Thung lũng mây phủ giàu linh thảo quý, quặng Bích Ngọc và Tụ Linh Trận cổ ngàn năm.',
-      en: 'Misty spirit valley rich in purple ginseng, jade crystal ore, and an ancient Qi array.',
+      vi: 'Thung lũng mây phủ giàu linh thảo quý, quặng Bích Ngọc, Yêu Thú và Boss Vân Mộc Yêu Vương.',
+      en: 'Misty spirit valley rich in purple ginseng, jade crystal ore, Spirit Beasts & Treant Boss.',
     },
     activities: {
-      vi: 'Hái Tử Kim Sâm · Khai Khoáng Bích Ngọc · Tụ Linh Trận · Bãi Thí Luyện',
-      en: 'Purple Ginseng · Crystal Mining · Spirit Array · Martial Trial',
+      vi: 'Tử Kim Sâm · Bích Ngọc · Săn Yêu Thú · Boss Vân Mộc Yêu Vương',
+      en: 'Purple Ginseng · Jade Ore · Beast Hunting · Treant King Boss',
     },
   },
   {
     id: 'huyen_ngoc_thuy_cac',
     name: { vi: 'Huyền Ngọc Thủy Các', en: 'Mystic Jade Pavilions' },
     realmReq: 2,
-    playable: false,
+    playable: true,
     mapPin: { xPct: 62.0, yPct: 66.0 },
+    mapArt: './art/m5_map_van_moc.jpg',
     desc: {
-      vi: 'Hồ sen ngọc bích mờ sương với thủy các nổi, Trân Bảo Các và bí cảnh Trúc Cơ (sắp mở).',
-      en: 'Misty jade lotus lake with floating water pavilions & Foundation trials (coming soon).',
+      vi: 'Hồ sen ngọc bích mờ sương với Thủy Các Nổi, Trân Bảo Các giao thương, Linh Ngư Quý và Boss Huyền Thủy Giao Vương!',
+      en: 'Misty jade lotus lake with Floating Pavilions, Trade Emporium, Jade Koi & Flood-Dragon Boss!',
     },
     activities: {
-      vi: 'Tầm Bảo Hồ Sen · Linh Ngư Quý · Trân Bảo Các · Thí Luyện Trúc Cơ',
-      en: 'Lotus Treasure · Rare Koi · Pavilion Market · Foundation Trial',
+      vi: 'Câu Linh Ngư Ngọc · Trân Bảo Các · Bạch Liên & Hàn Ngọc · Boss Giao Vương',
+      en: 'Jade Koi Pier · Emporium Trade · White Lotus & Frost Jade · Water Boss',
     },
   },
   {
     id: 'linh_tieu_tien_son',
     name: { vi: 'Linh Tiêu Tiên Sơn', en: 'Cloudspire Immortal Peak' },
-    realmReq: 3,
+    realmReq: 5,
     playable: false,
     mapPin: { xPct: 74.0, yPct: 30.0 },
     desc: {
-      vi: 'Đỉnh tiên sơn vươn trên biển mây hoàng hôn — thánh địa tông môn Kim Đan (sắp mở v2.0).',
-      en: 'Towering golden peak above the clouds — Golden Core sect sanctuary (coming v2.0).',
+      vi: 'Đỉnh tiên sơn vươn trên biển mây hoàng hôn — thánh địa tông môn Kim Đan (sắp mở).',
+      en: 'Towering golden peak above the clouds — Golden Core sect sanctuary (coming soon).',
     },
     activities: {
       vi: 'Luyện Đan Đỉnh Cấp · Đúc Pháp Bảo · Luận Đạo Tông Môn · Bí Cảnh Kim Đan',
@@ -285,6 +342,57 @@ export const ITEMS: Record<string, ItemDef> = {
     hpUse: 85,
     staminaUse: 25,
     desc: { vi: 'Luyện từ Yêu Đan & Tử Kim Sâm, phục hồi ngay +85 Khí Huyết & +25 Thể Lực.', en: 'Brewed from Beast Core & Ginseng, restoring +85 Vitality & +25 Stamina.' },
+  },
+  bach_lien_ngoc: {
+    id: 'bach_lien_ngoc',
+    name: { vi: 'Bạch Liên Ngọc', en: 'Jade White Lotus' },
+    kind: 'material',
+    tier: 2,
+    color: '#f5a9ca',
+    desc: { vi: 'Linh hoa quý mọc giữa Hồ Sen Huyền Ngọc Thủy Các, hương thanh tịnh trợ đột phá Trúc Cơ.', en: 'Pure white spirit lotus from Mystic Jade Pavilions, ideal for Foundation & Immortal crafting.' },
+  },
+  han_ngoc_tinh: {
+    id: 'han_ngoc_tinh',
+    name: { vi: 'Hàn Ngọc Tinh', en: 'Frost Jade Essence' },
+    kind: 'material',
+    tier: 2,
+    color: '#66e8ff',
+    desc: { vi: 'Tinh thể hàn ngọc tinh khiết kết tụ quanh Thủy Các, dùng đúc Pháp Khí Tiên Phẩm.', en: 'Crystalline frost-jade essence forged into Immortal-tier artifacts.' },
+  },
+  linh_ngu_ngoc: {
+    id: 'linh_ngu_ngoc',
+    name: { vi: 'Linh Ngư Ngọc', en: 'Jade Spirit Koi' },
+    kind: 'material',
+    tier: 2,
+    color: '#ffd26b',
+    desc: { vi: 'Cá linh vảy bạc câu tại Thủy Các Nổi — bán rất được giá tại Trân Bảo Các!', en: 'Rare silver-scaled Spirit Koi from the Floating Pavilion — fetches high Spirit Stones!' },
+  },
+  giao_long_noi_dan: {
+    id: 'giao_long_noi_dan',
+    name: { vi: 'Giao Long Nội Đan', en: 'Flood-Dragon Core' },
+    kind: 'material',
+    tier: 3,
+    color: '#46c8ff',
+    desc: { vi: 'Nội đan ngàn năm từ Boss Huyền Thủy Giao Vương — báu vật rèn đồ Tiên Phẩm!', en: 'Millennium core dropped by the Mystic Flood-Dragon King — forges Immortal-tier gear!' },
+  },
+  linh_thu_dan: {
+    id: 'linh_thu_dan',
+    name: { vi: 'Linh Thú Dưỡng Nguyên Đan', en: 'Spirit Pet Treat' },
+    kind: 'material',
+    tier: 1,
+    color: '#f7b85c',
+    desc: { vi: 'Đan hoàn thơm ngọt dùng bồi dưỡng & tăng cấp Linh Thú Đồng Hành.', en: 'Nourishing spirit biscuit used to level up your Spirit Companion.' },
+  },
+  huyen_thuy_kim_dan: {
+    id: 'huyen_thuy_kim_dan',
+    name: { vi: 'Huyền Thủy Kim Đan', en: 'Mystic Golden Elixir' },
+    kind: 'pill',
+    tier: 3,
+    color: '#64d8ff',
+    qiUse: 190,
+    hpUse: 110,
+    staminaUse: 45,
+    desc: { vi: 'Tiên đan thượng phẩm từ Bạch Liên Ngọc & Hàn Ngọc: +190 Linh Khí, +110 Khí Huyết, +45 Thể Lực.', en: 'Immortal pill brewed from Lotus & Frost Jade: +190 Qi, +110 HP, +45 Stamina.' },
   },
 };
 
@@ -447,6 +555,50 @@ export const EQUIP_CATALOG: Record<string, EquipDef> = {
     speedBonus: 0,
     atkBonus: 16,
     maxHpBonus: 40,
+  },
+
+  // Tier 3 — Tiên Phẩm (Rèn Từ Giao Long Nội Đan & Hàn Ngọc Tinh tại Huyền Ngọc Thủy Các!)
+  eq_huyen_thuy_kiem: {
+    id: 'eq_huyen_thuy_kiem',
+    slot: 'weapon',
+    tier: 3,
+    realmReq: 2,
+    name: { vi: 'Huyền Thủy Giao Long Tiên Kiếm', en: 'Mystic Flood-Dragon Blade' },
+    desc: { vi: 'Pháp khí Tiên Phẩm rèn từ Giao Long Nội Đan & Hàn Ngọc: +48 Sức Công, +28 Linh Khí, +45 Khí Huyết.', en: 'Immortal blade forged from Flood-Dragon Core & Frost Jade: +48 ATK, +28 Qi, +45 HP.' },
+    qiBonus: 28,
+    gatherBonus: 3,
+    maxStaminaBonus: 20,
+    speedBonus: 10,
+    atkBonus: 48,
+    maxHpBonus: 45,
+  },
+  eq_bach_lien_tien_bao: {
+    id: 'eq_bach_lien_tien_bao',
+    slot: 'robe',
+    tier: 3,
+    realmReq: 2,
+    name: { vi: 'Bạch Liên Huyền Ngọc Tiên Bào', en: 'White-Lotus Immortal Robe' },
+    desc: { vi: 'Tiên bào dệt từ sợi Bạch Liên Ngọc: +175 Khí Huyết, +95 Thể Lực, +14 Linh Khí, +10 Sức Công.', en: 'Woven from Jade White Lotus: +175 Max HP, +95 Stamina, +14 Qi, +10 ATK.' },
+    qiBonus: 14,
+    gatherBonus: 1,
+    maxStaminaBonus: 95,
+    speedBonus: 8,
+    atkBonus: 10,
+    maxHpBonus: 175,
+  },
+  eq_giao_long_ngoc_boi: {
+    id: 'eq_giao_long_ngoc_boi',
+    slot: 'jade',
+    tier: 3,
+    realmReq: 2,
+    name: { vi: 'Giao Long Hộ Mệnh Tiên Ngọc', en: 'Dragon-Warding Immortal Jade' },
+    desc: { vi: 'Tiên ngọc hộ mệnh: +28 Sức Công, +30 Linh Khí, +75 Khí Huyết, +2 Thu thập.', en: 'Immortal pendant: +28 ATK, +30 Qi, +75 Max HP, +2 Yield.' },
+    qiBonus: 30,
+    gatherBonus: 2,
+    maxStaminaBonus: 35,
+    speedBonus: 4,
+    atkBonus: 28,
+    maxHpBonus: 75,
   },
 };
 
@@ -667,7 +819,239 @@ export const RECIPES: RecipeDef[] = [
     ],
     desc: { vi: 'Ngọc bội Trúc Cơ Huyền Phẩm: +16 Sức Công, +18 Linh Khí, +40 Khí Huyết.', en: 'Mystic Foundation Jade: +16 ATK, +18 Qi, +40 Max HP.' },
   },
+  // Tier 3 — Tiên Phẩm (Huyền Ngọc Thủy Các)
+  {
+    id: 'rec_huyen_thuy_kim_dan',
+    tab: 'alchemy',
+    resultType: 'item',
+    resultId: 'huyen_thuy_kim_dan',
+    resultQty: 1,
+    realmReq: 2,
+    stoneCost: 22,
+    ingredients: [
+      { itemId: 'bach_lien_ngoc', qty: 2 },
+      { itemId: 'han_ngoc_tinh', qty: 1 },
+      { itemId: 'linh_ngu_ngoc', qty: 1 },
+    ],
+    desc: { vi: 'Tiên Đan Huyền Thủy: +190 Linh Khí, +110 Khí Huyết, +45 Thể Lực.', en: 'Mystic Golden Elixir: +190 Qi, +110 HP, +45 Stamina.' },
+  },
+  {
+    id: 'rec_huyen_thuy_kiem',
+    tab: 'forge',
+    resultType: 'equip',
+    resultId: 'eq_huyen_thuy_kiem',
+    resultQty: 1,
+    realmReq: 2,
+    stoneCost: 58,
+    ingredients: [
+      { itemId: 'giao_long_noi_dan', qty: 1 },
+      { itemId: 'han_ngoc_tinh', qty: 3 },
+      { itemId: 'yeu_dan_so_cap', qty: 3 },
+    ],
+    desc: { vi: 'Pháp khí Tiên Phẩm: +48 Sức Công, +28 Linh Khí, +45 Khí Huyết.', en: 'Immortal Blade: +48 ATK, +28 Qi, +45 Max HP.' },
+  },
+  {
+    id: 'rec_bach_lien_tien_bao',
+    tab: 'forge',
+    resultType: 'equip',
+    resultId: 'eq_bach_lien_tien_bao',
+    resultQty: 1,
+    realmReq: 2,
+    stoneCost: 54,
+    ingredients: [
+      { itemId: 'giao_long_noi_dan', qty: 1 },
+      { itemId: 'bach_lien_ngoc', qty: 3 },
+      { itemId: 'han_ngoc_tinh', qty: 2 },
+    ],
+    desc: { vi: 'Tiên bào Tiên Phẩm: +175 Khí Huyết, +95 Thể Lực, +10 Sức Công.', en: 'Immortal Robe: +175 Max HP, +95 Stamina, +10 ATK.' },
+  },
+  {
+    id: 'rec_giao_long_ngoc_boi',
+    tab: 'forge',
+    resultType: 'equip',
+    resultId: 'eq_giao_long_ngoc_boi',
+    resultQty: 1,
+    realmReq: 2,
+    stoneCost: 48,
+    ingredients: [
+      { itemId: 'giao_long_noi_dan', qty: 1 },
+      { itemId: 'bach_lien_ngoc', qty: 2 },
+      { itemId: 'han_ngoc_tinh', qty: 2 },
+    ],
+    desc: { vi: 'Tiên ngọc hộ mệnh: +28 Sức Công, +30 Linh Khí, +75 Khí Huyết.', en: 'Immortal Jade: +28 ATK, +30 Qi, +75 Max HP.' },
+  },
 ];
+
+/* =========================================================
+   TÂM PHÁP (CULTIVATION MANUALS — 4 UPGRADEABLE ARTS)
+   ========================================================= */
+export const MANUALS: ManualDef[] = [
+  {
+    id: 'tf_thanh_phong',
+    name: { vi: 'Thanh Phong Dẫn Khí Quyết', en: 'Zephyr Qi Scripture' },
+    desc: { vi: 'Tăng +6 Sức Công & +5 Linh Khí mỗi lần thu hoạch/tĩnh tâm mỗi tầng.', en: '+6 ATK & +5 bonus Spirit Qi per level.' },
+    maxLevel: 5,
+    baseStoneCost: 14,
+    baseQiCost: 30,
+    atkPerLv: 6,
+    hpPerLv: 0,
+    staminaPerLv: 0,
+    qiPerLv: 5,
+    speedPerLv: 0,
+    cdReducePerLv: 0,
+  },
+  {
+    id: 'tf_kim_than',
+    name: { vi: 'Bất Động Kim Thân Công', en: 'Golden Body Scripture' },
+    desc: { vi: 'Cường hóa thân thể: +38 Khí Huyết tối đa & +14 Thể Lực mỗi tầng.', en: 'Fortifies vitality: +38 Max HP & +14 Max Stamina per level.' },
+    maxLevel: 5,
+    baseStoneCost: 15,
+    baseQiCost: 30,
+    atkPerLv: 0,
+    hpPerLv: 38,
+    staminaPerLv: 14,
+    qiPerLv: 0,
+    speedPerLv: 0,
+    cdReducePerLv: 0,
+  },
+  {
+    id: 'tf_lang_ba',
+    name: { vi: 'Lăng Ba Ngự Phong Bộ', en: 'Cloud-Step Footwork' },
+    desc: { vi: 'Tăng +5% Tốc độ di chuyển & giảm 6% thời gian hồi chiêu mỗi tầng.', en: '+5% Movement Speed & -6% Skill Cooldown per level.' },
+    maxLevel: 5,
+    baseStoneCost: 16,
+    baseQiCost: 35,
+    atkPerLv: 0,
+    hpPerLv: 0,
+    staminaPerLv: 5,
+    qiPerLv: 0,
+    speedPerLv: 5,
+    cdReducePerLv: 6,
+  },
+  {
+    id: 'tf_huyen_thien',
+    name: { vi: 'Huyền Thiên Hộ Thể Quyết', en: 'Celestial Ward Art' },
+    desc: { vi: 'Cường hóa kỹ năng thứ 2 (Hộ Thể): +8 Sức Công & +24 Khí Huyết mỗi tầng.', en: 'Empowers 2nd Active Skill (Ward): +8 ATK & +24 Max HP per level.' },
+    maxLevel: 5,
+    baseStoneCost: 22,
+    baseQiCost: 45,
+    atkPerLv: 8,
+    hpPerLv: 24,
+    staminaPerLv: 0,
+    qiPerLv: 3,
+    speedPerLv: 0,
+    cdReducePerLv: 3,
+  },
+];
+
+/* =========================================================
+   LINH THÚ ĐỒNG HÀNH (SPIRIT COMPANIONS IN 2.5D)
+   ========================================================= */
+export const COMPANIONS: CompanionDef[] = [
+  {
+    id: 'tieu_hac_tien',
+    name: { vi: 'Tiểu Hạc Tiên', en: 'Little Immortal Crane' },
+    role: { vi: 'Tự Nhặt Linh Khí · Hộ Chiến', en: 'Auto-Gather Qi · Combat Assist' },
+    desc: { vi: 'Linh hạc trắng bay cạnh nhân vật, tự hút cầu Linh Khí xung quanh & phóng vũ tiên hỗ trợ đánh quái!', en: 'White crane soaring beside you, magnetizing Spirit Qi orbs & firing emerald feather bolts!' },
+    color: '#63e8c0',
+    unlockStones: 0,
+    orbMagnetBase: 175,
+    passiveAtk: 5,
+    passiveQi: 3,
+    passiveHealPerSec: 0,
+  },
+  {
+    id: 'bach_linh_ho',
+    name: { vi: 'Bạch Linh Hồ', en: 'Snow Spirit Fox' },
+    role: { vi: 'Bạo Kích Hồ Hỏa · +Sức Công', en: 'Foxfire Crit · +ATK Boost' },
+    desc: { vi: 'Linh hồ ba đuôi nhanh nhẹn, phóng Hồ Hỏa gây sát thương cao & cộng thẳng +12 Sức Công!', en: 'Three-tailed snow fox launching fiery spirit bolts & granting +12 passive ATK!' },
+    color: '#f598b6',
+    unlockStones: 42,
+    unlockItem: { itemId: 'yeu_dan_so_cap', qty: 2 },
+    orbMagnetBase: 145,
+    passiveAtk: 12,
+    passiveQi: 2,
+    passiveHealPerSec: 0,
+  },
+  {
+    id: 'bic_moc_tinh',
+    name: { vi: 'Bích Mộc Tiểu Tinh', en: 'Jade Wood Sprite' },
+    role: { vi: 'Hồi Khí Huyết · +Linh Khí', en: 'Vitality Regen · +Spirit Qi' },
+    desc: { vi: 'Mộc tinh linh tỏa sinh khí dồi dào, hồi +4 Khí Huyết/giây ngay khi giao chiến & tăng +7 Linh Khí!', en: 'Luminous forest sprite restoring +4 HP/sec even during combat & granting +7 Spirit Qi!' },
+    color: '#6ce88e',
+    unlockStones: 36,
+    unlockItem: { itemId: 'thanh_tam_thao', qty: 3 },
+    orbMagnetBase: 160,
+    passiveAtk: 4,
+    passiveQi: 7,
+    passiveHealPerSec: 4,
+  },
+];
+
+/* =========================================================
+   PHƯỜNG THỊ & TRÂN BẢO CÁC (BUY / SELL TRADE MARKET)
+   ========================================================= */
+export const MARKET_BUY_OFFERS: MarketOfferDef[] = [
+  { id: 'mk_linh_thu_dan', itemId: 'linh_thu_dan', qty: 1, priceStones: 12 },
+  { id: 'mk_hoi_nguyen', itemId: 'hoi_nguyen_dan', qty: 1, priceStones: 10 },
+  { id: 'mk_hoi_huyet', itemId: 'cuu_chuyen_hoi_huyet', qty: 1, priceStones: 18 },
+  { id: 'mk_tu_khi', itemId: 'tu_khi_dan', qty: 1, priceStones: 14 },
+  { id: 'mk_thanh_tam', itemId: 'thanh_tam_thao', qty: 2, priceStones: 8 },
+  { id: 'mk_da_linh', itemId: 'da_linh_thach', qty: 2, priceStones: 9 },
+  { id: 'mk_tu_kim', itemId: 'tu_kim_sam', qty: 1, priceStones: 16 },
+  { id: 'mk_bach_lien', itemId: 'bach_lien_ngoc', qty: 1, priceStones: 28 },
+  { id: 'mk_han_ngoc', itemId: 'han_ngoc_tinh', qty: 1, priceStones: 30 },
+];
+
+export const ITEM_SELL_PRICES: Record<string, number> = {
+  thanh_tam_thao: 3,
+  truc_thanh_tam: 3,
+  ca_chep_suoi: 6,
+  da_linh_thach: 4,
+  tu_kim_sam: 10,
+  bich_ngoc_khoang: 11,
+  huyen_thiet: 11,
+  yeu_dan_so_cap: 16,
+  moc_linh_hach: 45,
+  bach_lien_ngoc: 18,
+  han_ngoc_tinh: 20,
+  linh_ngu_ngoc: 26,
+  giao_long_noi_dan: 75,
+};
+
+/* =========================================================
+   LINH ĐIỀN HẠT GIỐNG KỲ LẠ (3-TIER UPGRADEABLE GARDEN)
+   ========================================================= */
+export const SEED_TIERS: Record<1 | 2 | 3, SeedTierDef> = {
+  1: {
+    tier: 1,
+    name: { vi: 'Linh Điền Cấp 1 · Mầm Thanh Tâm', en: 'Spirit Garden Lv.1 · Clear-Heart Sprout' },
+    qiGain: 10,
+    drops: [{ itemId: 'thanh_tam_thao', qty: 1 }],
+    upgradeStoneCost: 25,
+    upgradeItem: { itemId: 'thanh_tam_thao', qty: 2 },
+  },
+  2: {
+    tier: 2,
+    name: { vi: 'Linh Điền Cấp 2 · Vườn Tử Kim Sâm', en: 'Spirit Garden Lv.2 · Violet Ginseng Plot' },
+    qiGain: 22,
+    drops: [
+      { itemId: 'thanh_tam_thao', qty: 2 },
+      { itemId: 'tu_kim_sam', qty: 1 },
+    ],
+    upgradeStoneCost: 55,
+    upgradeItem: { itemId: 'tu_kim_sam', qty: 2 },
+  },
+  3: {
+    tier: 3,
+    name: { vi: 'Tiên Điền Cấp 3 · Bạch Liên Ngọc Trì', en: 'Immortal Garden Lv.3 · White Lotus Plot' },
+    qiGain: 40,
+    drops: [
+      { itemId: 'tu_kim_sam', qty: 2 },
+      { itemId: 'bach_lien_ngoc', qty: 1 },
+    ],
+  },
+};
 
 export const QUESTS: QuestDef[] = [
   {
@@ -757,12 +1141,34 @@ export const QUESTS: QuestDef[] = [
     rewardStones: 60,
     rewardItem: { itemId: 'moc_linh_hach', qty: 1 },
   },
-  // Daily repeatable village & martial errands
+  {
+    id: 'q_main_9',
+    category: 'main',
+    title: { vi: 'Du Ngoạn Huyền Ngọc Thủy Các', en: 'Explore Mystic Jade Pavilions' },
+    desc: { vi: 'Đạt Luyện Khí Tầng 2 và truyền tống đến Hồ Sen Huyền Ngọc Thủy Các.', en: 'Reach Qi Refining II and teleport to Mystic Jade Pavilions.' },
+    action: 'visit_huyen_ngoc',
+    target: 1,
+    rewardQi: 140,
+    rewardStones: 55,
+    rewardItem: { itemId: 'linh_thu_dan', qty: 2 },
+  },
+  {
+    id: 'q_main_10',
+    category: 'main',
+    title: { vi: 'Trảm Diệt Huyền Thủy Giao Vương', en: 'Slay Mystic Flood-Dragon King' },
+    desc: { vi: 'Chinh phục Boss Huyền Thủy Giao Vương tại Liên Trì Bí Cảnh để đoạt Giao Long Nội Đan!', en: 'Defeat the Flood-Dragon King Boss at Foundation Lotus Sanctum!' },
+    action: 'defeat_water_boss',
+    target: 1,
+    rewardQi: 280,
+    rewardStones: 110,
+    rewardItem: { itemId: 'giao_long_noi_dan', qty: 1 },
+  },
+  // Daily repeatable village, market & martial errands
   {
     id: 'q_daily_spar',
     category: 'daily',
     title: { vi: 'Thí Luyện Võ Đạo', en: 'Daily Martial Practice' },
-    desc: { vi: 'Hạ Mộc Nhân ở Rừng Trúc hoặc Yêu Thú Vân Mộc 2 lần để rèn chiêu thức.', en: 'Defeat the Bamboo Dummy or Spirit Beasts 2 times to hone your arts.' },
+    desc: { vi: 'Hạ Mộc Nhân ở Rừng Trúc hoặc Yêu Thú 2 lần để rèn chiêu thức.', en: 'Defeat the Bamboo Dummy or Spirit Beasts 2 times to hone your arts.' },
     action: 'daily_spar',
     target: 2,
     rewardQi: 28,
@@ -770,10 +1176,21 @@ export const QUESTS: QuestDef[] = [
     rewardItem: { itemId: 'yeu_dan_so_cap', qty: 1 },
   },
   {
+    id: 'q_daily_market',
+    category: 'daily',
+    title: { vi: 'Giao Thương Phường Thị', en: 'Spirit Market Trading' },
+    desc: { vi: 'Mua hoặc bán vật phẩm 1 lần tại Sương Lam Phường Thị hoặc Trân Bảo Các.', en: 'Buy or sell an item once at Sương Lam Market or Jade Emporium.' },
+    action: 'market_trade',
+    target: 1,
+    rewardQi: 22,
+    rewardStones: 15,
+    rewardItem: { itemId: 'linh_thu_dan', qty: 1 },
+  },
+  {
     id: 'q_daily_fish',
     category: 'daily',
     title: { vi: 'Thả Câu Tĩnh Tâm', en: 'Riverside Fishing' },
-    desc: { vi: 'Câu cá tại Bến Câu Bờ Suối 2 lần.', en: 'Cast a fishing line at the Riverside Pier 2 times.' },
+    desc: { vi: 'Câu cá tại Bến Câu Bờ Suối hoặc Bến Linh Ngư 2 lần.', en: 'Cast a fishing line at the Riverside or Koi Pier 2 times.' },
     action: 'daily_fish',
     target: 2,
     rewardQi: 18,
@@ -808,17 +1225,33 @@ export function createDefaultRpgState(): RpgState {
     inventory: {
       thanh_tam_thao: 1,
       truc_thanh_tam: 1,
+      linh_thu_dan: 1,
     },
     ownedEquips: [],
     equipped: {},
     questProgress: {},
     claimedQuests: [],
+    manuals: {},
+    activeCompanion: 'tieu_hac_tien',
+    ownedCompanions: ['tieu_hac_tien'],
+    companionLevels: { tieu_hac_tien: 1 },
+    seedTier: 1,
   };
 }
 
 export function ensureRpgState(raw?: Partial<RpgState>): RpgState {
   const base = createDefaultRpgState();
   if (!raw) return base;
+  const ownedCompanions: CompanionId[] =
+    Array.isArray(raw.ownedCompanions) && raw.ownedCompanions.length > 0
+      ? [...(raw.ownedCompanions as CompanionId[])]
+      : ['tieu_hac_tien'];
+  if (!ownedCompanions.includes('tieu_hac_tien')) ownedCompanions.unshift('tieu_hac_tien');
+  const activeCompanion: CompanionId =
+    raw.activeCompanion && ownedCompanions.includes(raw.activeCompanion)
+      ? raw.activeCompanion
+      : ownedCompanions[0];
+  const rawSeed = raw.seedTier === 2 || raw.seedTier === 3 ? raw.seedTier : 1;
   return {
     regionId: raw.regionId || base.regionId,
     inventory: { ...(raw.inventory || base.inventory) },
@@ -826,6 +1259,11 @@ export function ensureRpgState(raw?: Partial<RpgState>): RpgState {
     equipped: { ...(raw.equipped || {}) },
     questProgress: { ...(raw.questProgress || {}) },
     claimedQuests: Array.isArray(raw.claimedQuests) ? [...raw.claimedQuests] : [],
+    manuals: { ...(raw.manuals || {}) },
+    activeCompanion,
+    ownedCompanions,
+    companionLevels: { tieu_hac_tien: 1, ...(raw.companionLevels || {}) },
+    seedTier: rawSeed,
   };
 }
 
@@ -836,6 +1274,8 @@ export interface HeroGearBonuses {
   speedBonus: number;
   atkBonus: number;
   maxHpBonus: number;
+  cdReductionPct: number;
+  companionHealPerSec: number;
 }
 
 export function computeGearBonuses(rpg: RpgState): HeroGearBonuses {
@@ -846,7 +1286,10 @@ export function computeGearBonuses(rpg: RpgState): HeroGearBonuses {
     speedBonus: 0,
     atkBonus: 0,
     maxHpBonus: 0,
+    cdReductionPct: 0,
+    companionHealPerSec: 0,
   };
+  // 1. Equipped Gear
   (Object.keys(rpg.equipped) as EquipSlot[]).forEach((slot) => {
     const eqId = rpg.equipped[slot];
     if (!eqId) return;
@@ -859,6 +1302,24 @@ export function computeGearBonuses(rpg: RpgState): HeroGearBonuses {
     totals.atkBonus += def.atkBonus ?? 0;
     totals.maxHpBonus += def.maxHpBonus ?? 0;
   });
+  // 2. Tâm Pháp (Cultivation Manuals)
+  for (const m of MANUALS) {
+    const lv = Math.max(0, Math.min(m.maxLevel, rpg.manuals?.[m.id] || 0));
+    if (lv <= 0) continue;
+    totals.atkBonus += m.atkPerLv * lv;
+    totals.maxHpBonus += m.hpPerLv * lv;
+    totals.maxStaminaBonus += m.staminaPerLv * lv;
+    totals.qiBonus += m.qiPerLv * lv;
+    totals.speedBonus += m.speedPerLv * lv;
+    totals.cdReductionPct += m.cdReducePerLv * lv;
+  }
+  totals.cdReductionPct = Math.min(45, totals.cdReductionPct);
+  // 3. Active Spirit Companion passive
+  const compDef = COMPANIONS.find((c) => c.id === rpg.activeCompanion) || COMPANIONS[0];
+  const compLv = Math.max(1, rpg.companionLevels?.[compDef.id] || 1);
+  totals.atkBonus += compDef.passiveAtk + (compLv - 1) * 3;
+  totals.qiBonus += compDef.passiveQi + (compLv - 1);
+  totals.companionHealPerSec = compDef.passiveHealPerSec > 0 ? compDef.passiveHealPerSec + (compLv - 1) * 1.5 : 0;
   return totals;
 }
 

@@ -69,12 +69,14 @@ export interface ModularRegionBlueprint {
   lotusSpots: Array<{ x: number; y: number; scale: number; flipX?: boolean }>;
 }
 
+export type PlayableRegionId = 'thanh_khe_thon' | 'van_moc_son_coc' | 'huyen_ngoc_thuy_cac';
+
 /**
- * Hand-crafted Modular 2.5D Studio Ghibli Layouts for both playable regions (2400 x 1350 world units).
+ * Hand-crafted Modular 2.5D Studio Ghibli Layouts for all 3 playable regions (2400 x 1350 world units).
  * Every building, bridge, tree, stall, lantern, crystal, and stele is an isolated crisp sprite
  * with automatic Y-sorting, gentle wind sway, grounded shadow, and exact base footprint collision!
  */
-export const MODULAR_BLUEPRINTS: Record<'thanh_khe_thon' | 'van_moc_son_coc', ModularRegionBlueprint> = {
+export const MODULAR_BLUEPRINTS: Record<PlayableRegionId, ModularRegionBlueprint> = {
   thanh_khe_thon: {
     id: 'thanh_khe_thon',
     baseTile: 'grass',
@@ -496,6 +498,213 @@ export const MODULAR_BLUEPRINTS: Record<'thanh_khe_thon' | 'van_moc_son_coc', Mo
       { sprite: 'bamboo_clump', x: 2265, y: 760, width: 215, flipX: true, sway: 0.032, swaySpeed: 1.65, shadowRx: 68, shadowRy: 18, solid: { ox: 0, oy: -14, hw: 36, hh: 16 } },
       { sprite: 'bamboo_clump', x: 2275, y: 1125, width: 220, sway: 0.03, swaySpeed: 1.6, shadowRx: 70, shadowRy: 18, solid: { ox: 0, oy: -14, hw: 36, hh: 16 } },
       { sprite: 'bamboo_clump', x: 545, y: 1245, width: 195, flipX: true, sway: 0.03, swaySpeed: 1.55, shadowRx: 64, shadowRy: 18, solid: { ox: 0, oy: -14, hw: 34, hh: 16 } },
+    ],
+  },
+
+  huyen_ngoc_thuy_cac: {
+    id: 'huyen_ngoc_thuy_cac',
+    baseTile: 'grass',
+    baseTint: 0xd4ece4,
+    riverTint: 0xdcfcf8,
+    riverFoamColor: 0xf4ffff,
+    waterFlowVy: 22,
+    // Wide serene Mystic Jade Lotus Lake channel curving gently north -> south with lush lotus bays!
+    riverPoly: [
+      [1135, -40],
+      [1455, -40],
+      [1465, 240],
+      [1445, 500],
+      [1475, 760],
+      [1460, 1040],
+      [1490, 1400],
+      [1120, 1400],
+      [1105, 1030],
+      [1135, 760],
+      [1110, 500],
+      [1125, 240],
+    ],
+    groundPatches: [
+      // West shore trails linking Teleport Plaza -> North Floating Pavilion Pier -> South Lotus Garden
+      {
+        kind: 'dirt',
+        borderColor: 0x729188,
+        pts: [
+          [495, 595], [820, 470], [1120, 455], [1125, 560], [835, 590], [520, 705],
+        ],
+      },
+      {
+        kind: 'dirt',
+        borderColor: 0x729188,
+        pts: [
+          [320, 770], [490, 770], [560, 965], [1120, 955], [1120, 1065], [475, 1095], [305, 955],
+        ],
+      },
+      // East shore trails linking Upper Stone Bridge -> Trân Bảo Các -> Lotus Boss Sanctuary
+      {
+        kind: 'dirt',
+        borderColor: 0x729188,
+        pts: [
+          [1450, 455], [1985, 465], [2040, 885], [1905, 910], [1865, 565], [1445, 565],
+        ],
+      },
+      {
+        kind: 'dirt',
+        borderColor: 0x729188,
+        pts: [
+          [1445, 955], [1685, 955], [1695, 1065], [1445, 1065],
+        ],
+      },
+      // 1. West Lake Teleport Sanctuary (Tây Hồ Truyền Tống Đài)
+      {
+        kind: 'cliff',
+        borderColor: 0x4f7d76,
+        pts: [
+          [185, 520], [520, 520], [550, 660], [510, 795], [195, 795], [160, 660],
+        ],
+      },
+      // 2. North-West Water Pavilion Terrace (Thủy Các Nổi & Bến Linh Ngư)
+      {
+        kind: 'cobble',
+        borderColor: 0x62857d,
+        pts: [
+          [660, 290], [1075, 290], [1095, 525], [645, 525],
+        ],
+      },
+      // 3. South-West White Lotus Sanctuary (Bạch Liên Dược Trì)
+      {
+        kind: 'cobble',
+        borderColor: 0x62857d,
+        pts: [
+          [535, 920], [985, 920], [1005, 1180], [520, 1180],
+        ],
+      },
+      // 4. East Shore Grand Trân Bảo Các (Phường Thị Trúc Cơ)
+      {
+        kind: 'cobble',
+        borderColor: 0x62857d,
+        pts: [
+          [1560, 310], [2185, 310], [2200, 585], [1545, 585],
+        ],
+      },
+      // 5. South-East Liên Trì Bí Cảnh (Huyền Thủy Giao Vương Boss Arena!)
+      {
+        kind: 'cliff',
+        borderColor: 0x45736e,
+        pts: [
+          [1610, 855], [2190, 855], [2215, 1190], [1590, 1190],
+        ],
+      },
+    ],
+    bridges: [
+      // Upper Carved Stone Lotus Bridge (Thủy Các <-> Trân Bảo Các)
+      {
+        kind: 'stone',
+        x: 1290,
+        y: 505,
+        width: 395,
+        deck: { x: 1095, y: 454, w: 395, h: 98 },
+        railBaseY: 544,
+      },
+      // Lower Jade-Trimmed Wooden Bridge (Bạch Liên Dược Trì <-> Liên Trì Bí Cảnh)
+      {
+        kind: 'wood',
+        x: 1288,
+        y: 1005,
+        width: 395,
+        deck: { x: 1095, y: 956, w: 395, h: 96 },
+        railBaseY: 1044,
+      },
+    ],
+    lotusSpots: [
+      { x: 1240, y: 180, scale: 0.96 },
+      { x: 1365, y: 295, scale: 1.04, flipX: true },
+      { x: 1225, y: 695, scale: 1.08 },
+      { x: 1355, y: 785, scale: 0.94, flipX: true },
+      { x: 1275, y: 865, scale: 0.92 },
+      { x: 1235, y: 1185, scale: 1.05 },
+      { x: 1370, y: 1255, scale: 0.98, flipX: true },
+    ],
+    props: [
+      // === GRAND JADE WATER PAVILIONS & TRÂN BẢO CÁC ===
+      // 1. Floating Jade Water Pavilion (Thủy Các Nổi — NW lakeside)
+      {
+        sprite: 'vm_pavilion',
+        x: 865,
+        y: 370,
+        width: 356,
+        shadowRx: 148,
+        shadowRy: 36,
+        solid: { ox: 0, oy: -46, hw: 142, hh: 48 },
+        glowColor: 0x62f5d8,
+        glowOffsetY: -98,
+        glowRadius: 76,
+      },
+      // 2. Trân Bảo Các Grand Pavilion (East Shore Emporium)
+      {
+        sprite: 'vm_pavilion',
+        x: 1965,
+        y: 372,
+        width: 360,
+        flipX: true,
+        shadowRx: 150,
+        shadowRy: 36,
+        solid: { ox: 0, oy: -46, hw: 144, hh: 48 },
+        glowColor: 0xffe084,
+        glowOffsetY: -98,
+        glowRadius: 76,
+      },
+      // 3. Trân Bảo Các Treasure Stall (left of Grand Pavilion)
+      {
+        sprite: 'market_stall',
+        x: 1665,
+        y: 395,
+        width: 274,
+        shadowRx: 114,
+        shadowRy: 30,
+        solid: { ox: 0, oy: -38, hw: 108, hh: 42 },
+        glowColor: 0xffd578,
+        glowOffsetY: -92,
+        glowRadius: 64,
+      },
+      // 4. White Lotus Meditation Sanctuary (SW Lotus Mat + Twin Steles)
+      {
+        sprite: 'meditate_mat',
+        x: 760,
+        y: 1050,
+        width: 142,
+        flatOnGround: true,
+      },
+      { sprite: 'ancient_stele', x: 615, y: 970, width: 128, shadowRx: 44, shadowRy: 15, solid: { ox: 0, oy: -18, hw: 32, hh: 20 }, glowColor: 0x68f5d6, glowOffsetY: -80, glowRadius: 58 },
+      { sprite: 'ancient_stele', x: 915, y: 970, width: 128, flipX: true, shadowRx: 44, shadowRy: 15, solid: { ox: 0, oy: -18, hw: 32, hh: 20 }, glowColor: 0x68f5d6, glowOffsetY: -80, glowRadius: 58 },
+
+      // 5. Liên Trì Bí Cảnh Boss Arena Centerpiece (SE Slate Sanctuary framed by 4 Jade Crystals & Twin Sword-Steles!)
+      { sprite: 'meditate_mat', x: 1895, y: 1025, width: 152, flatOnGround: true },
+      { sprite: 'ancient_stele', x: 1690, y: 935, width: 144, flipX: true, shadowRx: 48, shadowRy: 16, solid: { ox: 0, oy: -18, hw: 36, hh: 20 }, glowColor: 0x5be8ff, glowOffsetY: -86, glowRadius: 64 },
+      { sprite: 'ancient_stele', x: 2105, y: 935, width: 144, shadowRx: 48, shadowRy: 16, solid: { ox: 0, oy: -18, hw: 36, hh: 20 }, glowColor: 0x5be8ff, glowOffsetY: -86, glowRadius: 64 },
+      { sprite: 'vm_crystal', x: 1685, y: 1145, width: 126, shadowRx: 44, shadowRy: 15, solid: { ox: 0, oy: -14, hw: 32, hh: 18 }, glowColor: 0x58f7d0, glowOffsetY: -60, glowRadius: 74 },
+      { sprite: 'vm_crystal', x: 2110, y: 1145, width: 126, flipX: true, shadowRx: 44, shadowRy: 15, solid: { ox: 0, oy: -14, hw: 32, hh: 18 }, glowColor: 0x58f7d0, glowOffsetY: -60, glowRadius: 74 },
+
+      // 6. Luminous Jade Crystals around Teleport Plaza & East Frost Vein
+      { sprite: 'vm_crystal', x: 205, y: 555, width: 118, shadowRx: 42, shadowRy: 14, solid: { ox: 0, oy: -14, hw: 30, hh: 18 }, glowColor: 0x52f2d2, glowOffsetY: -56, glowRadius: 72 },
+      { sprite: 'vm_crystal', x: 510, y: 545, width: 122, flipX: true, shadowRx: 42, shadowRy: 14, solid: { ox: 0, oy: -14, hw: 30, hh: 18 }, glowColor: 0x5ce8ff, glowOffsetY: -58, glowRadius: 72 },
+      { sprite: 'vm_crystal', x: 1625, y: 615, width: 132, shadowRx: 46, shadowRy: 16, solid: { ox: 0, oy: -16, hw: 34, hh: 20 }, glowColor: 0x72f0ff, glowOffsetY: -62, glowRadius: 78 },
+
+      // 7. Carved Stone Lakeside Lanterns
+      { sprite: 'stone_lantern', x: 215, y: 745, width: 68, shadowRx: 22, shadowRy: 9, solid: { ox: 0, oy: -10, hw: 18, hh: 12 }, glowColor: 0x90ffe4, glowOffsetY: -66, glowRadius: 58 },
+      { sprite: 'stone_lantern', x: 505, y: 745, width: 68, shadowRx: 22, shadowRy: 9, solid: { ox: 0, oy: -10, hw: 18, hh: 12 }, glowColor: 0x90ffe4, glowOffsetY: -66, glowRadius: 58 },
+      { sprite: 'stone_lantern', x: 1055, y: 420, width: 66, shadowRx: 22, shadowRy: 9, solid: { ox: 0, oy: -10, hw: 18, hh: 12 }, glowColor: 0xffdf82, glowOffsetY: -66, glowRadius: 58 },
+      { sprite: 'stone_lantern', x: 1555, y: 420, width: 66, shadowRx: 22, shadowRy: 9, solid: { ox: 0, oy: -10, hw: 18, hh: 12 }, glowColor: 0xffdf82, glowOffsetY: -66, glowRadius: 58 },
+
+      // 8. Blooming Lakeside Peach Trees, Jade Pines & Swaying Bamboo Framing the Lake!
+      { sprite: 'peach_tree', x: 160, y: 370, width: 255, sway: 0.024, swaySpeed: 1.35, shadowRx: 86, shadowRy: 24, solid: { ox: 0, oy: -18, hw: 28, hh: 18 } },
+      { sprite: 'peach_tree', x: 530, y: 270, width: 235, flipX: true, sway: 0.024, swaySpeed: 1.45, shadowRx: 80, shadowRy: 22, solid: { ox: 0, oy: -18, hw: 26, hh: 18 } },
+      { sprite: 'jade_tree', x: 1520, y: 245, width: 240, sway: 0.021, swaySpeed: 1.25, shadowRx: 82, shadowRy: 22, solid: { ox: 0, oy: -18, hw: 26, hh: 18 } },
+      { sprite: 'gold_tree', x: 2260, y: 345, width: 245, flipX: true, sway: 0.023, swaySpeed: 1.4, shadowRx: 84, shadowRy: 22, solid: { ox: 0, oy: -18, hw: 28, hh: 18 } },
+      { sprite: 'peach_tree', x: 175, y: 1045, width: 245, sway: 0.025, swaySpeed: 1.4, shadowRx: 82, shadowRy: 22, solid: { ox: 0, oy: -18, hw: 26, hh: 18 } },
+      { sprite: 'jade_tree', x: 1025, y: 745, width: 215, flipX: true, sway: 0.022, swaySpeed: 1.3, shadowRx: 74, shadowRy: 20, solid: { ox: 0, oy: -16, hw: 24, hh: 16 } },
+      { sprite: 'bamboo_clump', x: 2265, y: 745, width: 215, sway: 0.032, swaySpeed: 1.65, shadowRx: 68, shadowRy: 18, solid: { ox: 0, oy: -14, hw: 34, hh: 16 } },
+      { sprite: 'bamboo_clump', x: 2275, y: 1125, width: 220, flipX: true, sway: 0.03, swaySpeed: 1.6, shadowRx: 68, shadowRy: 18, solid: { ox: 0, oy: -14, hw: 34, hh: 16 } },
+      { sprite: 'bamboo_clump', x: 435, y: 1245, width: 200, sway: 0.03, swaySpeed: 1.55, shadowRx: 64, shadowRy: 18, solid: { ox: 0, oy: -14, hw: 34, hh: 16 } },
     ],
   },
 };

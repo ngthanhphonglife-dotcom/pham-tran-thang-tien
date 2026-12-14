@@ -4,7 +4,14 @@ import type { RegionId } from './rpgSystems';
 export type HeroId = 'diep_van_sinh' | 'to_mien' | 'lam_thanh_dao' | 'tham_mac';
 export type BasicProjStyle = 'wind_blade' | 'sonic_arc' | 'petal_dart' | 'sword_arc';
 export type UltimateVfxKind = 'leaf_storm' | 'zither_wave' | 'lotus_nova' | 'sword_rain';
-export type EnemyVisualKind = 'dummy' | 'leaf_spirit' | 'jade_golem' | 'treant_boss';
+export type EnemyVisualKind =
+  | 'dummy'
+  | 'leaf_spirit'
+  | 'jade_golem'
+  | 'treant_boss'
+  | 'water_serpent'
+  | 'jade_tortoise'
+  | 'water_dragon_boss';
 
 export interface HeroSkillKit {
   heroId: HeroId;
@@ -17,6 +24,18 @@ export interface HeroSkillKit {
   basicSpeed: number;
   basicCooldown: number;
   basicDmgMult: number;
+
+  /** 2nd Active Skill (Tâm Pháp Hộ Thể — Barrier + Shockwave + ATK Surge!) */
+  artName: BiText;
+  artShort: BiText;
+  artColor: number;
+  artAccent: number;
+  artRadius: number;
+  artCooldown: number;
+  artStaminaCost: number;
+  artDmgMult: number;
+  artHealHp: number;
+  artBuffSec: number;
 
   ultName: BiText;
   ultShort: BiText;
@@ -68,6 +87,17 @@ export const HERO_SKILL_KITS: Record<HeroId, HeroSkillKit> = {
     basicCooldown: 0.42,
     basicDmgMult: 1.0,
 
+    artName: { vi: 'Thanh Phong Hộ Thể', en: 'Zephyr Ward' },
+    artShort: { vi: 'Hộ Thể', en: 'Ward' },
+    artColor: 0x52f2ba,
+    artAccent: 0xffe68e,
+    artRadius: 155,
+    artCooldown: 5.5,
+    artStaminaCost: 6,
+    artDmgMult: 1.65,
+    artHealHp: 22,
+    artBuffSec: 5.0,
+
     ultName: { vi: 'Vạn Diệp Phong Bạo', en: 'Myriad Leaf Tempest' },
     ultShort: { vi: 'Phong Bạo', en: 'Tempest' },
     ultColor: 0x35d694,
@@ -90,6 +120,17 @@ export const HERO_SKILL_KITS: Record<HeroId, HeroSkillKit> = {
     basicSpeed: 515,
     basicCooldown: 0.44,
     basicDmgMult: 1.02,
+
+    artName: { vi: 'Cầm Tâm Hộ Chú', en: 'Harmonic Aegis' },
+    artShort: { vi: 'Hộ Chú', en: 'Aegis' },
+    artColor: 0x62dcff,
+    artAccent: 0xffe994,
+    artRadius: 165,
+    artCooldown: 5.6,
+    artStaminaCost: 6,
+    artDmgMult: 1.7,
+    artHealHp: 20,
+    artBuffSec: 5.2,
 
     ultName: { vi: 'Cửu Tiêu Tiên Khúc', en: 'Nine-Heavens Melody' },
     ultShort: { vi: 'Tiên Khúc', en: 'Melody' },
@@ -114,6 +155,17 @@ export const HERO_SKILL_KITS: Record<HeroId, HeroSkillKit> = {
     basicCooldown: 0.39,
     basicDmgMult: 0.96,
 
+    artName: { vi: 'Thanh Liên Hồi Xuân', en: 'Lotus Renewal' },
+    artShort: { vi: 'Hồi Xuân', en: 'Renew' },
+    artColor: 0x6ef2bc,
+    artAccent: 0xffb3cf,
+    artRadius: 155,
+    artCooldown: 5.4,
+    artStaminaCost: 6,
+    artDmgMult: 1.45,
+    artHealHp: 42,
+    artBuffSec: 5.0,
+
     ultName: { vi: 'Bách Thảo Linh Trận', en: 'Lotus Spirit Nova' },
     ultShort: { vi: 'Linh Trận', en: 'Lotus Nova' },
     ultColor: 0xf48fb1,
@@ -136,6 +188,17 @@ export const HERO_SKILL_KITS: Record<HeroId, HeroSkillKit> = {
     basicSpeed: 585,
     basicCooldown: 0.38,
     basicDmgMult: 1.12,
+
+    artName: { vi: 'Hàn Sương Kiếm Cương', en: 'Frost Sword Aura' },
+    artShort: { vi: 'Kiếm Cương', en: 'Blade Aura' },
+    artColor: 0x80ecff,
+    artAccent: 0xffe488,
+    artRadius: 160,
+    artCooldown: 5.5,
+    artStaminaCost: 6,
+    artDmgMult: 1.9,
+    artHealHp: 18,
+    artBuffSec: 5.5,
 
     ultName: { vi: 'Vạn Kiếm Quy Tông', en: 'Myriad Frost Swords' },
     ultShort: { vi: 'Vạn Kiếm', en: 'Sword Rain' },
@@ -310,6 +373,113 @@ export const ENEMY_SPAWNS: EnemySpawnDef[] = [
     drops: [
       { itemId: 'moc_linh_hach', qty: 1 },
       { itemId: 'yeu_dan_so_cap', qty: 2 },
+    ],
+  },
+
+  // Huyền Ngọc Thủy Các — Foundation-Tier Water Spirit Beasts & Flood-Dragon Boss!
+  {
+    id: 'hn_linh_xa_1',
+    regionId: 'huyen_ngoc_thuy_cac',
+    visual: 'water_serpent',
+    name: { vi: 'Bích Thủy Linh Xà', en: 'Jade Water Serpent' },
+    x: 785,
+    y: 555,
+    maxHp: 245,
+    atk: 15,
+    moveSpeed: 106,
+    aggroRadius: 225,
+    leashRadius: 300,
+    attackRange: 68,
+    attackWindup: 0.62,
+    attackCooldown: 1.6,
+    hostile: true,
+    isBoss: false,
+    bodyRadius: 28,
+    respawnSec: 16,
+    rewardQi: 45,
+    rewardStones: 16,
+    drops: [
+      { itemId: 'yeu_dan_so_cap', qty: 1 },
+      { itemId: 'bach_lien_ngoc', qty: 1 },
+    ],
+  },
+  {
+    id: 'hn_linh_xa_2',
+    regionId: 'huyen_ngoc_thuy_cac',
+    visual: 'water_serpent',
+    name: { vi: 'Bích Thủy Linh Xà', en: 'Jade Water Serpent' },
+    x: 470,
+    y: 990,
+    maxHp: 245,
+    atk: 15,
+    moveSpeed: 106,
+    aggroRadius: 225,
+    leashRadius: 300,
+    attackRange: 68,
+    attackWindup: 0.62,
+    attackCooldown: 1.6,
+    hostile: true,
+    isBoss: false,
+    bodyRadius: 28,
+    respawnSec: 16,
+    rewardQi: 45,
+    rewardStones: 16,
+    drops: [
+      { itemId: 'yeu_dan_so_cap', qty: 1 },
+      { itemId: 'bach_lien_ngoc', qty: 1 },
+    ],
+  },
+  {
+    id: 'hn_quy_yeu_1',
+    regionId: 'huyen_ngoc_thuy_cac',
+    visual: 'jade_tortoise',
+    name: { vi: 'Hàn Ngọc Quy Yêu', en: 'Frost-Jade Tortoise' },
+    x: 1965,
+    y: 675,
+    maxHp: 325,
+    atk: 18,
+    moveSpeed: 76,
+    aggroRadius: 215,
+    leashRadius: 290,
+    attackRange: 74,
+    attackWindup: 0.74,
+    attackCooldown: 1.95,
+    hostile: true,
+    isBoss: false,
+    bodyRadius: 32,
+    respawnSec: 19,
+    rewardQi: 58,
+    rewardStones: 22,
+    drops: [
+      { itemId: 'yeu_dan_so_cap', qty: 1 },
+      { itemId: 'han_ngoc_tinh', qty: 1 },
+    ],
+  },
+  {
+    id: 'hn_boss_giao_vuong',
+    regionId: 'huyen_ngoc_thuy_cac',
+    visual: 'water_dragon_boss',
+    name: { vi: 'Huyền Thủy Giao Vương', en: 'Mystic Flood-Dragon King' },
+    title: { vi: 'Thủy Yêu Vương · Bí Cảnh Trúc Cơ', en: 'Water Demon King · Foundation Sanctum' },
+    x: 1895,
+    y: 1025,
+    maxHp: 820,
+    atk: 26,
+    moveSpeed: 96,
+    aggroRadius: 285,
+    leashRadius: 340,
+    attackRange: 118,
+    attackWindup: 0.86,
+    attackCooldown: 2.1,
+    hostile: true,
+    isBoss: true,
+    bodyRadius: 46,
+    respawnSec: 34,
+    rewardQi: 165,
+    rewardStones: 65,
+    drops: [
+      { itemId: 'giao_long_noi_dan', qty: 1 },
+      { itemId: 'han_ngoc_tinh', qty: 2 },
     ],
   },
 ];

@@ -2697,8 +2697,10 @@ html, body {
 
 .wood-modal-card .interact-actions {
   display: flex;
-  justify-content: flex-end;
-  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
   margin-top: auto;
 }
 
@@ -4386,12 +4388,25 @@ html, body {
   min-width: clamp(134px, 16.5vw, 164px) !important;
 }
 
-.combat-orb-grid {
-  display: grid;
-  grid-template-columns: auto auto;
-  align-items: end;
-  justify-items: center;
-  gap: 6px 8px;
+.combat-orb-rows {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.combat-util-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.combat-main-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  gap: 7px;
 }
 
 .wood-act-orb.orb-utility {
@@ -4411,6 +4426,24 @@ html, body {
 
 .wood-act-orb.orb-utility .orb-lbl {
   font-size: 0.46rem !important;
+}
+
+.wood-act-orb.orb-art {
+  width: clamp(50px, 12.4vh, 58px) !important;
+  height: clamp(50px, 12.4vh, 58px) !important;
+}
+
+.wood-act-orb.orb-art.buffing .orb-ring-art {
+  filter: drop-shadow(0 0 12px rgba(108, 250, 212, 0.95));
+}
+
+.orb-art-svg {
+  position: relative;
+  z-index: 2;
+  width: clamp(20px, 5vh, 24px);
+  height: clamp(20px, 5vh, 24px);
+  margin-top: -1px;
+  filter: drop-shadow(0 1.5px 2px rgba(20, 42, 34, 0.72));
 }
 
 .wood-act-orb.orb-ult {
@@ -4463,5 +4496,22 @@ html, body {
 .wood-act-orb:active {
   transform: scale(0.92);
 }
+
+.pet-badge-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1.5px solid #3c1b06;
+  margin-right: 4px;
+  vertical-align: middle;
+}
+
+.pet-btn-group {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
 
 

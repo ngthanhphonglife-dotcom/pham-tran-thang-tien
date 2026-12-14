@@ -269,7 +269,9 @@ export const REALMS: RealmDef[] = [
   { name: { vi: 'Luyện Khí Tầng 1', en: 'Qi Refining I' }, need: 80, baseRate: 2 },
   { name: { vi: 'Luyện Khí Tầng 2', en: 'Qi Refining II' }, need: 260, baseRate: 4 },
   { name: { vi: 'Luyện Khí Tầng 3', en: 'Qi Refining III' }, need: 750, baseRate: 8 },
-  { name: { vi: 'Trúc Cơ Sơ Kỳ', en: 'Foundation Early' }, need: 2500, baseRate: 20 },
+  { name: { vi: 'Trúc Cơ Sơ Kỳ', en: 'Foundation Early' }, need: 2200, baseRate: 20 },
+  { name: { vi: 'Trúc Cơ Trung Kỳ', en: 'Foundation Mid' }, need: 5800, baseRate: 42 },
+  { name: { vi: 'Kim Đan Sơ Kỳ', en: 'Golden Core Early' }, need: 14500, baseRate: 88 },
 ];
 
 export function fmt(n: number): string {

@@ -707,6 +707,44 @@ class GameAudioEngine {
     }
   }
 
+  /** Màn 5: 2nd Active Skill (Tâm Pháp Hộ Thể) crystalline barrier + resonance chime */
+  playSpiritWard(): void {
+    const r = this.readySfx();
+    if (!r) return;
+    const { ctx, out, now } = r;
+    this.playNoiseSweep(ctx, out, now, 0.34, 480, 2600, 720, 0.18, 2.0);
+    this.playChime(ctx, out, 528.0, now, 0.72, 0.16);
+    this.playChime(ctx, out, 792.0, now + 0.06, 0.68, 0.15);
+    this.playChime(ctx, out, 1056.0, now + 0.12, 0.85, 0.13);
+  }
+
+  /** Màn 5: Heavenly Tribulation Lightning (Đột Phá Độ Kiếp) deep thunder crack + sacred bell! */
+  playTribulationThunder(): void {
+    const r = this.readySfx();
+    if (!r) return;
+    const { ctx, out, now } = r;
+    // Crackling lightning strike burst
+    this.playNoiseSweep(ctx, out, now, 0.75, 2400, 180, 90, 0.34, 1.2);
+    this.playNoiseSweep(ctx, out, now + 0.14, 0.65, 1800, 120, 70, 0.26, 1.1);
+    // Deep heavenly rumble oscillator
+    const sub = ctx.createOscillator();
+    const sg = ctx.createGain();
+    sub.type = 'sawtooth';
+    sub.frequency.setValueAtTime(118, now);
+    sub.frequency.exponentialRampToValueAtTime(42, now + 0.85);
+    sg.gain.setValueAtTime(0.0001, now);
+    sg.gain.linearRampToValueAtTime(0.22, now + 0.02);
+    sg.gain.exponentialRampToValueAtTime(0.0001, now + 0.9);
+    sub.connect(sg);
+    sg.connect(out);
+    sub.start(now);
+    sub.stop(now + 0.92);
+    // Ascending celestial ascension chimes after lightning clears
+    [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98].forEach((hz, i) => {
+      this.playChime(ctx, out, hz, now + 0.18 + i * 0.08, 1.1, 0.14);
+    });
+  }
+
   /** Backward-compatible gentle tone helper */
   playTone(
     enabled: boolean,
