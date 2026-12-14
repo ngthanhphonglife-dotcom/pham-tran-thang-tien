@@ -488,7 +488,7 @@
       </div>
     </section>
 
-    <!-- INTERACTION DIALOG MODAL -->
+    <!-- INTERACTION DIALOG MODAL (WITH HAND-PAINTED DUAL PORTRAITS — v2.6.0) -->
     <div id="modal-interact" class="modal" role="dialog" aria-modal="true" aria-label="Tương tác">
       <div class="modal-card interact-card wood-modal-card">
         <img class="modal-panel-art" src="./art/ui_modal_panel.png" alt="" aria-hidden="true">
@@ -496,9 +496,25 @@
           <h3 id="interact-modal-title">Hạt Giống Kỳ Lạ</h3>
           <button type="button" id="btn-close-interact" class="wood-close-btn" aria-label="Đóng">✕</button>
         </div>
-        <div class="modal-body">
-          <p id="interact-modal-text" class="interact-text"></p>
-          <p id="interact-modal-hint" class="interact-hint"></p>
+        <div class="modal-body interact-dialogue-body">
+          <div class="interact-dialogue-stage">
+            <div class="dialogue-portrait-card hero">
+              <div class="dialogue-portrait-frame">
+                <img id="interact-hero-portrait" src="./art/m3_portrait_vansinh.png" alt="">
+              </div>
+              <span id="interact-hero-name" class="dialogue-portrait-tag">Diệp Vân Sinh</span>
+            </div>
+            <div class="dialogue-speech-box">
+              <p id="interact-modal-text" class="interact-text"></p>
+              <p id="interact-modal-hint" class="interact-hint"></p>
+            </div>
+            <div class="dialogue-portrait-card npc speaking">
+              <div class="dialogue-portrait-frame">
+                <img id="interact-npc-portrait" src="./art/npc_duoc_su.png" alt="">
+              </div>
+              <span id="interact-npc-name" class="dialogue-portrait-tag">Lão Dược Sư</span>
+            </div>
+          </div>
           <div class="interact-actions">
             <button type="button" id="btn-interact-do" class="wood-action-btn gold">Thực hiện</button>
             <button type="button" id="btn-seed-upgrade" class="wood-action-btn" style="display:none;">Nâng Linh Điền</button>
@@ -552,6 +568,20 @@
           </div>
           <div id="gear-panel-manuals" class="rpg-scroll-list" style="display:none;"></div>
           <div id="gear-panel-pets" class="rpg-scroll-list" style="display:none;"></div>
+        </div>
+        <!-- Equipment Enhancement (+1..+9) Radiant Celebration Overlay -->
+        <div id="gear-enhance-fx" class="craft-fx-stage" aria-hidden="true">
+          <div class="craft-fx-ring"></div>
+          <div class="craft-fx-sparks">
+            <span></span><span></span><span></span><span></span><span></span><span></span>
+          </div>
+          <div id="gear-fx-result" class="craft-fx-result">
+            <div id="gear-fx-frame" class="item-art-frame t3 craft-fx-big-frame">
+              <img id="gear-fx-item-img" src="./art/v250_ico_wp_golden_sword.png" alt="">
+            </div>
+            <div id="gear-fx-banner" class="craft-fx-banner">Tinh Luyện Thành Công!</div>
+            <div id="gear-fx-name" class="craft-fx-name"></div>
+          </div>
         </div>
       </div>
     </div>
@@ -662,7 +692,7 @@
             </div>
           </div>
           <div class="modal-foot">
-            <span class="ver-note">Phàm Trần Thăng Tiên · v2.5.0</span>
+            <span class="ver-note">Phàm Trần Thăng Tiên · v2.6.0</span>
             <button type="button" id="btn-reset-save" class="wood-action-btn danger">Xóa dữ liệu</button>
           </div>
         </div>

@@ -16,7 +16,7 @@ import {
   ZoneDef,
 } from './villageData';
 import { MODULAR_BLUEPRINTS, ModularRegionBlueprint, PlayableRegionId } from './modularData';
-import { COMPANIONS, type CompanionId, type RegionId } from './rpgSystems';
+import { COMPANIONS, type CompanionId, type QuestGuideSpec, type RegionId } from './rpgSystems';
 import {
   ENEMY_SPAWNS,
   EnemySpawnDef,
@@ -469,6 +469,9 @@ export class VillageWorld {
   private fgPetals: ParallaxPetal[] = [];
   private particles: Particle[] = [];
   private floats: FloatingWord[] = [];
+  private guideArrowGfx = new Graphics();
+  private questGuideSpec: QuestGuideSpec | null = null;
+  private guidePulseTimer = 0;
 
   private elapsed = 0;
   private meditateTick = 0;
@@ -499,6 +502,9 @@ export class VillageWorld {
 
     this.heroBuffAura.visible = false;
     this.playerWrap.addChild(this.heroBuffAura);
+
+    this.guideArrowGfx.visible = false;
+    this.playerWrap.addChild(this.guideArrowGfx);
 
     const initTex = defaultHeroAnim.walkDown[0];
     this.playerSprite = new Sprite(initTex);
@@ -3141,6 +3147,7 @@ export class VillageWorld {
       }
     }
     this.updateCombat(dt, teleporting);
+    this.updateQuestCompass(dt, teleporting);
     this.updatePlayerVisual();
 
     // Smooth camera follow (zoomed-out panoramic) + subtle martial arts micro-shake
@@ -3461,5 +3468,146 @@ export class VillageWorld {
         activeBoss,
       });
     }
+  }
+
+  /** Set active Quest Guidance spec for the 2.5D Qi Compass Arrow orbiting the hero. */
+  setQuestGuide(spec: QuestGuideSpec | null): void {
+    this.questGuideSpec = spec;
+  }
+
+  /** Trigger a radiant golden-jade pulse on the 2.5D Qi Compass Arrow when tapping the Quest Tracker. */
+  pulseQuestGuide(): void {
+    this.guidePulseTimer = 2.4;
+  }
+
+  private resolveQuestWorldTarget(): { x: number; y: number; color: number } | null {
+    const spec = this.questGuideSpec;
+    if (!spec) return null;
+
+    // 1. If quest belongs to another region, guide hero straight to this region's Cổ Trận Truyền Tống!
+    if (spec.regionId && spec.regionId !== this.regionCfg.id) {
+      const portal = this.regionCfg.interactables.find((it) => it.id.startsWith('truyen_tong_'));
+      if (portal) return { x: portal.x, y: portal.y, color: 0x62f5d4 };
+    }
+
+    // 2. Boss target
+    if (spec.preferBoss) {
+      const boss = this.enemies.find((e) => e.alive && e.def.isBoss);
+      if (boss) return { x: boss.x, y: boss.y, color: 0xffc857 };
+    }
+
+    // 3. Explicit interactable IDs (nearest matching)
+    if (spec.interactIds && spec.interactIds.length > 0) {
+      let best: InteractableDef | null = null;
+      let bestD = Infinity;
+      for (const it of this.regionCfg.interactables) {
+        if (!spec.interactIds.includes(it.id)) continue;
+        const d = Math.hypot(it.x - this.playerX, it.y - this.playerY);
+        if (d < bestD) {
+          bestD = d;
+          best = it;
+        }
+      }
+      if (best) return { x: best.x, y: best.y, color: 0xffe484 };
+    }
+
+    // 4. Nearest living enemy
+    if (spec.preferEnemy) {
+      let bestE: CombatEnemy | null = null;
+      let bestD = Infinity;
+      for (const e of this.enemies) {
+        if (!e.alive) continue;
+        const d = Math.hypot(e.x - this.playerX, e.y - this.playerY);
+        if (d < bestD) {
+          bestD = d;
+          bestE = e;
+        }
+      }
+      if (bestE) return { x: bestE.x, y: bestE.y, color: 0xffd268 };
+    }
+
+    // 5. Nearest ready gather node (or any gather node)
+    if (spec.preferGather) {
+      let bestReady: InteractableDef | null = null;
+      let bestReadyD = Infinity;
+      let bestAny: InteractableDef | null = null;
+      let bestAnyD = Infinity;
+      for (const it of this.regionCfg.interactables) {
+        if (it.kind !== 'gather') continue;
+        const d = Math.hypot(it.x - this.playerX, it.y - this.playerY);
+        if (d < bestAnyD) {
+          bestAnyD = d;
+          bestAny = it;
+        }
+        if (this.getGatherCooldown(it.id) <= 0 && d < bestReadyD) {
+          bestReadyD = d;
+          bestReady = it;
+        }
+      }
+      const chosen = bestReady || bestAny;
+      if (chosen) return { x: chosen.x, y: chosen.y, color: 0x76f5c2 };
+    }
+
+    return null;
+  }
+
+  private updateQuestCompass(dt: number, teleporting: boolean): void {
+    if (this.guidePulseTimer > 0) {
+      this.guidePulseTimer = Math.max(0, this.guidePulseTimer - dt);
+    }
+    const g = this.guideArrowGfx;
+    g.clear();
+    if (teleporting || !this.questGuideSpec) {
+      g.visible = false;
+      return;
+    }
+    const target = this.resolveQuestWorldTarget();
+    if (!target) {
+      g.visible = false;
+      return;
+    }
+
+    const dx = target.x - this.playerX;
+    const dy = target.y - this.playerY;
+    const dist = Math.hypot(dx, dy);
+    if (dist < 88) {
+      g.visible = false;
+      return;
+    }
+
+    g.visible = true;
+    const ang = Math.atan2(dy, dx);
+    const pulse = this.guidePulseTimer > 0 ? 1 + Math.sin(this.elapsed * 14) * 0.22 : 1;
+    const bob = Math.sin(this.elapsed * 4.6) * 4.5;
+    const orbitR = 56 + bob;
+    const cx = Math.cos(ang) * orbitR;
+    const cy = -8 + Math.sin(ang) * orbitR * 0.64;
+
+    // Soft jade-gold compass ring under hero feet
+    const ringAlpha = this.guidePulseTimer > 0 ? 0.52 : 0.22;
+    g.ellipse(0, -4, 46 * pulse, 27 * pulse)
+      .stroke({ color: target.color, width: this.guidePulseTimer > 0 ? 2.4 : 1.4, alpha: ringAlpha });
+
+    // Forward-pointing hand-styled Xianxia Qi Pointer Chevron
+    const cos = Math.cos(ang);
+    const sin = Math.sin(ang);
+    const sz = 13.5 * pulse;
+    const tipX = cx + cos * sz;
+    const tipY = cy + sin * sz * 0.72;
+    const leftX = cx + Math.cos(ang + 2.38) * (sz * 0.85);
+    const leftY = cy + Math.sin(ang + 2.38) * (sz * 0.85) * 0.72;
+    const notchX = cx - cos * (sz * 0.34);
+    const notchY = cy - sin * (sz * 0.34) * 0.72;
+    const rightX = cx + Math.cos(ang - 2.38) * (sz * 0.85);
+    const rightY = cy + Math.sin(ang - 2.38) * (sz * 0.85) * 0.72;
+
+    // Outer luminous glow behind arrow
+    g.circle(cx, cy, 11 * pulse).fill({ color: target.color, alpha: this.guidePulseTimer > 0 ? 0.36 : 0.18 });
+    // Crisp golden-jade chevron body with warm dark-wood ink border (Studio Ghibli match!)
+    g.poly([tipX, tipY, leftX, leftY, notchX, notchY, rightX, rightY], true)
+      .fill({ color: target.color, alpha: 0.94 })
+      .stroke({ color: 0x3b1f0b, width: 1.8, alpha: 0.92 });
+    // Tiny radiant white-gold core dot
+    g.circle(cx + cos * 2.5, cy + sin * 2.5 * 0.72, 2.6).fill({ color: 0xfffbe0, alpha: 0.95 });
   }
 }

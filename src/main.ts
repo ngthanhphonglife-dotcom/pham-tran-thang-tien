@@ -20,6 +20,7 @@ import {
   ITEMS,
   MANUALS,
   MARKET_BUY_OFFERS,
+  MAX_EQUIP_ENHANCE,
   QUESTS,
   QuestActionKey,
   RECIPES,
@@ -34,10 +35,16 @@ import {
   createDefaultRpgState,
   ensureRpgState,
   getActiveTrackedQuest,
+  getEnhancedEquipStats,
+  getEquipEnhanceCost,
+  getEquipEnhanceLevel,
   getEquipIcon,
+  getHeroPortrait,
   getHeroSkillIcon,
   getItemIcon,
   getManualIcon,
+  getQuestGuideSpec,
+  resolveNpcPortrait,
 } from './game/rpgSystems';
 
 interface PlayerProfile {
@@ -88,6 +95,7 @@ let selectedWorldRegion: RegionId = 'thanh_khe_thon';
 let lastEquippedSlot: EquipSlot | null = null;
 let craftFxRevealTimer: number | null = null;
 let craftFxHideTimer: number | null = null;
+let gearFxHideTimer: number | null = null;
 
 function loadProfile(): PlayerProfile | null {
   try {
@@ -245,6 +253,42 @@ function playCraftFx(iconSrc: string, tier: 0 | 1 | 2 | 3, title: string, isForg
       hideCraftFx();
     }, 1500);
   }, 560);
+}
+
+function hideGearEnhanceFx(): void {
+  if (gearFxHideTimer !== null) {
+    window.clearTimeout(gearFxHideTimer);
+    gearFxHideTimer = null;
+  }
+  const fx = document.getElementById('gear-enhance-fx');
+  if (fx) {
+    fx.classList.remove('active');
+    fx.setAttribute('aria-hidden', 'true');
+  }
+}
+
+function playGearEnhanceFx(iconSrc: string, tier: 0 | 1 | 2 | 3, title: string, nextLv: number): void {
+  const fx = document.getElementById('gear-enhance-fx');
+  if (!fx) return;
+  hideGearEnhanceFx();
+
+  const img = document.getElementById('gear-fx-item-img') as HTMLImageElement | null;
+  const frame = document.getElementById('gear-fx-frame');
+  const banner = document.getElementById('gear-fx-banner');
+  const nameEl = document.getElementById('gear-fx-name');
+  if (img) img.src = iconSrc;
+  if (frame) frame.className = `item-art-frame t${tier} craft-fx-big-frame`;
+  if (banner) {
+    banner.textContent =
+      getLang() === 'en' ? `Refined to +${nextLv}!` : `Tinh Luyện +${nextLv} Thành Công!`;
+  }
+  if (nameEl) nameEl.textContent = `${title} (+${nextLv})`;
+
+  fx.classList.add('active');
+  fx.setAttribute('aria-hidden', 'false');
+  gearFxHideTimer = window.setTimeout(() => {
+    hideGearEnhanceFx();
+  }, 2100);
 }
 
 function applyGearToWorld(): void {
@@ -559,6 +603,7 @@ function renderQuestTracker(): void {
   if (!q) {
     $('quest-tracker-text').textContent = t(UI_TEXT.allQuestsDone);
     trackerBtn.classList.remove('claimable');
+    stage?.getVillage()?.setQuestGuide(null);
     return;
   }
   const prog = Math.min(q.target, rpg.questProgress[q.id] || 0);
@@ -567,6 +612,7 @@ function renderQuestTracker(): void {
   $('quest-tracker-text').textContent = ready
     ? `${bi(q.title)} — ${t(UI_TEXT.btnClaim)}!`
     : `${bi(q.title)} (${prog}/${q.target})`;
+  stage?.getVillage()?.setQuestGuide(ready ? null : getQuestGuideSpec(q));
 }
 
 function renderHub(): void {
@@ -901,6 +947,17 @@ function handleVillageHud(state: VillageHudState): void {
 function openInteractModal(item: InteractableDef, withSound = true): void {
   activeInteractable = item;
   joystick?.reset();
+
+  // Populate Dual-Portrait RPG Dialogue Stage (Hero on left, Speaker/NPC on right)
+  const heroId = profile?.characterId || 'diep_van_sinh';
+  const heroPortrait = document.getElementById('interact-hero-portrait') as HTMLImageElement | null;
+  const heroNameEl = document.getElementById('interact-hero-name');
+  const npcPortrait = document.getElementById('interact-npc-portrait') as HTMLImageElement | null;
+  const npcNameEl = document.getElementById('interact-npc-name');
+  if (heroPortrait) heroPortrait.src = getHeroPortrait(heroId);
+  if (heroNameEl) heroNameEl.textContent = profile?.daoHieu || 'Tu Sĩ';
+  if (npcPortrait) npcPortrait.src = resolveNpcPortrait(item.npcSprite, item.id, item.kind);
+  if (npcNameEl) npcNameEl.textContent = bi(item.speaker);
 
   const upgBtn = $<HTMLButtonElement>('btn-seed-upgrade');
   if (item.id === 'hat_giong' && profile) {
@@ -1270,16 +1327,21 @@ function renderGearModal(): void {
   for (const s of slots) {
     const eqId = rpg.equipped[s];
     const eq = eqId ? EQUIP_CATALOG[eqId] : null;
+    const lv = eq ? getEquipEnhanceLevel(rpg, eq.id) : 0;
     const box = document.createElement('div');
     box.className =
       'gear-slot-box' + (eq ? ' filled' : '') + (lastEquippedSlot === s ? ' just-equipped' : '');
     const icoHtml = eq
       ? `<div class="item-art-frame t${eq.tier}"><img src="${getEquipIcon(eq.id)}" alt=""></div>`
       : `<div class="gear-slot-empty-ico">✦</div>`;
+    const lvTag =
+      lv > 0
+        ? `<span class="enhance-lv-badge${lv >= MAX_EQUIP_ENHANCE ? ' max' : ''}">+${lv}</span>`
+        : '';
     box.innerHTML = `
       ${icoHtml}
       <div class="gear-slot-text">
-        <span class="gear-slot-lbl">${bi(SLOT_NAMES[s])}</span>
+        <span class="gear-slot-lbl">${bi(SLOT_NAMES[s])}${lvTag}</span>
         <span class="gear-slot-val">${eq ? bi(eq.name) : '—'}</span>
       </div>
     `;
@@ -1302,12 +1364,45 @@ function renderGearModal(): void {
   bag.innerHTML = '';
   let count = 0;
 
-  // 1. Owned Equipment pieces
+  // 1. Owned Equipment pieces (with Tinh Luyện +1..+9 enhancement!)
   for (const eqId of rpg.ownedEquips) {
     const eq = EQUIP_CATALOG[eqId];
     if (!eq) continue;
     count++;
     const isEquipped = rpg.equipped[eq.slot] === eq.id;
+    const lv = getEquipEnhanceLevel(rpg, eq.id);
+    const maxed = lv >= MAX_EQUIP_ENHANCE;
+    const st = getEnhancedEquipStats(eq, lv);
+    const statBits: string[] = [];
+    if (st.atkBonus > 0) statBits.push(`+${st.atkBonus} ${t(UI_TEXT.atkStatLabel)}`);
+    if (st.maxHpBonus > 0) statBits.push(`+${st.maxHpBonus} HP`);
+    if (st.qiBonus > 0) statBits.push(`+${st.qiBonus} ${t(UI_TEXT.qiLabel)}`);
+    if (st.maxStaminaBonus > 0) statBits.push(`+${st.maxStaminaBonus} ${t(UI_TEXT.staminaLabel)}`);
+    if (st.speedBonus > 0) statBits.push(`+${st.speedBonus}% ${getLang() === 'en' ? 'Spd' : 'Tốc'}`);
+    if (st.gatherBonus > 0) statBits.push(`+${st.gatherBonus} ${getLang() === 'en' ? 'Yield' : 'Thu'}`);
+
+    let enhanceMetaHtml = `<div class="rpg-card-meta" style="color:#1d7557;">${getLang() === 'en' ? 'Max Refined (+9)' : 'Tinh Luyện Tối Đa (+9)'}</div>`;
+    let canEnhance = false;
+    const cost = getEquipEnhanceCost(eq.id, lv);
+    if (!maxed && profile) {
+      const stonesOk = profile.stones >= cost.stones;
+      const haveMat = rpg.inventory[cost.itemId] || 0;
+      const matOk = haveMat >= cost.itemQty;
+      canEnhance = stonesOk && matOk;
+      const matName = ITEMS[cost.itemId] ? bi(ITEMS[cost.itemId].name) : cost.itemId;
+      enhanceMetaHtml = `
+        <div class="rpg-card-meta">
+          <span style="color:${stonesOk ? '#1d7557' : '#a6382b'};">${cost.stones} ${t(UI_TEXT.stoneLabel)}</span> ·
+          <span style="color:${matOk ? '#1d7557' : '#a6382b'};">${matName} ${haveMat}/${cost.itemQty}</span>
+        </div>
+      `;
+    }
+
+    const lvPill =
+      lv > 0
+        ? `<span class="enhance-lv-badge${maxed ? ' max' : ''}">+${lv}</span>`
+        : '';
+
     const row = document.createElement('div');
     row.className = 'rpg-card-row';
     row.innerHTML = `
@@ -1317,19 +1412,24 @@ function renderGearModal(): void {
       <div class="rpg-card-copy">
         <div class="rpg-card-title">
           <span class="tier-pill t${eq.tier}">${bi(TIER_NAMES[eq.tier])}</span>
-          ${bi(eq.name)}
+          ${bi(eq.name)}${lvPill}
         </div>
-        <p class="rpg-card-desc">${bi(eq.desc)}</p>
+        <p class="rpg-card-desc">${statBits.join(' · ')}</p>
+        ${enhanceMetaHtml}
       </div>
     `;
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = isEquipped ? 'wood-action-btn' : 'wood-action-btn gold';
-    btn.disabled = isEquipped;
-    btn.style.opacity = isEquipped ? '0.68' : '1';
-    btn.textContent = isEquipped ? t(UI_TEXT.lblEquipped) : t(UI_TEXT.btnEquip);
+
+    const actionsCol = document.createElement('div');
+    actionsCol.className = 'gear-card-actions';
+
+    const eqBtn = document.createElement('button');
+    eqBtn.type = 'button';
+    eqBtn.className = isEquipped ? 'wood-action-btn' : 'wood-action-btn gold';
+    eqBtn.disabled = isEquipped;
+    eqBtn.style.opacity = isEquipped ? '0.68' : '1';
+    eqBtn.textContent = isEquipped ? t(UI_TEXT.lblEquipped) : t(UI_TEXT.btnEquip);
     if (!isEquipped) {
-      btn.addEventListener('click', () => {
+      eqBtn.addEventListener('click', () => {
         rpg.equipped[eq.slot] = eq.id;
         lastEquippedSlot = eq.slot;
         applyGearToWorld();
@@ -1342,7 +1442,48 @@ function renderGearModal(): void {
         renderGearModal();
       });
     }
-    row.appendChild(btn);
+    actionsCol.appendChild(eqBtn);
+
+    const enhBtn = document.createElement('button');
+    enhBtn.type = 'button';
+    enhBtn.className = canEnhance ? 'wood-action-btn enhance-btn' : 'wood-action-btn';
+    enhBtn.disabled = !canEnhance;
+    enhBtn.style.opacity = canEnhance ? '1' : '0.54';
+    enhBtn.textContent = maxed
+      ? getLang() === 'en'
+        ? 'Max +9'
+        : 'Tối Đa'
+      : getLang() === 'en'
+        ? `Refine +${lv + 1}`
+        : `Luyện +${lv + 1}`;
+    if (canEnhance) {
+      enhBtn.addEventListener('click', () => {
+        if (!profile) return;
+        const curLv = getEquipEnhanceLevel(rpg, eq.id);
+        if (curLv >= MAX_EQUIP_ENHANCE) return;
+        const c = getEquipEnhanceCost(eq.id, curLv);
+        if (profile.stones < c.stones || (rpg.inventory[c.itemId] || 0) < c.itemQty) return;
+        profile.stones = Math.max(0, profile.stones - c.stones);
+        rpg.inventory[c.itemId] = Math.max(0, (rpg.inventory[c.itemId] || 0) - c.itemQty);
+        const nextLv = curLv + 1;
+        rpg.equipLevels[eq.id] = nextLv;
+        if (rpg.equipped[eq.slot] === eq.id) {
+          lastEquippedSlot = eq.slot;
+        }
+        applyGearToWorld();
+        audioEngine.playUiJadeConfirm();
+        okHaptic();
+        stage.getVillage()?.spawnWorldFloat(`${bi(eq.name)} +${nextLv}!`, 0xffe484);
+        stage.getVillage()?.triggerInteractEffect(0xffe484);
+        saveProfile();
+        renderHub();
+        renderGearModal();
+        playGearEnhanceFx(getEquipIcon(eq.id), eq.tier, bi(eq.name), nextLv);
+      });
+    }
+    actionsCol.appendChild(enhBtn);
+
+    row.appendChild(actionsCol);
     bag.appendChild(row);
   }
 
@@ -1671,6 +1812,7 @@ function renderWorldMapModal(): void {
 
 function closeAllRpgModals(): void {
   hideCraftFx();
+  hideGearEnhanceFx();
   $('modal-quests').classList.remove('open');
   $('modal-gear').classList.remove('open');
   $('modal-craft').classList.remove('open');
@@ -2089,7 +2231,42 @@ async function boot(): Promise<void> {
     tapHaptic();
   };
   $('btn-open-quests').addEventListener('click', openQuests);
-  $('quest-tracker-pill').addEventListener('click', openQuests);
+  $('quest-tracker-pill').addEventListener('click', () => {
+    const rpg = getRpg();
+    const q = getActiveTrackedQuest(rpg);
+    if (!q) {
+      openQuests();
+      return;
+    }
+    const prog = Math.min(q.target, rpg.questProgress[q.id] || 0);
+    if (prog >= q.target) {
+      openQuests();
+      return;
+    }
+    const spec = getQuestGuideSpec(q);
+    const v = stage?.getVillage();
+    v?.setQuestGuide(spec);
+    v?.pulseQuestGuide();
+    audioEngine.playInteractChime();
+    tapHaptic();
+    if (spec.modalShortcut === 'craft') {
+      joystick.reset();
+      closeAllRpgModals();
+      activeCraftTab = q.action === 'craft_equip' ? 'forge' : 'alchemy';
+      renderCraftModal();
+      $('modal-craft').classList.add('open');
+      return;
+    }
+    if (spec.modalShortcut === 'gear') {
+      joystick.reset();
+      closeAllRpgModals();
+      activeGearTab = 'equip';
+      renderGearModal();
+      $('modal-gear').classList.add('open');
+      return;
+    }
+    v?.spawnWorldFloat(bi(spec.hint), 0x7ef5d2, -138);
+  });
   $('btn-close-quests').addEventListener('click', () => {
     audioEngine.playUiWoodClick();
     $('modal-quests').classList.remove('open');
@@ -2111,8 +2288,12 @@ async function boot(): Promise<void> {
     tapHaptic();
   });
   $('btn-close-gear').addEventListener('click', () => {
+    hideGearEnhanceFx();
     audioEngine.playUiWoodClick();
     $('modal-gear').classList.remove('open');
+  });
+  $('gear-enhance-fx').addEventListener('click', () => {
+    hideGearEnhanceFx();
   });
   document.querySelectorAll<HTMLButtonElement>('#gear-tabs .rpg-tab-btn').forEach((btn) => {
     btn.addEventListener('click', () => {

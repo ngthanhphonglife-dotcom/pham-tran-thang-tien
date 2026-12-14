@@ -147,6 +147,7 @@ export interface RpgState {
   inventory: Record<string, number>;
   ownedEquips: string[];
   equipped: Partial<Record<EquipSlot, string>>;
+  equipLevels: Record<string, number>;
   questProgress: Record<string, number>;
   claimedQuests: string[];
   manuals: Record<string, number>;
@@ -1403,6 +1404,7 @@ export function createDefaultRpgState(): RpgState {
     },
     ownedEquips: [],
     equipped: {},
+    equipLevels: {},
     questProgress: {},
     claimedQuests: [],
     manuals: {},
@@ -1431,6 +1433,7 @@ export function ensureRpgState(raw?: Partial<RpgState>): RpgState {
     inventory: { ...(raw.inventory || base.inventory) },
     ownedEquips: Array.isArray(raw.ownedEquips) ? [...raw.ownedEquips] : [],
     equipped: { ...(raw.equipped || {}) },
+    equipLevels: { ...(raw.equipLevels || {}) },
     questProgress: { ...(raw.questProgress || {}) },
     claimedQuests: Array.isArray(raw.claimedQuests) ? [...raw.claimedQuests] : [],
     manuals: { ...(raw.manuals || {}) },
@@ -1438,6 +1441,57 @@ export function ensureRpgState(raw?: Partial<RpgState>): RpgState {
     ownedCompanions,
     companionLevels: { tieu_hac_tien: 1, ...(raw.companionLevels || {}) },
     seedTier: rawSeed,
+  };
+}
+
+/* =========================================================
+   CƯỜNG HÓA / TINH LUYỆN PHÁP KHÍ (+1 → +9 — v2.6.0)
+   ========================================================= */
+export const MAX_EQUIP_ENHANCE = 9;
+
+export interface EquipEnhanceCost {
+  stones: number;
+  itemId: string;
+  itemQty: number;
+}
+
+export function getEquipEnhanceLevel(rpg: RpgState, equipId: string): number {
+  const raw = rpg.equipLevels?.[equipId] || 0;
+  return Math.max(0, Math.min(MAX_EQUIP_ENHANCE, Math.floor(raw)));
+}
+
+export function getEquipEnhanceCost(equipId: string, currentLv: number): EquipEnhanceCost {
+  const def = EQUIP_CATALOG[equipId];
+  const tier = def ? def.tier : 0;
+  const lv = Math.max(0, Math.min(MAX_EQUIP_ENHANCE - 1, currentLv));
+  const stones = Math.round((10 + tier * 8) * (lv + 1));
+  if (lv < 3) {
+    return { stones, itemId: 'da_linh_thach', itemQty: lv + 1 };
+  }
+  if (lv < 6) {
+    return { stones, itemId: 'yeu_dan_so_cap', itemQty: lv - 1 };
+  }
+  return { stones, itemId: 'han_ngoc_tinh', itemQty: lv - 4 };
+}
+
+export interface EnhancedEquipStats {
+  atkBonus: number;
+  maxHpBonus: number;
+  qiBonus: number;
+  gatherBonus: number;
+  maxStaminaBonus: number;
+  speedBonus: number;
+}
+
+export function getEnhancedEquipStats(def: EquipDef, lv: number): EnhancedEquipStats {
+  const mult = 1 + Math.max(0, lv) * 0.18;
+  return {
+    atkBonus: Math.round((def.atkBonus ?? 0) * mult),
+    maxHpBonus: Math.round((def.maxHpBonus ?? 0) * mult),
+    qiBonus: Math.round(def.qiBonus * mult),
+    gatherBonus: def.gatherBonus + (lv >= 5 ? 1 : 0),
+    maxStaminaBonus: Math.round(def.maxStaminaBonus * mult),
+    speedBonus: Math.round(def.speedBonus * mult),
   };
 }
 
@@ -1463,18 +1517,20 @@ export function computeGearBonuses(rpg: RpgState): HeroGearBonuses {
     cdReductionPct: 0,
     companionHealPerSec: 0,
   };
-  // 1. Equipped Gear
+  // 1. Equipped Gear (with +1..+9 Tinh Luyện bonus!)
   (Object.keys(rpg.equipped) as EquipSlot[]).forEach((slot) => {
     const eqId = rpg.equipped[slot];
     if (!eqId) return;
     const def = EQUIP_CATALOG[eqId];
     if (!def) return;
-    totals.qiBonus += def.qiBonus;
-    totals.gatherBonus += def.gatherBonus;
-    totals.maxStaminaBonus += def.maxStaminaBonus;
-    totals.speedBonus += def.speedBonus;
-    totals.atkBonus += def.atkBonus ?? 0;
-    totals.maxHpBonus += def.maxHpBonus ?? 0;
+    const lv = getEquipEnhanceLevel(rpg, eqId);
+    const st = getEnhancedEquipStats(def, lv);
+    totals.qiBonus += st.qiBonus;
+    totals.gatherBonus += st.gatherBonus;
+    totals.maxStaminaBonus += st.maxStaminaBonus;
+    totals.speedBonus += st.speedBonus;
+    totals.atkBonus += st.atkBonus;
+    totals.maxHpBonus += st.maxHpBonus;
   });
   // 2. Tâm Pháp (Cultivation Manuals)
   for (const m of MANUALS) {
@@ -1521,8 +1577,169 @@ export function countClaimableQuests(rpg: RpgState): number {
 }
 
 /* =========================================================
-   HAND-PAINTED STUDIO GHIBLI ICON RESOLVERS (32 ICONS — v2.5.0)
+   LA BÀN LINH KHÍ DẪN ĐƯỜNG NHIỆM VỤ (QUEST COMPASS — v2.6.0)
    ========================================================= */
+export interface QuestGuideSpec {
+  regionId?: RegionId;
+  interactIds?: string[];
+  preferGather?: boolean;
+  preferEnemy?: boolean;
+  preferBoss?: boolean;
+  modalShortcut?: 'craft' | 'gear' | 'worldmap';
+  hint: BiText;
+}
+
+export function getQuestGuideSpec(q: QuestDef): QuestGuideSpec {
+  switch (q.action) {
+    case 'tend_seed':
+      return {
+        regionId: 'thanh_khe_thon',
+        interactIds: ['hat_giong'],
+        hint: { vi: 'Theo mũi tên tới Chậu Hạt Giống Kỳ Lạ tại Sân Nhà.', en: 'Follow the arrow to the Strange Seed at the Courtyard.' },
+      };
+    case 'gather_any':
+    case 'daily_gather':
+      return {
+        preferGather: true,
+        hint: { vi: 'Theo mũi tên tới điểm thảo dược hoặc khoáng thạch gần nhất.', en: 'Follow the arrow to the nearest herb or ore node.' },
+      };
+    case 'craft_pill':
+      return {
+        modalShortcut: 'craft',
+        hint: { vi: 'Mở Lò Luyện Đan (Chế Tạo) để luyện 1 viên đan dược.', en: 'Open Crafting (Alchemy) to refine an elixir.' },
+      };
+    case 'use_pill':
+      return {
+        modalShortcut: 'gear',
+        hint: { vi: 'Mở Trang Bị & Túi Càn Khôn để dùng đan dược.', en: 'Open Gear & Bag to consume an elixir.' },
+      };
+    case 'craft_equip':
+      return {
+        modalShortcut: 'craft',
+        hint: { vi: 'Mở Lò Rèn (Chế Tạo → Rèn Trang Bị) để rèn pháp khí.', en: 'Open Crafting → Forge to craft equipment.' },
+      };
+    case 'equip_any':
+      return {
+        modalShortcut: 'gear',
+        hint: { vi: 'Mở Trang Bị & Túi để mặc pháp khí mới.', en: 'Open Gear & Bag to equip your new item.' },
+      };
+    case 'reach_realm_1':
+      return {
+        regionId: 'thanh_khe_thon',
+        interactIds: ['hat_giong', 'lao_duoc_su'],
+        hint: { vi: 'Tĩnh tâm, chăm Hạt Giống & thu thập Linh Khí để Đột Phá!', en: 'Meditate, tend the Seed & gather Qi to Break Through!' },
+      };
+    case 'visit_van_moc':
+      return {
+        regionId: 'van_moc_son_coc',
+        modalShortcut: 'worldmap',
+        hint: { vi: 'Theo mũi tên tới Cổ Trận Bí Cảnh để truyền tống sang Vân Mộc Sơn Cốc.', en: 'Head to the Teleport Array to travel to Cloudwood Valley.' },
+      };
+    case 'visit_huyen_ngoc':
+      return {
+        regionId: 'huyen_ngoc_thuy_cac',
+        modalShortcut: 'worldmap',
+        hint: { vi: 'Dùng Cổ Trận Truyền Tống sang Huyền Ngọc Thủy Các.', en: 'Use the Teleport Array to travel to Jade Water Pavilion.' },
+      };
+    case 'visit_linh_tieu':
+      return {
+        regionId: 'linh_tieu_tien_son',
+        modalShortcut: 'worldmap',
+        hint: { vi: 'Dùng Cổ Trận Truyền Tống lên Linh Tiêu Tiên Sơn.', en: 'Use the Teleport Array to ascend to Cloudspire Peak.' },
+      };
+    case 'visit_elder':
+      return {
+        regionId: 'linh_tieu_tien_son',
+        interactIds: ['lt_truong_lao'],
+        hint: { vi: 'Theo mũi tên lên Đại Điện bái kiến Trưởng Lão Thanh Vân.', en: 'Follow the arrow to meet Grand Elder Qingyun at the Main Hall.' },
+      };
+    case 'defeat_beasts':
+      return {
+        regionId: 'van_moc_son_coc',
+        preferEnemy: true,
+        hint: { vi: 'Sang Vân Mộc Sơn Cốc giao chiến yêu thú theo hướng mũi tên.', en: 'Hunt spirit beasts in Cloudwood Valley.' },
+      };
+    case 'defeat_boss':
+      return {
+        regionId: 'van_moc_son_coc',
+        preferBoss: true,
+        hint: { vi: 'Theo mũi tên tới Bãi Luyện Võ khiêu chiến Boss Mộc Lang Vương.', en: 'Follow the arrow to challenge the Timberwolf Alpha Boss.' },
+      };
+    case 'defeat_water_boss':
+      return {
+        regionId: 'huyen_ngoc_thuy_cac',
+        preferBoss: true,
+        hint: { vi: 'Theo mũi tên tới Liên Trì khiêu chiến Boss Huyền Thủy Giao Long.', en: 'Follow the arrow to challenge the Jade Flood Dragon Boss.' },
+      };
+    case 'defeat_sword_boss':
+      return {
+        regionId: 'linh_tieu_tien_son',
+        preferBoss: true,
+        hint: { vi: 'Theo mũi tên tới Kiếm Đỉnh thí luyện cùng Boss Kim Đan Kiếm Tôn.', en: 'Follow the arrow to challenge the Golden Core Sword Sovereign.' },
+      };
+    case 'market_trade':
+      return {
+        regionId: 'huyen_ngoc_thuy_cac',
+        interactIds: ['tran_bao_cac_shop', 'chu_sap_cho'],
+        hint: { vi: 'Tới Trân Bảo Các hoặc Phường Thị để mua bán vật phẩm.', en: 'Visit the Pavilion Emporium or Market to trade.' },
+      };
+    case 'daily_spar':
+      return {
+        interactIds: ['bia_kiem_co', 'bai_luyen_vo', 'lt_su_huynh'],
+        preferEnemy: true,
+        hint: { vi: 'Theo mũi tên tới Bia Kiếm Cổ / Bãi Luyện Võ luyện chiêu.', en: 'Follow the arrow to the Sparring Grounds.' },
+      };
+    case 'daily_fish':
+      return {
+        interactIds: ['bo_suoi_cau_ca', 'hn_cau_linh_ngu'],
+        hint: { vi: 'Theo mũi tên ra Bến Câu Bờ Suối hoặc Bến Linh Ngư thả câu.', en: 'Follow the arrow to the Fishing Pier.' },
+      };
+    case 'daily_tea':
+      return {
+        regionId: 'thanh_khe_thon',
+        interactIds: ['tra_chu'],
+        hint: { vi: 'Theo mũi tên ghé Trà Quán Ven Đường thưởng trà.', en: 'Follow the arrow to the Roadside Tea Pavilion.' },
+      };
+  }
+}
+
+/* =========================================================
+   HAND-PAINTED STUDIO GHIBLI ICON & PORTRAIT RESOLVERS
+   ========================================================= */
+const HERO_PORTRAITS: Record<string, string> = {
+  diep_van_sinh: './art/m3_portrait_vansinh.png',
+  to_mien: './art/m3_portrait_tomien.png',
+  lam_thanh_dao: './art/m3_portrait_thanhdao.png',
+  tham_mac: './art/m3_portrait_thanhy.png',
+};
+
+const NPC_SPRITE_PATHS: Record<string, string> = {
+  npcDuocSu: './art/npc_duoc_su.png',
+  npcTraChu: './art/npc_tra_chu.png',
+  npcChuSap: './art/npc_chu_sap.png',
+  npcGrandElder: './art/v240_npc_grand_elder.png',
+  npcAlchemyMaster: './art/v240_npc_alchemy_master.png',
+  npcSeniorBrother: './art/v240_npc_senior_brother.png',
+};
+
+export function getHeroPortrait(heroId: string): string {
+  return HERO_PORTRAITS[heroId] || './art/m3_portrait_vansinh.png';
+}
+
+export function resolveNpcPortrait(npcSprite?: string, itemId?: string, kind?: string): string {
+  if (npcSprite) {
+    if (npcSprite.startsWith('./') || npcSprite.startsWith('art/')) return npcSprite;
+    if (NPC_SPRITE_PATHS[npcSprite]) return NPC_SPRITE_PATHS[npcSprite];
+  }
+  if (itemId === 'hat_giong') return './art/seed_pot.png';
+  if (itemId?.includes('truyen_tong')) return './art/v250_ico_sk_ult.png';
+  if (itemId?.includes('cau_ca') || itemId?.includes('linh_ngu')) return './art/v250_ico_herb_lotus.png';
+  if (itemId?.includes('bia_kiem') || itemId?.includes('luyen_vo')) return './art/v250_ico_wp_frost_sword.png';
+  if (itemId?.includes('tu_linh') || itemId?.includes('thien')) return './art/v250_ico_cauldron.png';
+  if (kind === 'gather') return './art/v250_ico_herb_clear.png';
+  return './art/v250_ico_cauldron.png';
+}
+
 const ITEM_ICONS: Record<string, string> = {
   thanh_tam_thao: './art/v250_ico_herb_clear.png',
   truc_thanh_tam: './art/v250_ico_herb_clear.png',
